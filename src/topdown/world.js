@@ -71,7 +71,7 @@ export function buildWorld(seed = 1994) {
   for (let x = 10; x <= 13; x++) set(x, 7, T.PATH);
   for (let x = 2; x <= 36; x++) set(x, 17, T.PATH);
 
-  // Kościół (Cap One) i sklep (Zenek)
+  // Kościół (Cap One) i Żabka
   rect(4, 12, 5, 2, T.ROOF); rect(4, 14, 5, 1, T.WALL); set(6, 14, T.DOOR); set(6, 15, T.PATH); set(6, 16, T.PATH);
   rect(13, 12, 5, 2, T.ROOF); rect(13, 14, 5, 1, T.WALL); set(15, 14, T.DOOR); set(15, 15, T.PATH); set(15, 16, T.PATH);
 
@@ -95,7 +95,9 @@ export function buildWorld(seed = 1994) {
   const npcs = [
     { kind: 'npc', id: 'capone', x: 6, y: 15 },
     { kind: 'npc', id: 'capten', x: 8.3, y: 16.5 },
-    { kind: 'npc', id: 'zenek', x: 15, y: 15 },
+    { kind: 'npc', id: 'zabka', x: 15, y: 15 },
+    { kind: 'npc', id: 'foliarz', x: 22, y: 16 },
+    { kind: 'npc', id: 'iluminata', x: 30, y: 9 },
     { kind: 'npc', id: 'halina', x: 9, y: 21 },
     { kind: 'npc', id: 'alternatywka', x: 19, y: 20 },
     { kind: 'npc', id: 'kurt', x: 43, y: 6 },
@@ -116,10 +118,16 @@ export function buildWorld(seed = 1994) {
   // Gówna leżą na uboczu, w rogach okolicy — z dala od wioski i ścieżek
   GOWNO_SPOTS.forEach(([x, y], i) => place(x, y, 'gowno', `gowno${i + 1}`));
   place(11, 8, 'lina', 'lina');      // przy ścieżce do Starego Dębu
+  place(36, 33, 'galez', 'galez');   // jedyna gałąź w grze, w zakamarku przy granicy świata
 
-  // Część drzew ma gałęzie
-  const branchTrees = new Set();
-  for (let i = 0; i < tiles.length; i++) if (tiles[i] === T.TREE && rng() < 0.3) branchTrees.add(i);
+  // W niektórych drzewach siedzi fajny kij, w innych zwykły patyk
+  const branchTrees = new Set(), stickTrees = new Set();
+  for (let i = 0; i < tiles.length; i++) {
+    if (tiles[i] !== T.TREE) continue;
+    const r = rng();
+    if (r < 0.08) branchTrees.add(i);
+    else if (r < 0.18) stickTrees.add(i);
+  }
 
-  return { tiles, hidden, digSpot, entities, items, branchTrees, playerStart: { x: 10.5, y: 18.5 } };
+  return { tiles, hidden, digSpot, entities, items, branchTrees, stickTrees, playerStart: { x: 10.5, y: 18.5 } };
 }

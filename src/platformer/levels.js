@@ -594,10 +594,10 @@ function wioska() {
   b.npc('capten', 6, 49);
   b.npc('capone', 10, 49);
   b.creature('mops', 13, 49);
-  // Sklep Zenka
+  // Żabka
   b.plat(30, 44, 42, '=');
   b.house(32, 42, 9, 4, { door: 35, sign: '2', wall: 'v', roof: 'grey' });
-  b.npc('zenek', 38, 41);
+  b.npc('zabka', 38, 41);
   b.creature('menel', 43, 41);
   b.decor('🛒', 31, 41, 24, 2);
   // Chata Haliny
@@ -610,6 +610,7 @@ function wioska() {
   b.plat(13, 23, 24);
   b.decor('🪑', 18, 23, 22, 4);
   b.npc('alternatywka', 18, 23);
+  b.npc('foliarz', 15, 23);
   b.decor('🏮', 14, 23, 20, 0);
   b.creature('kibol', 22, 23);
   b.ground();
@@ -620,7 +621,7 @@ function wioska() {
   b.connect();
   b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb'], count: 9 });
   b.item('kamien', ...b.far());
-  b.item('galez', ...b.far());
+  b.item('kij', ...b.far());
   L.exits = { right: 'laka' };
   return b.finish();
 }
@@ -653,8 +654,9 @@ function laka() {
   b.connect();
   b.populate({ decor: MEADOW_DECOR, creatures: ['dynia', 'wilkolak'], count: 3 });
   b.item('gowno', ...b.far(), 'gowno1');
-  b.item('galez', ...b.far());
-  b.item('galez', ...b.far());
+  b.item('kij', ...b.far());
+  b.item('patyk', ...b.far());
+  b.npc('iluminata', ...b.far());
   b.frog(...b.far());
   L.exits = { left: 'wioska', right: 'staw' };
   L.hills = ['#b5dca0', '#93c886'];
@@ -738,6 +740,8 @@ function las() {
   b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 3 });
   b.item('gowno', ...b.far(), 'gowno3');
   b.item('gowno', ...b.far(), 'gowno4');
+  b.item('galez', ...b.far(), 'galez');   // jedyna gałąź w grze
+  b.item('patyk', ...b.far());
   b.item('kamien', ...b.far());
   b.frog(...b.far());
   L.exits = { left: 'staw', right: 'klif' };

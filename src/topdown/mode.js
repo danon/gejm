@@ -294,7 +294,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
   }
 
   // ===== Interakcje ze światem =====
-  const EMPTY_TREE = ['Same liście.', 'Nic tu nie ma.', 'Wiewiórka patrzy na ciebie z wyrzutem.', 'To drzewo nie ma dla ciebie gałęzi.'];
+  const EMPTY_TREE = ['Same liście.', 'Nic tu nie ma.', 'Wiewiórka patrzy na ciebie z wyrzutem.', 'To drzewo nie ma dla ciebie kija.'];
 
   function interact() {
     const target = findTarget();
@@ -306,8 +306,10 @@ export function createTopdownMode({ game, canvas, ctx }) {
       case T.TREE:
         if (world.branchTrees.has(i)) {
           world.branchTrees.delete(i);
-          game.addItem('galez');
-          log('Grzebiesz w koronie drzewa i znajdujesz gałęź.');
+          game.pickUp('kij');
+        } else if (world.stickTrees.has(i)) {
+          world.stickTrees.delete(i);
+          game.pickUp('patyk');
         } else log(pick(EMPTY_TREE));
         break;
       case T.HIDDEN: log('Te drzewa wyglądają dziwnie... jakby ktoś je tu namalował.'); break;
@@ -371,6 +373,12 @@ export function createTopdownMode({ game, canvas, ctx }) {
 
   function updateCreature(e, dt) {
     if (e.type === 'mops' && S.mopsFollowing) return followPlayer(e, dt);
+    if (e.type === 'mops' && S.mopsWithKurt) {
+      // Mops zostaje u Kurta Cobaina
+      const kurt = world.entities.find(k => k.id === 'kurt');
+      e.x = kurt.x + 0.9; e.y = kurt.y + 0.4; e.walking = false;
+      return;
+    }
     const t = ctype(e);
     e.walking = false;
     if (e.wait > 0) { e.wait -= dt; return; }

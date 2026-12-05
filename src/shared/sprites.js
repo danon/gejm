@@ -205,6 +205,14 @@ export const Sprites = (() => {
         ellipse(c, 0, hy - 3, 9, 2, L.hatColor);
         rrect(c, -5.5, hy - 9.5, 11, 7, 3, L.hatColor);
         break;
+      case 'foil':
+        poly(c, [-7, hy - 3, 7, hy - 3, 1, hy - 15], '#c9ced6');
+        if (!back) { c.strokeStyle = '#8f96a3'; c.lineWidth = 0.7; line(c, -3, hy - 5, 1, hy - 12); line(c, 2, hy - 4, 3, hy - 10); }
+        break;
+      case 'pyramid':
+        poly(c, [-6, hy - 4, 6, hy - 4, 0, hy - 14], '#d4af37');
+        if (!back) { ellipse(c, 0, hy - 7.5, 2.2, 1.3, '#fff'); circle(c, 0, hy - 7.5, 0.8, '#111', null); }
+        break;
       case 'headphones':
         c.beginPath(); c.arc(0, hy, 7.6, PI * 1.05, PI * 1.95); c.strokeStyle = '#222'; c.lineWidth = 1.8; c.stroke();
         rrect(c, -8.6, hy - 3, 3, 5.5, 1, '#222', null);

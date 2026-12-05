@@ -4,13 +4,16 @@
 export const MAGICAL = 'czarodziejska istota';
 export const HUMAN = 'człowiek';
 export const ANIMAL = 'zwierzę';
+export const AGENT = 'ważny agent';
 
 // Postacie fabularne (stoją w miejscu, mają własne rozmowy)
 // „Cap One” to tylko ksywka; w rozmowach i zadaniach mówi się o nim „kapłan”.
 export const NPCS = {
   capone:       { name: 'Cap One', icon: '🧙', rodzaj: HUMAN },
   capten:       { name: 'Cap Ten', icon: '💂', rodzaj: HUMAN },
-  zenek:        { name: 'Zenek', icon: '🧔', rodzaj: HUMAN },
+  zabka:        { name: 'Żabka', icon: '🏪', rodzaj: HUMAN },
+  foliarz:      { name: 'Foliarz', icon: '📡', rodzaj: AGENT },
+  iluminata:    { name: 'Iluminata', icon: '🔺', rodzaj: AGENT },
   halina:       { name: 'Babka Halina', icon: '👵', rodzaj: HUMAN },
   alternatywka: { name: 'Alternatywka', icon: '🎧', rodzaj: HUMAN },
   kurt:         { name: 'Kurt Cobain', hiddenName: '???', icon: '👱', rodzaj: HUMAN },
@@ -61,11 +64,11 @@ export const CHARACTER_TYPES = {
   kibol: { name: 'Kibol', icon: '😤', rodzaj: HUMAN, motion: 'walk', speed: 1.8, home: 'village', lines: [
     '„Ty, z jakiej dzielnicy jesteś?”',
     'Kibol śpiewa coś o wiosce. Fałszuje z pasją.',
-    '„Zenek? Zenek jest nasz.”',
+    '„Żabka? Żabka jest nasza.”',
   ] },
-  gejmer: { name: 'Gejmer', icon: '🤓', rodzaj: HUMAN, motion: 'walk', speed: 0.5, home: 'village', lines: [
+  gejmer: { name: 'Gejmer', icon: '🤓', rodzaj: HUMAN, motion: 'walk', speed: 0.5, home: 'village',
+    first: '„Grafika jest słaba.”', lines: [
     '„Nie przeszkadzaj, mam rankeda.”',
-    'Gejmer mówi, że grafika jest słaba. Nie wiadomo, o której grze mówi.',
     '„Ta wioska to typowy tutorial. Zaufaj mi.”',
   ] },
   mops: { name: 'Mops', icon: '🐶', rodzaj: ANIMAL, motion: 'walk', speed: 1.4, home: 'village', lines: [
@@ -103,8 +106,9 @@ export const CHARACTER_TYPES = {
     'Wędkarz siedzi tu od świtu. Nic nie złowił. Jest szczęśliwy.',
     '„Taka była. Taka!” Rozkłada ręce coraz szerzej.',
   ] },
-  grzybiarz: { name: 'Grzybiarz', icon: '🍄', rodzaj: HUMAN, motion: 'walk', speed: 0.9, home: 'forest', lines: [
-    '„Gdzie rosną? Nie powiem. Nawet żonie nie powiedziałem.”',
+  grzybiarz: { name: 'Grzybiarz', icon: '🍄', rodzaj: HUMAN, motion: 'walk', speed: 0.9, home: 'forest',
+    first: '„Gdzie rosną?”', lines: [
+    '„Nie powiem. Nawet żonie nie powiedziałem.”',
     'Grzybiarz ma pełny koszyk. Nie wiadomo, czy jadalnych.',
     '„Kania. Albo muchomor. Jedno z dwóch.”',
   ] },
@@ -118,7 +122,11 @@ export const LOOKS = {
              hat: 'biretta', hatColor: '#151515' },
   capten:  { skin: '#e8b88a', hair: 'short', hairColor: '#4a3020', shirt: '#4b5d2f', pants: '#3c4a25', shoes: '#111',
              hat: 'peaked', hatColor: '#2f3b1d', mustache: '#4a3020', buttons: '#e0c060' },
-  zenek:   { skin: '#e8b88a', hair: 'short', hairColor: '#2b1d14', shirt: '#c0392b', pants: '#34495e', shoes: '#222',
+  foliarz: { skin: '#eab58e', hair: 'bald', shirt: '#7d7b5a', pants: '#4a4a3a', shoes: '#2a2a2a', stubble: '#777',
+             hat: 'foil', eyes: 'glasses' },
+  iluminata: { skin: '#f3e2d8', hair: 'long', hairColor: '#2a1a10', robe: '#2b1f3d', collar: '#d4af37', shoes: '#111',
+             hat: 'pyramid' },
+  zabka:   { skin: '#e8b88a', hair: 'short', hairColor: '#2b1d14', shirt: '#2e8b3d', pants: '#34495e', shoes: '#222',
              apron: '#f1f1f1', mustache: '#2b1d14' },
   halina:  { skin: '#f0c8a0', hair: 'bun', hairColor: '#cfcfcf', shirt: '#7b4f9e', skirt: '#a0522d', pants: '#f0c8a0', shoes: '#3a2a1a',
              hat: 'kerchief', hatColor: '#d35400' },

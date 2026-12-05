@@ -22,6 +22,16 @@ const STONE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <path d="M16 34 L24 29" stroke="#dfe2e7" stroke-width="2" stroke-linecap="round"/>
 </svg>`;
 
+// Fajny kij: prosty, z sękiem i rękojeścią — wygląda jak miecz
+const STICK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M14 52 L50 12" stroke="#4a2f17" stroke-width="7" stroke-linecap="round"/>
+  <path d="M14 52 L50 12" stroke="#9c6b3c" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M19 40 L27 48" stroke="#4a2f17" stroke-width="5" stroke-linecap="round"/>
+  <path d="M19 40 L27 48" stroke="#7a5230" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="36" cy="28" r="2" fill="#5a3a1e"/>
+  <path d="M40 20 L46 15" stroke="#c99a66" stroke-width="1.5" stroke-linecap="round"/>
+</svg>`;
+
 export const ITEMS = {
   galez:   { name: 'Gałęź', icon: '🌿', desc: 'Sucha, prosta gałęź. Przyda się do rzemiosła.' },
   gowno:   { name: 'Gówno', icon: '💩', desc: 'Pozostałość po czarodziejskiej istocie. Lekko się mieni. Lekko śmierdzi.' },
@@ -29,24 +39,25 @@ export const ITEMS = {
              desc: 'Podkład i polewa. Synonim bylejakości. Zrobione na odwal się, a jednak z sercem.' },
   kamien:  { name: 'Kamień', icon: '🪨', img: 'data:image/svg+xml,' + encodeURIComponent(STONE_SVG),
              desc: 'Zwykły kamień. Twardy. Kanciasty.' },
-  kij:     { name: 'Kij', icon: '🦯', desc: 'Dwie gałęzie związane trawą. Solidne jak polska budowlanka.' },
+  kij:     { name: 'Fajny kij', icon: '🦯', img: 'data:image/svg+xml,' + encodeURIComponent(STICK_SVG),
+             desc: 'Wygląda jak zajebisty miecz. Można nim machać i w ogóle.' },
+  patyk:   { name: 'Patyk', icon: '🥢', desc: 'Taki se.' },
   lopata:  { name: 'Łopata', icon: '⛏️', desc: 'Technicznie to kilof. Ale kopie.' },
   rozdzka: { name: 'Różdżka bylejakości', icon: '✨', desc: 'Kij z gównem z gównem na czubku. Czaruje wyłącznie byle jak.' },
   mapa1:   { name: 'Połowa mapy', icon: '📜', desc: 'Lewa połowa jakiejś mapy. Prawej brakuje. Ktoś ją oderwał. Krzywo.' },
-  mapa2:   { name: 'Druga połowa mapy', icon: '📃', desc: 'Prawa połowa mapy. Pachnie jabolem.' },
+  mapa2:   { name: 'Druga połowa mapy', icon: '📃', desc: 'Prawa połowa mapy. Pachnie małpką.' },
   lina:    { name: 'Lina z hakiem', icon: '➰', desc: 'Porządna lina z hakiem na końcu. Rzucasz, zaczepiasz, bujasz się.' },
-  jabol:   { name: 'Jabol', icon: '🍾', desc: 'Wino owocowe. Owoc nieznany.' },
+  malpka:  { name: 'Małpka', icon: '🍶', desc: 'Małpka z Żabki. Na jeden raz.' },
   mapa:    { name: 'Mapa do Kurta Cobaina', icon: '🗺️', desc: 'Pożółkła mapa, sklejona z dwóch połówek. W rogu ktoś napisał: „on żyje”.' },
 };
 
 export const RECIPES = [
-  { out: 'gzg',     needs: { gowno: 2 },           note: 'Dwa gówna. Połączone. Nie pytaj jak.' },
-  { out: 'kij',     needs: { galez: 2 },           note: 'Podstawowe narzędzie cywilizacji.' },
+  { out: 'gzg',     needs: { gowno: 2 },           note: 'Jedno na drugim. Klasyka gatunku.' },
   { out: 'lopata',  needs: { kij: 1, kamien: 1 },  note: 'Kij + kamień = łopata. Tak działa fizyka.' },
   { out: 'rozdzka', needs: { kij: 1, gzg: 1 },     note: 'Zaawansowane rzemiosło.' },
 ];
 
 export const SHOP = {
-  buy:  [{ item: 'lopata', price: 100 }, { item: 'kamien', price: 15 }, { item: 'jabol', price: 50 }],
-  sell: [{ item: 'galez', price: 3 }],
+  buy:  [{ item: 'lopata', price: 100 }, { item: 'kamien', price: 15 }, { item: 'malpka', price: 50 }],
+  sell: [],
 };

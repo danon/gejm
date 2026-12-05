@@ -347,8 +347,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       ending: 'Siedzicie przy ognisku na skraju przepaści, mops chrapie, a czarodziejskie istoty tańczą do przesteru.',
     },
     gossip: [
-      'Gałęzie to szukaj wysoko, dziecko. Na dole wszystko już wyzbierane.',
-      'Jak znajdziesz gdzieś linę z hakiem, to rzucaj w skały albo w gałęzie i się bujaj. Ja w twoim wieku tak do sklepu chodziłam.',
+      'Kije to szukaj wysoko, dziecko. Na dole wszystko już wyzbierane.',
+      'Jak znajdziesz gdzieś linę z hakiem, to rzucaj w skały albo w drzewa i się bujaj. Ja w twoim wieku tak do sklepu chodziłam.',
     ],
     // Mapa pokazuje szczyt klifu i przepaść obok siebie, wyrównane do poziomu trasy
     mapSize: { w: 640, h: Math.round(640 * MAP_ROWS / (levels.klif.w + levels.przepasc.w)) },
@@ -672,6 +672,12 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   }
   function updateCreature(e, dt) {
     if (e.type === 'mops' && S.mopsFollowing) return followPlayer(e, dt);
+    if (e.type === 'mops' && S.mopsWithKurt) {
+      // Mops zostaje u Kurta Cobaina
+      const kurt = lv.entities.find(k => k.id === 'kurt');
+      if (kurt) { e.x = kurt.x + 26; e.feet = kurt.feet; e.dir = 0; e.face = -1; }
+      return;
+    }
     const t = CHARACTER_TYPES[e.type];
     const home = (t.motion === 'float' && lv.areas[t.home]) || e.range;
     const minX = home[0] * TILE + 16, maxX = home[1] * TILE + 16;
@@ -797,7 +803,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       const d = lv.digSpot;
       emoji(ctx, '❌', d.tx * TILE + 16, (d.ty + 1) * TILE - 8, 18 + Math.sin(time * 4) * 2);
     }
-    for (const it of lv.items) itemSprite(ctx, ITEMS[it.id], it.x, it.feet - 10, it.id === 'galez' ? 20 : 18);
+    for (const it of lv.items) itemSprite(ctx, ITEMS[it.id], it.x, it.feet - 10, it.id === 'kij' ? 20 : 18);
 
     for (const e of lv.entities) {
       drawCharacter(e);
@@ -951,6 +957,16 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     }
   }
 
+  // Mops został u Kurta Cobaina (np. w widoku z góry) — przenieś go na planszę Kurta
+  function mopsToKurt() {
+    const home = Object.values(levels).find(L => L.entities.some(e => e.id === 'kurt'));
+    for (const L of Object.values(levels)) {
+      const i = L.entities.findIndex(e => e.type === 'mops');
+      if (i < 0 || L === home) continue;
+      home.entities.push(...L.entities.splice(i, 1));
+    }
+  }
+
   Object.assign(mode, {
     keyDown(e) {
       if (GAME_KEYS.has(e.code)) e.preventDefault();
@@ -980,6 +996,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       for (const L of Object.values(levels)) L.items = L.items.filter(it => !(it.key && S.taken.has(it.key)));
       if (S.mapRead) mode.revealPath();
       if (S.mopsFollowing) bringMops();
+      if (S.mopsWithKurt) mopsToKurt();
       banner = { text: lv.name, until: time + 2.5 };
     },
     // Konsola deweloperska (F12): debug.platformer.go('klif', 20, 8), debug.platformer.sim(1, { right: true })

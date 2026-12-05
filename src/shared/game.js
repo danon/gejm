@@ -36,6 +36,7 @@ export function createGame(world) {
     dug: false,
     mapRead: false,
     mopsFollowing: false,
+    lineIdx: {},           // która kwestia danej postaci jest następna
     taken: new Set(),      // klucze podniesionych przedmiotów (wspólne dla obu widoków)
     kurtKnown: false,
     halinaLine: 0,
@@ -49,6 +50,17 @@ export function createGame(world) {
   // ===== Ekwipunek =====
   const count = id => S.inv[id] || 0;
   const has = (id, n = 1) => count(id) >= n;
+  // Przycisk opcji rozmowy. act — czynność (daj, oddaj), a nie kwestia do powiedzenia;
+  // price — towar w sklepie (cena w kolorze złota); end/brak akcji — opcja kończy rozmowę.
+  function optionButton(o, i) {
+    const ends = o.end || !o.action;
+    const cls = [ends && 'end', o.act && 'act', o.price != null && 'trade'].filter(Boolean).join(' ');
+    const label = o.price != null
+      ? `<span class="act-tag">${o.icon || '🛒'}</span>${esc(o.label)}<span class="price">${o.price}g</span>`
+      : o.act ? `<span class="act-tag">✋</span>${esc(o.label)}` : esc(o.label);
+    return `<button data-i="${i}" class="${cls}">${i + 1}. ${label}${ends ? '<span class="end-tag">✕ koniec rozmowy</span>' : ''}</button>`;
+  }
+
   function addItem(id, n = 1) {
     S.inv[id] = count(id) + n;
     S.hudDirty = true;
@@ -110,8 +122,7 @@ export function createGame(world) {
             <div class="speaker">${esc(speaker)}</div>
             <div class="text">${pages[page].split('\n').map(dialogLine).join('<br>')}</div>
             <div class="options">${last
-              ? opts.map((o, i) => `<button data-i="${i}" class="${o.end || !o.action ? 'end' : ''}">${i + 1}. ${esc(o.label)}${
-                o.end || !o.action ? '<span class="end-tag">⏹ koniec</span>' : ''}</button>`).join('')
+              ? opts.map(optionButton).join('')
               : '<button class="next">Dalej ▸</button>'}</div>
           </div>
         </div>`, e => {
@@ -131,7 +142,7 @@ export function createGame(world) {
   function showItem(id) {
     const it = ITEMS[id];
     const opts = [];
-    if (id === 'mapa') opts.push({ label: 'Obejrzyj mapę', action: openMap });
+    if (id === 'mapa') opts.push({ label: 'Obejrzyj mapę', act: true, action: openMap });
     opts.push({ label: 'Zamknij' });
     showDialog(it.name, itemIcon(id), `${it.desc}\n(Masz: ${count(id)})`, opts);
   }
@@ -147,13 +158,11 @@ export function createGame(world) {
       return `<div class="recipe">
         <div class="out">${itemIcon(r.out)} <b>${esc(ITEMS[r.out].name)}</b><div class="note">${esc(r.note)}</div></div>
         <div class="needs">${needs}</div>
-        <button data-i="${i}" ${ok ? '' : 'disabled'}>${i + 1}. Zrób</button>
+        <button data-i="${i}" ${ok ? '' : 'disabled'}>Zrób</button>
       </div>`;
     }).join('');
-    openModal(`<h2>🔨 Rzemiosło</h2>${rows}<p class="hint">[1-${RECIPES.length}] zrób · [C/Esc] zamknij</p>`, e => {
-      const n = parseInt(e.key, 10);
-      if (n >= 1 && n <= RECIPES.length) craft(n - 1);
-      else if (e.key === 'Escape' || e.code === 'KeyC') closeModal();
+    openModal(`<h2>🔨 Rzemiosło</h2>${rows}<p class="hint">[C/Esc] zamknij</p>`, e => {
+      if (e.key === 'Escape' || e.code === 'KeyC') closeModal();
     });
     modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => craft(+b.dataset.i); });
   }
@@ -233,6 +242,10 @@ export function createGame(world) {
     if (id === 'gowno' && S.firstGowno) {
       S.firstGowno = false;
       log('Podnosisz gówno. Gołymi rękami. Szacunek.');
+    } else if (id === 'kij') {
+      log('Znajdujesz fajny kij. Naprawdę fajny.');
+    } else if (id === 'patyk') {
+      log('Znajdujesz patyk.');
     } else if (id === 'lina') {
       log('Znajdujesz linę z hakiem. Z boku można się na niej bujać [klik / F].');
     } else log(`Podnosisz: ${ITEMS[id].name}.`);

@@ -8,6 +8,10 @@ Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 - O Kurcie Cobainie zawsze mówi się imieniem i nazwiskiem, nigdy samo „Kurt”.
 - W rzemiośle każda potrzebna rzecz ma osobne miejsce: jeśli trzeba dwóch, widać dwa miejsca obok siebie. Bez liczników typu 1/1 czy 0/2. Widać, które rzeczy gracz już ma, a których brakuje.
 - Opis różdżki bylejakości w rzemiośle: po prostu „Zaawansowane rzemiosło”.
+- W rzemiośle przycisk to po prostu „Zrób”, bez numerów. Nie da się robić rzeczy klawiszami z numerami.
+- Gałęzi nie może być za dużo. Z drzew wypada „fajny kij”. Opis: „Wygląda jak zajebisty miecz. Można nim machać i w ogóle.”
+- Czasem zamiast fajnego kija znajduje się zwykły „patyk”. Opis: „Taki se.”
+- W całej grze jest tylko jedna „gałęź”, schowana w mało widocznym miejscu. Przyda się później.
 - Mapy nie robi się w rzemiośle. Gdy gracz ma obie połówki, łączą się same.
 - Instrukcje sterowania są tylko w „Pomocy”. Nie wiszą stale na ekranie.
 - Przycisk „Mapa” widać dopiero wtedy, gdy gracz ma mapę.
@@ -28,8 +32,15 @@ Trzy filary: **player – communication – appeal**.
 - Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć.
 - Wampira można zapytać, jak ma na imię. Odpowiada: „Edward”.
 - Okno rozmowy ma stałą szerokość, nie kurczy się przy krótkim tekście.
-- Opcja, która kończy rozmowę, jest wyraźnie oznaczona.
-- Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina kapłana).
+- Opcja, która kończy rozmowę, jest wyraźnie oznaczona. Ma się rzucać w oczy: inny kolor i napis „koniec rozmowy”.
+- W sklepie każdy towar to osobna opcja rozmowy, wyglądająca inaczej niż zwykłe odpowiedzi. Cena jest w tym samym kolorze co złoto.
+- Kwestie postaci nie są losowe. Każda postać zaczyna zawsze tym samym tekstem, a kolejne idą w stałej kolejności, takiej samej w każdej nowej grze.
+- Grzybiarz zaczyna od „Gdzie rosną?”.
+- Gejmer zaczyna od „Grafika jest słaba”.
+- Foliarz na powitanie nawiązuje do szczepionek (nie szczepił się, więc „jeszcze myśli samodzielnie”).
+- Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina foliarza).
+- Opcje, które są czynnością, a nie kwestią do powiedzenia (np. „Oddaj…”, „Daj…”, „Kup…”), są wyraźnie oznaczone inaczej niż zwykłe odpowiedzi.
+- Gdy gracz kopie, nie czyta się „Ktoś tu był przed tobą”. Mówi to postać gracza: „Ktoś tu był przede mną”.
 
 ## Widok i sterowanie
 - Gra ma widok z góry (top-down).
@@ -65,6 +76,11 @@ Trzy filary: **player – communication – appeal**.
 - Postacie nie są półprzezroczyste.
 - Postacie mają animacje całego ciała.
 - Najechanie myszą na postać pokazuje jej imię, rodzaj i to, czy można z nią wejść w interakcję.
+- Foliarz to nowa postać, rodzaj „ważny agent”. To on ma cały wątek o mapie do Kurta Cobaina i prezencie, który wcześniej miał Cap One.
+- Iluminata to druga postać o rodzaju „ważny agent”. Stoi gdzieś na uboczu.
+- Cap One zostaje w grze jako zwykły kapłan, już bez wątku o mapie.
+- Sklep to „Żabka” (zamiast Zenka). Kupuje się w Żabce.
+- Po tym, jak mops dotrze do Kurta Cobaina, zostaje z nim i już nie chodzi za graczem.
 
 ## Żaba
 - Do oferty żaby używamy obrazka `toad.webp` („Toad hands you a hundo. Do you accept?”). Obrazek sam zadaje pytanie, więc nie dublujemy go tekstem.
@@ -78,7 +94,9 @@ Trzy filary: **player – communication – appeal**.
 - Gracz nie mówi postaciom, że szuka Kurta Cobaina. To ktoś w rozmowie mówi graczowi, że istnieją mapy do Kurta, a gracz w to nie dowierza.
 - Mapa do Kurta to plotka. Mało kto o niej wie, nikt nie mówi, że „wszyscy jej szukają”.
 - O mapie wspomina przypadkiem jedna z postaci, mimochodem, w zwykłej rozmowie. Cap Ten nic o mapie nie mówi.
-- Cap Ten nikogo nie zatrzymuje i nie pilnuje wejścia do kapłana. Z kapłanem można pogadać od razu.
+- Cap Ten nikogo nie zatrzymuje. Z foliarzem można pogadać od razu.
+- Gdy foliarz mówi, że mapa istnieje, gracz odpowiada: „Jasne. A Doda zrobiła cycki na ul. Płaskiej”.
+- Menel na pytanie o mapę odpowiada „Mapa? Może małpka?” i chce za połowę mapy małpkę z Żabki.
 - Plotkę o mapie rzuca ktoś, kto słucha muzyki: alternatywka (edgy, w słuchawkach). Nie babka Halina.
 - Alternatywka nie mówi o mapie od razu ani nie powołuje się na żadnego dziadka. Gracz pyta, co tu robi. Ona odpowiada, że tu najwyżej można posłuchać muzyki, ale kibole i tak słuchają prosto z telefonu.
 - Gracz może zaproponować: „To możemy się całować, jak chcesz”. Ona: „Ew, nie”. Ale jak gracz przyniesie jej linę, na której może się powiesić, to sprzeda mu pogłoskę.
@@ -88,4 +106,4 @@ Trzy filary: **player – communication – appeal**.
 ## Gówno z gównem
 - Gówna ma być mało. Gracz nie trafia na nie przypadkiem: leżą rozrzucone gdzieś dalej, na uboczu.
 - Gówno z gównem wygląda jak coś przyrządzonego: dwie warstwy, jak podkład i polewa.
-- Zadanie na gówno z gównem: kapłan potrzebuje prezentu na urodziny „takiego chuja z pracy”, który na jego urodziny dał mu grzebień (kapłan uchyla czapkę, a pod nią łysina). Gracz pyta, co on mu da. Kapłan: „Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi”.
+- Zadanie na gówno z gównem: foliarz potrzebuje prezentu na urodziny „takiego chuja z pracy”, który na jego urodziny dał mu grzebień (foliarz uchyla czapkę, a pod nią łysina). Gracz pyta, co on mu da. Foliarz: „Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi”.
