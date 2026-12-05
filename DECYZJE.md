@@ -37,7 +37,8 @@ Trzy filary: **player – communication – appeal**.
 - Kwestie postaci nie są losowe. Każda postać zaczyna zawsze tym samym tekstem, a kolejne idą w stałej kolejności, takiej samej w każdej nowej grze.
 - Grzybiarz zaczyna od „Gdzie rosną?”.
 - Gejmer zaczyna od „Grafika jest słaba”.
-- Foliarz na powitanie nawiązuje do szczepionek (nie szczepił się, więc „jeszcze myśli samodzielnie”).
+- Foliarz na powitanie nawiązuje do szczepionek: „Nie szczepiłem się. Dlatego jeszcze myślę samodzielnie.” Dopiero po kliknięciu „Dalej” pyta „Czego?”.
+- Foliarz o prezencie: „Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.”
 - Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina foliarza).
 - Opcje, które są czynnością, a nie kwestią do powiedzenia (np. „Oddaj…”, „Daj…”, „Kup…”), są wyraźnie oznaczone inaczej niż zwykłe odpowiedzi.
 - Gdy gracz kopie, nie czyta się „Ktoś tu był przed tobą”. Mówi to postać gracza: „Ktoś tu był przede mną”.

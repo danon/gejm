@@ -142,13 +142,13 @@ export function createStory(game) {
     const say = sayAs('foliarz');
     if (q.main === 0) {
       const where = `Czarodziejskie istoty to i owo po sobie zostawiają. Tylko wstydliwe są, przy ludziach tego nie robią. Poszukaj ${places.gowno}.\n\nDwa gówna, jedno na drugim [C — rzemiosło]. Podkład i polewa. Ma wyglądać porządnie.`;
-      return say('(Drapie się po ramieniu, tam gdzie inni mają szczepionkę.)\n\nNie szczepiłem się. Dlatego jeszcze myślę samodzielnie. Czego?', [{
+      return say('(Drapie się po ramieniu, tam gdzie inni mają szczepionkę.)\n\nNie szczepiłem się. Dlatego jeszcze myślę samodzielnie.\n\nCzego?', [{
         label: 'Mówią, że wiesz coś o mapie do Kurta Cobaina.', when: () => S.rumor,
         action: () => say('Ciszej... Mało kto o tym wie i niech tak zostanie.\n\nLegendy i anegdoty mówią, że Kurt Cobain żyje. A mapa istnieje. Wiem, gdzie jest.', [{
           label: 'Jasne. A Doda zrobiła cycki na ul. Płaskiej.',
           action: () => say('Wierz, w co chcesz. Mapa i tak tam jest.\n\nAle nic za darmo. Mam teraz na głowie inny problem.', [{
             label: 'Jaki problem?',
-            action: () => say('Taki chuj z pracy ma urodziny. Na moje dał mi grzebień.\n(Uchyla czapkę z folii. Pod spodem łysina.)', [{
+            action: () => say('Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.\n(Uchyla czapkę z folii. Pod spodem łysina.)', [{
               label: 'To co ty mu dasz?',
               action: () => say('Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi.', [{
                 label: '...Gówno z gównem?',
