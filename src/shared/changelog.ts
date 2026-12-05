@@ -4,6 +4,13 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 20:45', title: 'Telefon: szeroka plansza i dyskretne dymki',
+    items: [
+      'Telefon poziomo: widok z boku też zajmuje całą szerokość ekranu, bez ramki.',
+      'Telefon: dymki są mniejsze i półprzezroczyste, najwyżej dwa naraz, znikają po 6 s — także ostatni.',
+    ],
+  },
+  {
     date: '2026-12-05 20:42', title: 'Bez kopii postaci, start przy Halinie',
     items: [
       'Widok z boku: każda postać jest tylko raz — przejdź poziomy i poszukaj powtórek (nie powinno ich być).',

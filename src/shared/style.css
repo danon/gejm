@@ -139,7 +139,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* ===== Telefon / tablet ===== */
 #rotate { display: none; }
 /* Na telefonie dymki są u góry planszy, żeby nie zasłaniały gałki */
-body.touch #toasts { top: 8px; bottom: auto; }
+/* Telefon: dymki u góry, wąskie, drobne i półprzezroczyste — żeby nie zasłaniały gry */
+body.touch #toasts { top: 6px; left: 8px; bottom: auto; max-width: min(42%, 340px); }
+body.touch .toast { font-size: 11px; line-height: 1.3; padding: 4px 8px; margin-top: 4px; background: rgba(29,31,36,0.55); box-shadow: none; }
+body.touch .toast.last { background: rgba(29,31,36,0.72); }
+body.touch .toast:not(.last) { opacity: 0.75; }
 /* W rozmowie sterowanie dotykiem znika, żeby nie zasłaniało odpowiedzi */
 body.touch:has(#modal:not([hidden])) #touch { display: none; }
 #touch[hidden] { display: none; }

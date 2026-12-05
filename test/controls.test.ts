@@ -49,3 +49,17 @@ describe('gra na telefonie', () => {
     expect(screen).not.toMatch(/\[[A-Z]/);
   });
 });
+
+describe('dymki na telefonie', () => {
+  it('najwyżej dwa naraz i po kilku sekundach znika także ostatni', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    try {
+      controls.touch = true;
+      const { game } = newGame();
+      game.log('Pierwszy.'); game.log('Drugi.'); game.log('Trzeci.');
+      expect(toastTexts()).toEqual(['Drugi.', 'Trzeci.']);
+      vi.advanceTimersByTime(7000);
+      expect(toastTexts()).toEqual([]);
+    } finally { vi.useRealTimers(); }
+  });
+});

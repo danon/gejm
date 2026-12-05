@@ -161,3 +161,5 @@ Trzy filary: **player – communication – appeal**.
 - W widoku z boku piętra są ciasno: między półką a półką nad nią jest miejsce na 1,5–2 wysokości ludka. Postacie stoją gęsto, co kilka kroków. Skok jest niski — przeskoczy małą dziurę, ale na wyższe piętro nie sięga.
 - W widoku z boku każda postać występuje tylko raz: bez kopii tego samego Janusza, Seby, wędkarza czy dyni.
 - Gra zaczyna się tuż przy babce Halinie (w obu widokach), bo od niej zaczyna się zadanie.
+- Na telefonie plansza zajmuje całą szerokość ekranu, bez ramki, w obu widokach.
+- Na telefonie dymki nie zasłaniają gry: są małe, półprzezroczyste, w lewym górnym rogu, najwyżej dwa naraz i znikają po kilku sekundach.

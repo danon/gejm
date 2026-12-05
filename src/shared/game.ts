@@ -6,7 +6,7 @@ import { NPCS, CHARACTER_TYPES, MAGICAL, FROG } from './characters';
 import { createStory, type Story } from './story';
 import { createStamina } from './stamina';
 import { esc, byId, qs } from './util';
-import { hints } from './controls';
+import { controls, hints } from './controls';
 import type { DialogOption, EntityRef, GameState, KeyHandler, World } from './types';
 import type { TooltipLine } from './draw';
 
@@ -91,8 +91,9 @@ function createCore(world: World) {
   // Dymki są osobnymi elementami: nowy wjeżdża od dołu, stary odjeżdża — istniejące się nie przerysowują.
   // Naraz widać najwyżej 3. Mało ważny komunikat (minor, np. puste drzewo) pokazuje się tylko wtedy,
   // gdy byłby jedynym dymkiem, i znika, gdy przyjdzie jakikolwiek następny.
-  const TOAST_MS = 15000;
-  const TOAST_MAX = 3;
+  // Na telefonie dymki zasłaniają grę: najwyżej 2, znikają po 6 s (także ostatni)
+  const toastMs = () => (controls.touch ? 6000 : 15000);
+  const toastMax = () => (controls.touch ? 2 : 3);
   const TOAST_LEAVE_MS = 350;   // czas animacji odjazdu (jak w style.css)
   const toastEl = byId('toasts');
   const toasts: { el: HTMLElement; at: number; minor: boolean }[] = [];
@@ -103,17 +104,18 @@ function createCore(world: World) {
   }
   function dropOldToasts(): void {
     const now = performance.now();
-    for (let i = toasts.length - 2; i >= 0; i--) if (now - toasts[i].at >= TOAST_MS) removeToast(i);
+    const keepLast = controls.touch ? 0 : 1;   // na komputerze ostatni dymek zostaje, aż przyjdzie następny
+    for (let i = toasts.length - 1 - keepLast; i >= 0; i--) if (now - toasts[i].at >= toastMs()) removeToast(i);
   }
   function log(msg: string, { minor = false } = {}): void {
     for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i].minor) removeToast(i);
     if (minor) {
       // Ważne dymki mają pierwszeństwo; te, które minęły 15 s i wiszą tylko jako ostatnie, ustępują
       const now = performance.now();
-      if (toasts.some(t => now - t.at < TOAST_MS)) return;
+      if (toasts.some(t => now - t.at < toastMs())) return;
       while (toasts.length) removeToast(0);
     }
-    while (toasts.length >= TOAST_MAX) removeToast(0);
+    while (toasts.length >= toastMax()) removeToast(0);
     toasts.at(-1)?.el.classList.remove('last');
     const el = document.createElement('div');
     el.className = 'toast last';
@@ -121,7 +123,7 @@ function createCore(world: World) {
     toastEl.append(el);
     toasts.push({ el, at: performance.now(), minor });
     dropOldToasts();
-    setTimeout(dropOldToasts, TOAST_MS + 50);
+    setTimeout(dropOldToasts, toastMs() + 50);
   }
 
   // ===== Okna modalne =====
