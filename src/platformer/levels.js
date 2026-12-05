@@ -706,7 +706,8 @@ function klif() {
   return b.finish();
 }
 
-// ===== 6. Przepaść i kryjówka Kurta: tylko z hakiem =====
+// ===== 6. Przepaść i kryjówka Kurta =====
+// Przez przepaść prowadzą chwiejne kładki i schody na drugą krawędź. Hak (zaczepy u góry) to tylko skrót.
 function przepasc() {
   const b = builder('przepasc', 'Przepaść', 50, 24, 606);
   const { L, fill } = b;
@@ -715,8 +716,11 @@ function przepasc() {
   fill(10, 1, 10, 2, 'B');
   fill(16, 1, 16, 2, 'B');
   fill(21, 1, 21, 2, 'B');
-  fill(14, 11, 15, 11, 'B');   // półka do odpoczynku
   fill(24, 9, 49, 23, '#');
+  b.plat(8, 10, 10, '=');
+  b.plat(13, 15, 11, '=');
+  b.plat(18, 23, 11, '=');
+  b.stairs(22, 11, 1, 2);
   fill(49, 0, 49, 8, 'B');
   L.entities.push({ kind: 'npc', id: 'kurt', tx: 32, ty: 8 });
   b.decor('🔥', 29, 8, 28);

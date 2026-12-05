@@ -21,7 +21,8 @@ export function createStory(game) {
     switch (S.quests.main) {
       case 0:
         if (S.capTenMet) return 'Straż wpuszcza cię do kapłana. Kościół jest w wiosce.';
-        if (S.rumor) return 'Alternatywka z ławki wspomniała o mapie do Kurta Cobaina. Bzdura. Ale podobno kapłan coś o niej wie. Przed kościołem stoi straż.';
+        if (S.rumor) return 'Alternatywka z ławki sprzedała ci pogłoskę: gdzieś jest mapa do Kurta Cobaina, a kapłan wie, gdzie. Sama w to nie wierzy. Przed kościołem stoi straż.';
+        if (S.altRope) return has('lina') ? 'Masz linę. Zanieś ją alternatywce z ławki.' : 'Alternatywka z ławki sprzeda ci pogłoskę za linę. Lina musi gdzieś leżeć poza wioską.';
         return 'Rozejrzyj się po wiosce i pogadaj z ludźmi.';
       case 1: return 'Kapłan powie, gdzie jest mapa, jak dostanie prezent urodzinowy dla kolegi z pracy.';
       case 2: return `Wykop mapę spod Starego Dębu (${places.oak}). Potrzebna łopata.`;
@@ -50,26 +51,46 @@ export function createStory(game) {
     return out;
   }
 
-  // ===== Alternatywka — słucha muzyki i mimochodem wspomina o mapie =====
+  // ===== Alternatywka — za linę sprzedaje pogłoskę o mapie, w którą sama nie wierzy =====
   function talkAlternatywka() {
     const say = sayAs('alternatywka');
     const q = S.quests;
     if (!S.rumor) {
       const rumor = () => {
+        takeItem('lina');
         S.rumor = true;
         S.hudDirty = true;
-        say('(Zdejmuje jedną słuchawkę.)\n\nNirvany. Nie znasz pewnie. Tu nikt nie zna, tu się słucha disco polo.\n\nW ogóle jeden dziadek z wioski gada, że Kurt żyje. Że jest nawet mapa do jego kryjówki i że kapłan coś o niej wie. Śmieszne. Ale fajnie by było.', [
-          { label: 'Kurt Cobain nie żyje. Od lat.', action: () => say('No właśnie dlatego to legenda.\n\n(Zakłada słuchawkę z powrotem.)') },
-          { label: 'Mapa do Kurta. Jasne.', action: () => say('Nie wierz. Mnie tam wszystko jedno.\n\n(Zakłada słuchawkę z powrotem.)') },
+        log('Oddajesz linę z hakiem.');
+        say('(Ogląda linę. Sprawdza węzeł. Chowa ją do plecaka.)\n\nDobra. Umowa to umowa. Gdzieś tam jest mapa do Kurta.\n\nTak, tego Kurta. Podobno kapłan wie, gdzie ona jest.\n\n(Wzrusza ramionami.)\n\nKit totalny. Ale pogłoska jest pogłoska.', [
+          { label: 'Kurt Cobain nie żyje. Od lat.', action: () => say('No. Mówię przecież, że kit.\n\n(Zakłada słuchawki z powrotem.)') },
+          { label: 'Mapa do Kurta. Jasne.', action: () => say('Ja ci tylko sprzedaję. Nie mówię, że masz kupować.\n\n(Zakłada słuchawki z powrotem.)') },
         ]);
       };
-      return say('(Siedzi ze słuchawkami na uszach. Muzykę słychać aż tutaj: dużo przesteru, mało radości.)', [
-        { label: 'Czego słuchasz?', action: rumor },
+      const giveRope = { label: 'Daj linę', when: () => has('lina'), action: rumor };
+      const offer = () => {
+        S.altRope = true;
+        S.hudDirty = true;
+        say('Ew, nie.\n\nAle jak mi przyniesiesz linę, na której mogę się powiesić, to sprzedam ci pogłoskę.', [
+          giveRope,
+          { label: 'Zobaczę, co się da zrobić.' },
+        ]);
+      };
+      if (S.altRope) {
+        return say(has('lina') ? 'Masz linę?' : 'Bez liny nie gadamy.', [giveRope, { label: has('lina') ? 'Jeszcze nie.' : 'Dobra.' }]);
+      }
+      return say('(Siedzi na ławce ze słuchawkami na uszach. Muzykę słychać aż tutaj: dużo przesteru, mało radości.)', [
+        {
+          label: 'Co tu robisz?',
+          action: () => say('Nic. Tu najwyżej można posłuchać muzyki.\n\nAle kibole i tak słuchają prosto z telefonu.', [
+            { label: 'To możemy się całować, jak chcesz.', action: offer },
+            { label: 'Aha. To nie przeszkadzam.' },
+          ]),
+        },
         { label: 'Nic, nic.', action: () => say('(Nawet nie zdjęła słuchawek.)') },
       ]);
     }
-    if (q.main >= 6) return say('Wyglądasz, jakbyś coś wiedział. ...Nie, nie mów. Wolę legendę.');
-    if (q.main >= 4) return say('Masz tę mapę? Serio? ...Nie pokazuj. Wolę legendę.');
+    if (q.main >= 6) return say('Wyglądasz, jakbyś coś wiedział. ...Nie, nie mów. Nie chcę wiedzieć.');
+    if (q.main >= 4) return say('Masz tę mapę? Serio? ...Nie, nie pokazuj. Kit to kit.');
     say(pick([
       'To nie jest faza.',
       'Nie lubię ludzi. Ciebie trochę mniej nie lubię.',
@@ -191,7 +212,7 @@ export function createStory(game) {
       log(`Sprzedajesz: ${ITEMS[id].name} (+${price}g).`);
       talkZenek();
     };
-    say(`Zenek, handel i usługi. Czego?\n\n(Masz ${S.gold}g)`, [
+    say(`Zenek, handel i usługi. Czego?\n(Masz ${S.gold}g)`, [
       ...SHOP.buy.map(o => ({ label: `Kup: ${ITEMS[o.item].name} (${o.price}g)`, action: () => buy(o.item, o.price) })),
       ...SHOP.sell.map(o => ({ label: `Sprzedaj: ${ITEMS[o.item].name} (${o.price}g)`, when: () => has(o.item), action: () => sell(o.item, o.price) })),
       {
@@ -240,6 +261,20 @@ export function createStory(game) {
     }
     if (S.mopsFollowing) return log('Mops dyszy. Idzie za tobą. Jest zadowolony.');
     log(`Mops: ${pick(CHARACTER_TYPES.mops.lines)}`);
+  }
+
+  // ===== Wampir =====
+  function talkWampir() {
+    const t = CHARACTER_TYPES.wampir;
+    const say = (text, opts) => showDialog(t.name, t.icon, text, opts);
+    say(pick([
+      '(Wampir mruży oczy. Słońce mu nie służy.)',
+      '(Wampir patrzy na ciebie spod grzywki. Długo.)',
+      'Nie, dziękuję. Nie piję... wina.',
+    ]), [
+      { label: 'Jak masz na imię?', action: () => say('Edward.') },
+      { label: 'Nic, nic.' },
+    ]);
   }
 
   // ===== Kurt =====
@@ -296,6 +331,7 @@ export function createStory(game) {
     if (e.kind === 'npc') return NPC_TALK[e.id](e);
     if (e.type === 'menel') return talkMenel();
     if (e.type === 'mops') return talkMops();
+    if (e.type === 'wampir') return talkWampir();
     const t = CHARACTER_TYPES[e.type];
     log(`${t.name}: ${pick(t.lines)}`);
   }

@@ -412,7 +412,6 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       mops.feet = pfeet();
     }
     banner = { text: lv.name, until: time + 2.5 };
-    if (lv.id === 'przepasc' && !game.has('lina')) log('Przepaść. Bez liny z hakiem ani rusz.');
   }
   function checkExits() {
     if (pcx() < 0 && lv.exits.left) goToLevel(lv.exits.left, 'right');

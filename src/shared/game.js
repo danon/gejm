@@ -32,6 +32,7 @@ export function createGame(world) {
     inv: {},
     quests: { main: 0, prezent: 0 },
     rumor: false,          // gracz usłyszał plotkę o mapie
+    altRope: false,        // alternatywka chce linę za pogłoskę
     capTenMet: false,
     menelAsked: false,
     dug: false,
@@ -79,24 +80,43 @@ export function createGame(world) {
     S.hudDirty = true;
   }
 
+  // Linia w całości w nawiasie to didaskalia: bez nawiasu, kursywą, przygaszona
+  const dialogLine = line => {
+    const m = line.match(/^\((.*)\)$/s);
+    return m ? `<span class="stage">${esc(m[1])}</span>` : esc(line);
+  };
+
+  // Rozmowa pokazuje jeden akapit (część tekstu między pustymi liniami) na raz.
+  // Kolejny akapit po kliknięciu; wybór odpowiedzi dopiero przy ostatnim.
   function showDialog(speaker, portrait, text, options = [{ label: 'Dalej' }]) {
+    const pages = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
     const opts = options.filter(o => !o.when || o.when());
     const choose = i => { const o = opts[i]; if (!o) return; closeModal(); if (o.action) o.action(); };
-    openModal(`
-      <div class="dialog">
-        <div class="portrait">${portrait}</div>
-        <div class="body">
-          <div class="speaker">${esc(speaker)}</div>
-          <div class="text">${esc(text).replace(/\n/g, '<br>')}</div>
-          <div class="options">${opts.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o.label)}</button>`).join('')}</div>
-        </div>
-      </div>`, e => {
-      const n = parseInt(e.key, 10);
-      if (n >= 1 && n <= opts.length) choose(n - 1);
-      else if ((e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE') && opts.length === 1) choose(0);
-      else if (e.key === 'Escape') closeModal();
-    });
-    modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => choose(+b.dataset.i); });
+    const show = page => {
+      const last = page === pages.length - 1;
+      const next = () => show(page + 1);
+      openModal(`
+        <div class="dialog${last ? '' : ' paged'}">
+          <div class="portrait">${portrait}</div>
+          <div class="body">
+            <div class="speaker">${esc(speaker)}</div>
+            <div class="text">${pages[page].split('\n').map(dialogLine).join('<br>')}</div>
+            <div class="options">${last
+              ? opts.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o.label)}</button>`).join('')
+              : '<button class="next">Dalej ▸</button>'}</div>
+          </div>
+        </div>`, e => {
+        const n = parseInt(e.key, 10);
+        const go = e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE';
+        if (e.key === 'Escape') closeModal();
+        else if (!last) { if (go || n === 1) next(); }
+        else if (n >= 1 && n <= opts.length) choose(n - 1);
+        else if (go && opts.length === 1) choose(0);
+      });
+      if (last) modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => choose(+b.dataset.i); });
+      else modalEl.querySelector('.dialog').onclick = next;   // klik w dowolne miejsce rozmowy
+    };
+    show(0);
   }
 
   function showItem(id) {
@@ -104,7 +124,7 @@ export function createGame(world) {
     const opts = [];
     if (id === 'mapa') opts.push({ label: 'Obejrzyj mapę', action: openMap });
     opts.push({ label: 'Zamknij' });
-    showDialog(it.name, itemIcon(id), `${it.desc}\n\nMasz: ${count(id)}`, opts);
+    showDialog(it.name, itemIcon(id), `${it.desc}\n(Masz: ${count(id)})`, opts);
   }
 
   // ===== Rzemiosło =====

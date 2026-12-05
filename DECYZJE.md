@@ -12,6 +12,11 @@ Trzy filary: **player – communication – appeal**.
 - Żartów i gier słownych nie tłumaczy się w grze (np. „gałęź”, „Cap One”, „Cap Ten”). Postacie używają ich normalnie, gracz ma sam wyłapać żart.
 - „Cap One” pojawia się tylko jako ksywka postaci. W rozmowach i zadaniach mówi się o nim „kapłan”.
 
+## Rozmowy
+- Didaskalia nie są w nawiasach. Pisze się je kursywą, mniej kontrastowym kolorem.
+- Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć.
+- Wampira można zapytać, jak ma na imię. Odpowiada: „Edward”.
+
 ## Widok i sterowanie
 - Gra ma widok z góry (top-down).
 - Chodzenie jest swobodne, w dowolnym kierunku (360°).
@@ -30,6 +35,7 @@ Trzy filary: **player – communication – appeal**.
 - Platformy nie są puste: są na nich postacie i drobne rzeczy, a za nimi widać domy i drzewa.
 - Każda plansza ma własny charakter i wygląd, nie jeden szablon dla wszystkich (np. tarasy wioski, latające wyspy łąki, staw, olbrzymie drzewa w lesie, wspinaczka po klifie).
 - Hak z liną działa dopiero wtedy, gdy gracz znajdzie przedmiot „lina”.
+- Każdą planszę w widoku z boku da się przejść bez haka: schodami, drabinami i skokami. Hak jest tylko pomocą.
 - Linę można znaleźć także w widoku z góry, ale tam nie da się z niej strzelać hakiem. Działa tylko w widoku z boku.
 - Shift to bieg. Bieg zużywa energię, która jest ograniczona.
 - Oba widoki mają wspólne przedmioty, postacie i fabułę. Różnią się tylko sposobem chodzenia i wyglądem mapy.
@@ -53,6 +59,10 @@ Trzy filary: **player – communication – appeal**.
 - Mapa do Kurta to plotka. Mało kto o niej wie, nikt nie mówi, że „wszyscy jej szukają”.
 - O mapie wspomina przypadkiem jedna z postaci, mimochodem, w zwykłej rozmowie. Cap Ten nic o mapie nie mówi.
 - Plotkę o mapie rzuca ktoś, kto słucha muzyki: alternatywka (edgy, w słuchawkach). Nie babka Halina.
+- Alternatywka nie mówi o mapie od razu ani nie powołuje się na żadnego dziadka. Gracz pyta, co tu robi. Ona odpowiada, że tu najwyżej można posłuchać muzyki, ale kibole i tak słuchają prosto z telefonu.
+- Gracz może zaproponować: „To możemy się całować, jak chcesz”. Ona: „Ew, nie”. Ale jak gracz przyniesie jej linę, na której może się powiesić, to sprzeda mu pogłoskę.
+- Dopiero za linę mówi, że gdzieś tam jest mapa do Kurta. Mówi to tak, jakby sama w to nie wierzyła, bo wie, że to kit.
+- Lina zostaje u alternatywki. Gracz jej nie odzyskuje.
 
 ## Gówno z gównem
 - Gówna ma być mało. Gracz nie trafia na nie przypadkiem: leżą rozrzucone gdzieś dalej, na uboczu.
