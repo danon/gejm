@@ -2,14 +2,23 @@
 
 Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 
+## Zasady projektowania (game design)
+Trzy filary: **player – communication – appeal**.
+- **Player (gracz):** gracz musi mieć w grze swoją rolę i wpływać na to, co się dzieje.
+- **Communication (komunikacja):** gra ma jasno pokazywać graczowi, co powinien zrobić.
+- **Appeal (atrakcyjność):** gra musi spełniać oczekiwania gracza.
+
 ## Styl i humor
 - Żartów i gier słownych nie tłumaczy się w grze (np. „gałęź”, „Cap One”, „Cap Ten”). Postacie używają ich normalnie, gracz ma sam wyłapać żart.
+- „Cap One” pojawia się tylko jako ksywka postaci. W rozmowach i zadaniach mówi się o nim „kapłan”.
 
 ## Widok i sterowanie
 - Gra ma widok z góry (top-down).
 - Chodzenie jest swobodne, w dowolnym kierunku (360°).
 - Powstaje też druga wersja gry: platformówka (widok z boku). Są w niej skakanie, schody, drabiny i hak z liną.
-- Platformówka ma od razu kilka poziomów (5–6), a nie jedną planszę.
+- Platformówka ma od razu kilka poziomów (5–6), a nie jedną planszę. Już na starcie gracz ma po czym skakać na różnych wysokościach.
+- W platformówce hak z liną działa dopiero wtedy, gdy gracz znajdzie przedmiot „lina”.
+- Shift to bieg. Bieg zużywa energię, która jest ograniczona.
 - Obie wersje mają wspólne przedmioty, postacie i fabułę. Różnią się tylko sposobem chodzenia i wyglądem mapy (z góry / z boku).
 
 ## Postacie
@@ -18,6 +27,7 @@ Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 - Rodzaj „czarodziejska istota” mają tylko postacie związane z fantastyką: duch, wampir, wilkołak, poroniec, skacząca dynia.
 - Postacie nie są półprzezroczyste.
 - Postacie mają animacje całego ciała.
+- Najechanie myszą na postać pokazuje jej imię, rodzaj i to, czy można z nią wejść w interakcję.
 
 ## Żaba
 - Do oferty żaby używamy obrazka `toad.webp` („Toad hands you a hundo. Do you accept?”). Obrazek sam zadaje pytanie, więc nie dublujemy go tekstem.
@@ -29,3 +39,9 @@ Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 - Gracz nie mówi postaciom, że szuka Kurta Cobaina. To ktoś w rozmowie mówi graczowi, że istnieją mapy do Kurta, a gracz w to nie dowierza.
 - Mapa do Kurta to plotka. Mało kto o niej wie, nikt nie mówi, że „wszyscy jej szukają”.
 - O mapie wspomina przypadkiem jedna z postaci, mimochodem, w zwykłej rozmowie. Cap Ten nic o mapie nie mówi.
+- Plotkę o mapie rzuca ktoś, kto słucha muzyki: alternatywka (edgy, w słuchawkach). Nie babka Halina.
+
+## Gówno z gównem
+- Gówna ma być mało. Gracz nie trafia na nie przypadkiem: leżą rozrzucone gdzieś dalej, na uboczu.
+- Gówno z gównem wygląda jak coś przyrządzonego: dwie warstwy, jak podkład i polewa.
+- Zadanie na gówno z gównem: kapłan potrzebuje prezentu na urodziny „takiego chuja z pracy”, który na jego urodziny dał mu grzebień (kapłan uchyla czapkę, a pod nią łysina). Gracz pyta, co on mu da. Kapłan: „Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi”.

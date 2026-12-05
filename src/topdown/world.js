@@ -20,9 +20,11 @@ export const AREAS = {
 };
 const MEADOW = AREAS.meadow;
 
+export const GOWNO_SPOTS = [[34, 3], [35, 32], [3, 33], [20, 3]];
+
 const SPAWNS = [
   ['duch', 24, 12], ['wampir', 30, 14], ['wilkolak', 27, 19], ['poroniec', 33, 20], ['dynia', 25, 16], ['dynia', 34, 12],
-  ['zjeb', 4, 19], ['menel', 17, 16], ['kibol', 12, 20], ['gejmer', 19, 21], ['mops', 7, 19],
+  ['zjeb', 4, 19], ['menel', 17, 16], ['kibol', 12, 20], ['gejmer', 15, 22], ['mops', 7, 19],
   ['janusz', 5, 21], ['grazyna', 14, 21], ['seba', 12, 18], ['karyna', 16, 20], ['listonosz', 3, 18],
   ['wedkarz', 12, 31], ['grzybiarz', 12, 7],
 ];
@@ -95,11 +97,12 @@ export function buildWorld(seed = 1994) {
     { kind: 'npc', id: 'capten', x: 6, y: 16 },
     { kind: 'npc', id: 'zenek', x: 15, y: 15 },
     { kind: 'npc', id: 'halina', x: 9, y: 21 },
+    { kind: 'npc', id: 'alternatywka', x: 19, y: 20 },
     { kind: 'npc', id: 'kurt', x: 43, y: 6 },
   ];
   const frogs = [[7, 27], [21, 28], [13, 31], [19, 24]].map(([x, y]) => ({ kind: 'frog', x, y, phase: rng() * 6, readyAt: 0 }));
   const creatures = SPAWNS.map(([type, x, y]) => ({
-    kind: 'creature', type, x, y, wait: rng() * 2, poop: 3 + rng() * 8, phase: rng() * 6, target: null,
+    kind: 'creature', type, x, y, wait: rng() * 2, phase: rng() * 6, target: null,
   }));
   const entities = [...npcs, ...frogs, ...creatures];
   // Pozycje postaci to środki kafelków; dalej poruszają się swobodnie
@@ -109,8 +112,8 @@ export function buildWorld(seed = 1994) {
   const items = new Map();
   const place = (x, y, id) => { clearUnder(x, y); items.set(x + ',' + y, id); };
   for (const [x, y] of [[3, 24], [24, 31], [6, 32], [19, 21], [33, 11], [28, 21]]) place(x, y, 'kamien');
-  place(26, 15, 'gowno');
-  place(31, 18, 'gowno');
+  // Gówna leżą na uboczu, w rogach okolicy — z dala od wioski i ścieżek
+  for (const [x, y] of GOWNO_SPOTS) place(x, y, 'gowno');
 
   // Część drzew ma gałęzie
   const branchTrees = new Set();

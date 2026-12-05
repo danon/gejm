@@ -135,7 +135,10 @@ export const Sprites = (() => {
     }
 
     switch (L.hair) {
-      case 'short': case 'bun': case 'long': hairCap(c, hy, L.hairColor); break;
+      case 'short': case 'bun': case 'long':
+        hairCap(c, hy, L.hairColor);
+        if (L.streak) poly(c, [-6.5, hy - 2, -3, hy - 6.5, -0.5, hy - 5.5, -4.5, hy + 4, -7, hy + 6], L.streak);
+        break;
       case 'slick':
         c.beginPath(); c.arc(0, hy, 6.9, PI, 0); c.lineTo(6.9, hy - 2); c.lineTo(1, hy - 4); c.lineTo(0, hy - 1); c.lineTo(-1, hy - 4); c.lineTo(-6.9, hy - 2);
         c.closePath(); paint(c, L.hairColor);
@@ -167,7 +170,8 @@ export const Sprites = (() => {
       line(c, ex - 1.8, hy + 3.4, ex + 1.8, hy + 3.4);
       poly(c, [ex - 1.4, hy + 3.4, ex - 0.6, hy + 3.4, ex - 1, hy + 5], '#fff', null);
       poly(c, [ex + 0.6, hy + 3.4, ex + 1.4, hy + 3.4, ex + 1, hy + 5], '#fff', null);
-    } else if (!L.beard && !L.mustache) line(c, ex - 1.2, hy + 3.4, ex + 1.2, hy + 3.4);
+    } else if (L.lips) { c.strokeStyle = L.lips; c.lineWidth = 1.4; line(c, ex - 1.4, hy + 3.4, ex + 1.4, hy + 3.4); }
+    else if (!L.beard && !L.mustache) line(c, ex - 1.2, hy + 3.4, ex + 1.2, hy + 3.4);
     hat(c, L, a, hy, false);
   }
 
@@ -188,6 +192,11 @@ export const Sprites = (() => {
         c.strokeStyle = '#e74c3c'; c.lineWidth = 2; line(c, -w, hy - 11, w, hy - 11);
         break;
       }
+      case 'biretta':
+        rrect(c, -6.6, hy - 10, 13.2, 6.5, 1.5, L.hatColor);
+        if (!back) { c.strokeStyle = '#333'; c.lineWidth = 0.8; line(c, -2, hy - 9.5, -2, hy - 4); line(c, 2.5, hy - 9.5, 2.5, hy - 4); }
+        circle(c, 0, hy - 11, 1.7, L.hatColor);
+        break;
       case 'cap':
         c.beginPath(); c.arc(0, hy - 1.5, 6.9, PI, 0); c.closePath(); paint(c, L.hatColor);
         if (!back) ellipse(c, 5, hy - 2, 4.5, 1.3, L.hatColor);

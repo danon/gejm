@@ -5,15 +5,16 @@
 //  '=' kładka (przenikalna od dołu)       'p' liść lilii      'L' liście (przenikalne od dołu)
 //  'H' drabina        'I' pień (można się wspinać)            '~' woda
 //  '/' schody w górę w prawo              '\' schody w górę w lewo        '%' wypełnienie pod schodami
-//  dekoracje (bez kolizji): 'w' ściana domu, '^' dach, 'd' drzwi, '1' znak kościoła, '2' znak sklepu, '*' kwiat
+//  'r' szczyt dachu (przenikalny od dołu, można po nim chodzić); '1' / '2' — znak kościoła / sklepu na szczycie dachu
+//  dekoracje (bez kolizji): 'w' ściana domu, '^' dach, 'd' drzwi, '*' kwiat
 
 export const TILE = 32;
 export const LEVEL_H = 24;
 export const SOLID = new Set(['#', 'B', 'W']);
-export const ONE_WAY = new Set(['=', 'p', 'L']);
+export const ONE_WAY = new Set(['=', 'p', 'L', 'r', '1', '2']);
 export const CLIMB = new Set(['H', 'I']);
 export const SLOPES = new Set(['/', '\\']);
-export const HOOKABLE = new Set(['#', 'B', 'W', 'L', '=']);
+export const HOOKABLE = new Set(['#', 'B', 'W', 'L', '=', 'r', '1', '2']);
 export const PAD_FEET_OFFSET = 26; // stopy na liściu lilii (od góry kafelka)
 
 // Pomocnik do budowania jednego poziomu
@@ -51,7 +52,7 @@ function builder(id, name, w) {
       for (let i = 0; i < n; i++) { put(x + i, top + i, '\\'); fill(x + i, top + i + 1, x + i, top + n - 1, '%'); }
     },
     building(x0, x1, roofTop, doorX, sign, signX) {
-      fill(x0 + 1, roofTop, x1 - 1, roofTop, '^');
+      fill(x0 + 1, roofTop, x1 - 1, roofTop, 'r');
       fill(x0, roofTop + 1, x1, roofTop + 1, '^');
       fill(x0, roofTop + 2, x1, 20, 'w');
       if (sign) put(signX, roofTop, sign);
@@ -68,21 +69,29 @@ function wioska() {
   const { L, fill } = b;
   b.ground();
   fill(0, 0, 0, 23, 'B');
-  b.building(3, 13, 13, 8, '1', 8);    // kościół
-  b.building(17, 25, 14, 21, '2', 21); // sklep Zenka
+  // Od razu kilka pięter do skakania: ziemia (21) → rusztowanie (18, 15) → dachy (15, 12) → wieża (9) → półka (6)
+  b.building(3, 13, 12, 8, '1', 8);    // kościół
+  fill(7, 10, 9, 11, 'w');             // wieża kościoła
+  fill(7, 9, 9, 9, 'r');
+  fill(10, 6, 13, 6, '=');             // półka nad wieżą
+  b.item('kamien', 11, 5);
+  fill(14, 18, 16, 18, '=');           // rusztowanie między kościołem a sklepem
+  fill(14, 15, 16, 15, '=');
+  b.building(17, 25, 15, 21, '2', 21); // sklep Zenka
   b.building(29, 35, 15, 32);          // chata Haliny
   b.npc('capten', 6);
   b.npc('capone', 10);
   b.npc('zenek', 19);
   b.npc('halina', 34);
   b.decor('🪑', 39, 20, 22, 4);
+  b.npc('alternatywka', 39);
   b.decor('🚲', 27, 20, 24, 2);
   b.tree(44, 21, 11, true);
   b.tree(52, 21, 15, true);
   b.stairsUp(57, 21, 3);
   fill(60, 18, 64, 20, '#');
   b.stairsDown(65, 18, 3);
-  b.item('kamien', 62, 17);
+  b.item('galez', 62, 17);
   b.decor('🪧', 69, 20, 24, 2);
   L.areas = { village: [2, 55], shopFront: [17, 27] };
   for (const [type, x] of [['zjeb', 40], ['menel', 22], ['kibol', 46], ['gejmer', 27], ['mops', 14], ['janusz', 37],
@@ -103,9 +112,9 @@ function laka() {
   fill(24, 15, 27, 15, '=');
   fill(29, 15, 31, 15, '=');
   b.item('kamien', 30, 14);
+  b.item('gowno', 25, 14);      // na kładce, z dala od ścieżki
   b.tree(46, 21, 12, true);
   b.flowers([4, 7, 15, 19, 23, 33, 37, 41, 50, 55]);
-  b.item('gowno', 22);
   L.areas = { meadow: [3, 56] };
   for (const [type, x, y] of [['duch', 14, 17], ['wampir', 20], ['wilkolak', 34], ['poroniec', 40, 18], ['dynia', 16], ['dynia', 52]]) b.creature(type, x, y);
   L.exits = { left: 'wioska', right: 'staw' };
@@ -122,6 +131,7 @@ function staw() {
   fill(15, 21, 34, 22, '~');
   for (const x of [19, 20, 25, 26, 30, 31]) put(x, 20, 'p');
   b.item('kamien', 25, 22);
+  b.item('gowno', 21, 22);      // na dnie stawu
   const padFeet = 20 * TILE + PAD_FEET_OFFSET;
   b.frog(13);
   b.frog(19.5, 20, padFeet);
@@ -146,11 +156,15 @@ function las() {
   b.tree(7, 21, 12, false);
   b.tree(15, 21, 8, true);
   fill(18, 11, 21, 11, '=');
+  b.item('gowno', 20, 10);      // na kładce między drzewami
   b.tree(24, 21, 13, false);
   b.tree(33, 21, 6, true);
+  b.item('gowno', 31, 5);       // na czubku najwyższego drzewa
   b.tree(43, 21, 10, true);
   b.tree(53, 21, 14, false);
   b.item('kamien', 47);
+  b.decor('⛺', 57, 20, 34, 2);  // porzucony namiot, przy nim lina z hakiem
+  b.item('lina', 59);
   for (const x of [4, 11, 20, 29, 38, 49, 58]) b.decor('🍄', x, 20, 14, 1);
   L.areas = { forest: [3, 60] };
   b.creature('grzybiarz', 28);

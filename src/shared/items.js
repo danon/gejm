@@ -1,15 +1,28 @@
 // Przedmioty, rzemiosło i sklep — wspólne dla obu wersji gry.
+// icon — emoji; img (opcjonalnie) — własny obrazek zamiast emoji (w ekwipunku i oknach).
+
+// Gówno z gównem: podkład, polewa, świeczka. Na talerzyku.
+const GZG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <ellipse cx="32" cy="54" rx="29" ry="7" fill="#eceef3" stroke="#8a90a0" stroke-width="2"/>
+  <path d="M9 51 Q6 41 17 39 Q13 31 23 29 Q21 20 32 19 Q43 20 41 29 Q51 31 47 39 Q58 41 55 51 Z" fill="#6b3e1e" stroke="#3a200d" stroke-width="2"/>
+  <path d="M14 39 Q12 31 23 30 Q21 22 32 21 Q43 22 41 30 Q52 31 50 39 Q48 45 45 39 Q41 44 38 38 Q34 46 30 38 Q26 44 23 38 Q19 44 14 39 Z" fill="#c99be6" stroke="#7b4fa6" stroke-width="1.5"/>
+  <circle cx="25" cy="31" r="1.6" fill="#fff"/><circle cx="38" cy="27" r="1.2" fill="#fff"/><circle cx="43" cy="35" r="1" fill="#fff"/>
+  <rect x="30" y="8" width="4" height="13" rx="1" fill="#fdfdfd" stroke="#c0392b" stroke-width="1.2"/>
+  <path d="M32 1 Q36 6 32 9 Q28 6 32 1 Z" fill="#ffb300" stroke="#e65100" stroke-width="0.8"/>
+</svg>`;
 
 export const ITEMS = {
   galez:   { name: 'Gałęź', icon: '🌿', desc: 'Sucha, prosta gałęź. Przyda się do rzemiosła.' },
   gowno:   { name: 'Gówno', icon: '💩', desc: 'Pozostałość po czarodziejskiej istocie. Lekko się mieni. Lekko śmierdzi.' },
-  gzg:     { name: 'Gówno z gównem', icon: '💩💩', desc: 'Synonim bylejakości. Jakość: tragiczna. Zrobione na odwal się, a jednak istnieje.' },
+  gzg:     { name: 'Gówno z gównem', icon: '💩', img: 'data:image/svg+xml,' + encodeURIComponent(GZG_SVG),
+             desc: 'Podkład i polewa. Synonim bylejakości. Zrobione na odwal się, a jednak z sercem.' },
   kamien:  { name: 'Kamień', icon: '🌑', desc: 'Zwykły kamień. Twardy. Okrągławy.' },
   kij:     { name: 'Kij', icon: '🦯', desc: 'Dwie gałęzie związane trawą. Solidne jak polska budowlanka.' },
   lopata:  { name: 'Łopata', icon: '⛏️', desc: 'Technicznie to kilof. Ale kopie.' },
   rozdzka: { name: 'Różdżka bylejakości', icon: '✨', desc: 'Kij z gównem z gównem na czubku. Czaruje wyłącznie byle jak.' },
   mapa1:   { name: 'Połowa mapy', icon: '📜', desc: 'Lewa połowa jakiejś mapy. Prawej brakuje. Ktoś ją oderwał. Krzywo.' },
   mapa2:   { name: 'Druga połowa mapy', icon: '📃', desc: 'Prawa połowa mapy. Pachnie jabolem.' },
+  lina:    { name: 'Lina z hakiem', icon: '➰', desc: 'Porządna lina z hakiem na końcu. Rzucasz, zaczepiasz, bujasz się.' },
   jabol:   { name: 'Jabol', icon: '🍾', desc: 'Wino owocowe. Owoc nieznany.' },
   mapa:    { name: 'Mapa do Kurta', icon: '🗺️', desc: 'Pożółkła mapa, sklejona z dwóch połówek. W rogu ktoś napisał: „on żyje”.' },
 };
@@ -24,5 +37,5 @@ export const RECIPES = [
 
 export const SHOP = {
   buy:  [{ item: 'lopata', price: 100 }, { item: 'kamien', price: 15 }, { item: 'jabol', price: 50 }],
-  sell: [{ item: 'gowno', price: 2 }, { item: 'galez', price: 3 }],
+  sell: [{ item: 'galez', price: 3 }],
 };

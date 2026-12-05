@@ -6,19 +6,19 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
 import { pick } from '../shared/util.js';
+import { emoji, hash, tooltip } from '../shared/draw.js';
 import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld } from './world.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const VIEW_W = canvas.width;
 const VIEW_H = canvas.height;
-const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 const PLAYER_SPEED = 4.5;   // kafelki na sekundę
+const SPRINT = 1.7;         // mnożnik prędkości przy biegu [Shift]
 const PLAYER_R = 0.3;       // promień ciała (w kafelkach)
 const NPC_R = 0.35;
 const CREATURE_R = 0.3;
 const TALK_RANGE = 1.4;
-const MAX_GOWNO_ON_MAP = 14;
 const FROG_RANGE = 1.6;     // żaba zaczepia, gdy przechodzisz tak blisko
 const FROG_COOLDOWN = 30;   // ta sama żaba odezwie się znowu po tylu sekundach
 const FROG_GAP = 4;         // przerwa między ofertami różnych żab
@@ -34,7 +34,8 @@ const DIRS = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
 };
 const held = [];
-const mouse = { x: 0, y: 0, down: false };
+const mouse = { x: 0, y: 0, down: false, inside: false };
+let sprintHeld = false;
 const cam = { x: 0, y: 0 };
 
 // ===== Pomocnicze =====
@@ -49,19 +50,6 @@ const mapCanvas = document.createElement('canvas');
 mapCanvas.width = MAP_W * TILE;
 mapCanvas.height = MAP_H * TILE;
 const mctx = mapCanvas.getContext('2d');
-
-function hash(x, y) {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-function emoji(c, ch, x, y, size) {
-  c.font = `${size}px ${EMOJI_FONT}`;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(ch, x, y);
-}
 
 function renderMapCache() {
   const c = mctx;
@@ -117,6 +105,7 @@ function renderMapCache() {
 const game = createGame({
   places: {
     meadow: 'na łące na wschód od wioski',
+    gowno: 'na uboczu, w samych rogach okolicy, z dala od wioski',
     oak: 'na północ od wioski',
     route: 'ukryta ścieżka na wschód od łąki',
     revealLog: 'Mapa pokazuje ukrytą ścieżkę przez wschodni las. Drzewa, których tam nie ma...',
@@ -152,7 +141,7 @@ const game = createGame({
     renderMapCache();
   },
   stepAside(capTen) { capTen.x = 8.3; capTen.y = 16.5; },
-  onModalOpen() { held.length = 0; mouse.down = false; },
+  onModalOpen() { held.length = 0; mouse.down = false; sprintHeld = false; },
 });
 const { S, log } = game;
 
@@ -208,15 +197,18 @@ function findTarget() {
 }
 
 // ===== Rysowanie =====
-function nameTag(text, x, y, color) {
-  ctx.font = 'bold 11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+// Postać pod kursorem myszy (do dymka z imieniem i rodzajem)
+function hoveredCharacter() {
+  if (!mouse.inside || game.isBusy()) return null;
+  const wx = cam.x + mouse.x, wy = cam.y + mouse.y;
+  let best = null, bestD = Infinity;
+  for (const e of world.entities) {
+    const dx = wx - e.x * TILE, dy = wy - (e.y * TILE - 6);
+    if (Math.abs(dx) > 13 || dy < -20 || dy > 18) continue;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
 }
 
 function render() {
@@ -258,13 +250,7 @@ function render() {
       time, phase: e.phase || 0, walking: !!e.walking,
       face: e.face || 1, side: !!e.side, back: !!e.back,
     });
-    if (e.kind === 'creature') {
-      const t = ctype(e);
-      if (t.rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', cx + 12, cy - 16, 12);
-      nameTag(t.name, cx, cy - 24, t.rodzaj === MAGICAL ? '#d1b3ff' : '#cfd3dc');
-    } else if (e.kind === 'npc') {
-      nameTag(game.nameOf(e), cx, cy - 24, '#fff');
-    }
+    if (e.kind === 'creature' && ctype(e).rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', cx + 12, cy - 16, 12);
   }
 
   // Podpowiedź interakcji
@@ -278,6 +264,13 @@ function render() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('E', px, py);
+  }
+
+  // Dymek: kto to jest i czy da się z nim pogadać
+  const hov = hoveredCharacter();
+  if (hov) {
+    const inRange = target && target.type === 'entity' && target.e === hov;
+    tooltip(ctx, hov.x * TILE, hov.y * TILE - 30, game.describeLines(hov, inRange));
   }
   ctx.restore();
 }
@@ -347,11 +340,12 @@ function updatePlayer(dt) {
   }
   const len = Math.hypot(vx, vy);
   player.walking = len > 0;
+  const speed = PLAYER_SPEED * (game.sprint(dt, sprintHeld && len > 0) ? SPRINT : 1);
   if (!len) return;
   vx /= len; vy /= len;
   player.dir = { x: vx, y: vy };
   setFacing(player, vx, vy);
-  moveBody(player, vx * PLAYER_SPEED * dt, vy * PLAYER_SPEED * dt, PLAYER_R, true);
+  moveBody(player, vx * speed * dt, vy * speed * dt, PLAYER_R, true);
   pickUpItems();
   checkFrogs();
 }
@@ -369,21 +363,9 @@ function followPlayer(e, dt) {
   e.y += (player.y - e.y) / d * step;
 }
 
-function dropGowno(e) {
-  const tx = Math.floor(e.x), ty = Math.floor(e.y), k = tx + ',' + ty;
-  const onMap = [...world.items.values()].filter(v => v === 'gowno').length;
-  if (world.items.has(k) || solidAt(e.x, e.y) || onMap >= MAX_GOWNO_ON_MAP) return;
-  world.items.set(k, 'gowno');
-  if (dist(e, player) <= 10) game.noticeDrop(e);
-}
-
 function updateCreature(e, dt) {
   if (e.type === 'mops' && S.mopsFollowing) return followPlayer(e, dt);
   const t = ctype(e);
-  if (t.rodzaj === MAGICAL) {
-    e.poop -= dt;
-    if (e.poop <= 0) { e.poop = 7 + Math.random() * 9; dropGowno(e); }
-  }
   e.walking = false;
   if (e.wait > 0) { e.wait -= dt; return; }
   if (!e.target) e.target = randomPointIn(AREAS[t.home]);
@@ -403,8 +385,10 @@ function update(dt) {
 }
 
 // ===== Klawiatura i mysz =====
+const SHIFT = new Set(['ShiftLeft', 'ShiftRight']);
 window.addEventListener('keydown', e => {
   if (DIRS[e.code] || e.code === 'Space') e.preventDefault();
+  if (SHIFT.has(e.code)) sprintHeld = true;
   if (game.isBusy()) { if (!e.repeat) game.onKey(e); return; }
   if (DIRS[e.code]) { if (!held.includes(e.code)) held.push(e.code); return; }
   if (e.repeat) return;
@@ -413,6 +397,7 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyM') game.openMap();
 });
 window.addEventListener('keyup', e => {
+  if (SHIFT.has(e.code)) sprintHeld = false;
   const i = held.indexOf(e.code);
   if (i >= 0) held.splice(i, 1);
 });
@@ -423,8 +408,11 @@ const setMouse = e => {
 };
 canvas.addEventListener('mousedown', e => { if (e.button === 0 && !game.isBusy()) { setMouse(e); mouse.down = true; } });
 window.addEventListener('mousemove', setMouse);
+canvas.addEventListener('mouseenter', () => { mouse.inside = true; });
+canvas.addEventListener('mousemove', () => { mouse.inside = true; });
+canvas.addEventListener('mouseleave', () => { mouse.inside = false; });
 window.addEventListener('mouseup', () => { mouse.down = false; });
-window.addEventListener('blur', () => { held.length = 0; mouse.down = false; });
+window.addEventListener('blur', () => { held.length = 0; mouse.down = false; sprintHeld = false; });
 
 // ===== Pętla =====
 let last = performance.now();
@@ -448,5 +436,5 @@ window.debug = {
 };
 
 renderMapCache();
-game.start('Sterowanie: WASD/strzałki (też po skosie) albo przytrzymaj mysz — ruch, E/Spacja — interakcja, C — rzemiosło, M — mapa.');
+game.start('Sterowanie: WASD/strzałki albo przytrzymaj mysz — ruch, Shift — bieg, E/Spacja — interakcja, C — rzemiosło, M — mapa. Najedź myszą na postać, żeby zobaczyć, kto to.');
 requestAnimationFrame(frame);

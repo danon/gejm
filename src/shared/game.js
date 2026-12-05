@@ -2,11 +2,18 @@
 // Wersje gry (z góry, platformówka) dostarczają tylko świat: ruch, rysowanie i miejsca.
 
 import { ITEMS, RECIPES } from './items.js';
-import { NPCS, CHARACTER_TYPES } from './characters.js';
+import { NPCS, CHARACTER_TYPES, MAGICAL, FROG } from './characters.js';
 import { createStory } from './story.js';
+import { createStamina } from './stamina.js';
 import { esc } from './util.js';
 
 const TOAD_URL = new URL('./img/toad.webp', import.meta.url).href;
+
+// Ikona przedmiotu jako HTML: własny obrazek albo emoji
+export function itemIcon(id) {
+  const it = ITEMS[id];
+  return it.img ? `<img class="item-img" src="${it.img}" alt="${esc(it.name)}">` : it.icon;
+}
 
 
 /**
@@ -23,7 +30,7 @@ export function createGame(world) {
   const S = {
     gold: 0,
     inv: {},
-    quests: { main: 0, pokora: 0 },
+    quests: { main: 0, prezent: 0 },
     rumor: false,          // gracz usłyszał plotkę o mapie
     capTenMet: false,
     menelAsked: false,
@@ -96,7 +103,7 @@ export function createGame(world) {
     const opts = [];
     if (id === 'mapa') opts.push({ label: 'Obejrzyj mapę', action: openMap });
     opts.push({ label: 'Zamknij' });
-    showDialog(it.name, it.icon, `${it.desc}\n\nMasz: ${count(id)}`, opts);
+    showDialog(it.name, itemIcon(id), `${it.desc}\n\nMasz: ${count(id)}`, opts);
   }
 
   // ===== Rzemiosło =====
@@ -104,9 +111,9 @@ export function createGame(world) {
     const rows = RECIPES.map((r, i) => {
       const ok = Object.entries(r.needs).every(([id, n]) => has(id, n));
       const needs = Object.entries(r.needs).map(([id, n]) =>
-        `<span class="${has(id, n) ? 'ok' : 'missing'}">${ITEMS[id].icon} ${esc(ITEMS[id].name)} ${count(id)}/${n}</span>`).join(' + ');
+        `<span class="${has(id, n) ? 'ok' : 'missing'}">${itemIcon(id)} ${esc(ITEMS[id].name)} ${count(id)}/${n}</span>`).join(' + ');
       return `<div class="recipe">
-        <div class="out">${ITEMS[r.out].icon} <b>${esc(ITEMS[r.out].name)}</b><div class="note">${esc(r.note)}</div></div>
+        <div class="out">${itemIcon(r.out)} <b>${esc(ITEMS[r.out].name)}</b><div class="note">${esc(r.note)}</div></div>
         <div class="needs">${needs}</div>
         <button data-i="${i}" ${ok ? '' : 'disabled'}>${i + 1}. Zrób</button>
       </div>`;
@@ -126,7 +133,7 @@ export function createGame(world) {
     addItem(r.out);
     if (r.out === 'gzg') {
       S.gzgMade++;
-      log('Tworzysz gówno z gównem. Jakość: tragiczna. Dokładnie tak, jak miało być.');
+      log('Jedno gówno na spód, drugie na wierzch. Gówno z gównem gotowe. Wygląda prawie jak tort.');
     } else if (r.out === 'mapa') {
       log('Połówki pasują. Prawie. Mapa do Kurta jest cała. Przeczytaj ją [M].');
     } else {
@@ -196,8 +203,35 @@ export function createGame(world) {
       log('Podnosisz gówno. Gołymi rękami. Szacunek.');
     } else log(`Podnosisz: ${ITEMS[id].name}.`);
   }
-  function noticeDrop(e) {
-    log(`${CHARACTER_TYPES[e.type].name} zostawia po sobie... coś. 💩`);
+
+  // Opis postaci do dymka po najechaniu myszą
+  function describe(e) {
+    if (e.kind === 'frog') return { name: FROG.name, rodzaj: FROG.rodzaj, magical: false, talk: false };
+    if (e.kind === 'creature') {
+      const t = CHARACTER_TYPES[e.type];
+      return { name: t.name, rodzaj: t.rodzaj, magical: t.rodzaj === MAGICAL, talk: true };
+    }
+    return { name: nameOf(e), rodzaj: NPCS[e.id].rodzaj, magical: false, talk: true };
+  }
+  // Linijki dymka; inRange — czy gracz stoi dość blisko, żeby pogadać
+  function describeLines(e, inRange) {
+    const d = describe(e);
+    return [
+      { text: d.name, bold: true, color: '#ffd54f' },
+      { text: d.rodzaj, color: d.magical ? '#d1b3ff' : '#cfd3dc' },
+      d.talk
+        ? (inRange ? { text: '[E] porozmawiaj', color: '#9ccc65' } : { text: 'Podejdź bliżej, żeby pogadać', color: '#9aa0ad' })
+        : { text: 'Nie da się zagadać', color: '#ef9a9a' },
+    ];
+  }
+
+  // ===== Bieganie [Shift] =====
+  const stamina = createStamina();
+  function sprint(dt, wants) {
+    const wasExhausted = stamina.exhausted;
+    const running = stamina.update(dt, wants);
+    if (!wasExhausted && stamina.exhausted) log('Zadyszka. Musisz chwilę odsapnąć.');
+    return running;
   }
 
   // Imię widoczne nad postacią
@@ -210,7 +244,7 @@ export function createGame(world) {
   const game = {
     S, world, count, has, addItem, takeItem, addGold, setMain, log,
     openModal, closeModal, showDialog, showItem, openCrafting, craft, openMap, offerHundo, showEnding,
-    pickUp, noticeDrop, nameOf,
+    pickUp, nameOf, describe, describeLines, sprint, stamina,
     isBusy: () => !!S.modal,
     onKey: e => S.modal.keyHandler(e),
   };
@@ -228,12 +262,17 @@ export function createGame(world) {
     const ids = Object.keys(S.inv);
     invEl.innerHTML = ids.length === 0 ? '<i>pusto</i>' : ids.map(id =>
       `<button class="slot" data-id="${id}" title="${esc(ITEMS[id].name)}">
-         <span class="icon ${ITEMS[id].icon.length > 2 ? 'small' : ''}">${ITEMS[id].icon}</span>
+         <span class="icon">${itemIcon(id)}</span>
          <span class="cnt">${S.inv[id]}</span></button>`).join('');
     invEl.querySelectorAll('.slot').forEach(b => { b.onclick = () => { if (!S.modal) showItem(b.dataset.id); }; });
     S.hudDirty = false;
   }
-  game.updateHud = () => { if (S.hudDirty) renderHud(); };
+  const energyEl = document.querySelector('#energy .fill');
+  game.updateHud = () => {
+    if (S.hudDirty) renderHud();
+    energyEl.style.width = `${Math.round(stamina.value * 100)}%`;
+    energyEl.classList.toggle('tired', stamina.exhausted);
+  };
 
   document.getElementById('btn-craft').onclick = () => { if (!S.modal) openCrafting(); };
   document.getElementById('btn-map').onclick = () => { if (!S.modal) openMap(); };

@@ -5,13 +5,13 @@ import { createGame } from '../shared/game.js';
 import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
+import { emoji, hash, tooltip } from '../shared/draw.js';
 import { TILE, LEVEL_H, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, PAD_FEET_OFFSET, LEVELS, FIRST_LEVEL } from './levels.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const VIEW_W = canvas.width;
 const VIEW_H = canvas.height;
-const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem sprite'a
 
 // ===== Fizyka =====
@@ -19,6 +19,7 @@ const PHYS_DT = 1 / 120;
 const GRAVITY = 1900;
 const JUMP_V = 660;          // ok. 3,6 kafelka w górę
 const RUN = 210;
+const SPRINT = 1.6;          // mnożnik prędkości przy biegu [Shift]
 const ACCEL_GROUND = 2400;
 const ACCEL_AIR = 1400;
 const AIR_DRAG = 300;        // wytracanie rozpędu po bujaniu
@@ -38,12 +39,12 @@ const SWING_ACCEL = 700;
 const FROG_RANGE = 2.5 * TILE;
 const FROG_CHANCE = 0.5;
 const FROG_COOLDOWN = 25;
-const MAX_GOWNO = 10;
 
 let time = 0;
 let frogCooldown = 5;
 let nearFrog = false;
 let banner = null; // { text, until }
+let noRopeLogAt = -99;
 
 // ===== Poziomy =====
 function groundBelow(L, px, feet) {
@@ -61,7 +62,7 @@ function prepareLevel(L) {
     if (e.kind === 'creature') {
       Object.assign(o, {
         baseFeet: feet, ground: groundBelow(L, x, feet), dir: 0, turn: Math.random() * 2,
-        poop: 3 + Math.random() * 8, hop: Math.random(), air: false, vx: 0, vy: 0,
+        hop: Math.random(), air: false, vx: 0, vy: 0,
       });
     }
     return o;
@@ -125,23 +126,13 @@ const readInput = () => forcedInput || {
   right: keys.has('ArrowRight') || keys.has('KeyD'),
   up: keys.has('ArrowUp') || keys.has('KeyW'),
   down: keys.has('ArrowDown') || keys.has('KeyS'),
+  sprint: keys.has('ShiftLeft') || keys.has('ShiftRight'),
 };
 const mouse = { x: 0, y: 0, inside: false };
 const cam = { x: 0, y: 0 };
 const approach = (v, target, d) => v < target ? Math.min(v + d, target) : Math.max(v - d, target);
 
 // ===== Rysowanie poziomu (cache) =====
-function emoji(c, ch, x, y, size) {
-  c.font = `${size}px ${EMOJI_FONT}`;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  c.fillText(ch, x, y);
-}
-function hash(x, y) {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
 function dirt(c, x, y, w, h, grass) {
   c.fillStyle = '#7a5230';
   c.fillRect(x, y, w, h);
@@ -222,7 +213,7 @@ function levelCache(L) {
         c.fillRect(px, py + TILE - 3, TILE, 3);
         if (ch === 'd') { c.fillStyle = '#6b4423'; c.fillRect(px + 4, py + (above === 'd' ? 4 : 0), 24, TILE); }
         break;
-      case '^': case '1': case '2':
+      case '^': case 'r': case '1': case '2':
         c.fillStyle = '#a33d2f';
         c.fillRect(px, py, TILE, TILE);
         c.fillStyle = '#8c3226';
@@ -246,6 +237,7 @@ const MAP_LEVELS = ['klif', 'przepasc'];
 const game = createGame({
   places: {
     meadow: 'na łące na wschód od wioski',
+    gowno: 'na uboczu: wysoko na kładkach, w koronach drzew, nawet na dnie stawu',
     oak: 'na szczycie klifu za lasem',
     route: 'przez skałę za Starym Dębem, potem nad przepaścią',
     revealLog: 'Na mapie skała za Starym Dębem jest narysowana przerywaną linią.',
@@ -253,7 +245,7 @@ const game = createGame({
   },
   gossip: [
     'Na drzewo wchodzi się po pniu, dziecko. W koronach to i gałęzie leżą.',
-    'Masz hak z liną? To rzucaj w skały albo w gałęzie i się bujaj. Ja w twoim wieku tak do sklepu chodziłam.',
+    'Jak znajdziesz gdzieś linę z hakiem, to rzucaj w skały albo w gałęzie i się bujaj. Ja w twoim wieku tak do sklepu chodziłam.',
   ],
   mapSize: { w: 640, h: Math.round(640 * LEVEL_H / MAP_LEVELS.reduce((s, id) => s + levels[id].w, 0)) },
   drawMap(mv, W, H) {
@@ -326,6 +318,7 @@ function goToLevel(id, side) {
     mops.feet = pfeet();
   }
   banner = { text: lv.name, until: time + 2.5 };
+  if (lv.id === 'przepasc' && !game.has('lina')) log('Przepaść. Bez liny z hakiem ani rusz.');
 }
 function checkExits() {
   if (pcx() < 0 && lv.exits.left) goToLevel(lv.exits.left, 'right');
@@ -339,8 +332,15 @@ function releaseJump() {
 }
 
 // ===== Hak z liną =====
+// Hak działa dopiero, gdy gracz znajdzie linę
+function canHook() {
+  if (game.has('lina')) return true;
+  if (time - noRopeLogAt > 4) { noRopeLogAt = time; log('Nie masz czym rzucić. Przydałaby się lina z hakiem.'); }
+  return false;
+}
 function fireHook(wx, wy) {
   if (hook) { hook = null; return; }
+  if (!canHook()) return;
   const dx = wx - pcx(), dy = wy - pcy(), d = Math.hypot(dx, dy);
   if (d < 1) return;
   hook = { state: 'fly', x: pcx(), y: pcy(), dx: dx / d, dy: dy / d, traveled: 0, len: 0 };
@@ -470,6 +470,7 @@ function stepPlayer(dt, inp) {
   const tx = ftile(pcx());
   P.inWater = tileAt(tx, ftile(pcy())) === '~' || tileAt(tx, ftile(pfeet() - 4)) === '~';
   const hooked = hook && hook.state === 'attached';
+  const running = game.sprint(dt, inp.sprint && dir !== 0 && !P.inWater && !P.climbing && !hooked);
 
   // Drabiny i pnie
   if (!P.climbing && !hooked) {
@@ -493,7 +494,7 @@ function stepPlayer(dt, inp) {
     P.vy = Math.min(P.vy + GRAVITY * dt, MAX_FALL);
     if (P.jumpBuf > 0) { hook = null; P.jumpBuf = 0; P.vy -= 180; }
   } else {
-    const target = dir * RUN * (P.inWater ? 0.6 : 1);
+    const target = dir * RUN * (P.inWater ? 0.6 : running ? SPRINT : 1);
     if (!P.onGround && Math.abs(P.vx) > RUN && Math.sign(P.vx) === Math.sign(target || P.vx)) P.vx = approach(P.vx, target, AIR_DRAG * dt);
     else P.vx = approach(P.vx, target, (P.onGround ? ACCEL_GROUND : ACCEL_AIR) * dt);
 
@@ -542,11 +543,6 @@ function stepPlayer(dt, inp) {
 }
 
 // ===== Postacie =====
-function dropGowno(e) {
-  if (lv.items.filter(i => i.id === 'gowno').length >= MAX_GOWNO) return;
-  lv.items.push({ id: 'gowno', x: e.x, feet: e.ground });
-  if (Math.abs(e.x - pcx()) < 450) game.noticeDrop(e);
-}
 function followPlayer(e, dt) {
   const tx = pcx() - P.facing * 28;
   if (Math.abs(tx - e.x) > 400) e.x = tx;
@@ -591,10 +587,6 @@ function updateCreature(e, dt) {
   }
   if (e.x < minX) { e.x = minX; e.dir = 1; e.vx = Math.abs(e.vx); }
   if (e.x > maxX) { e.x = maxX; e.dir = -1; e.vx = -Math.abs(e.vx); }
-  if (t.rodzaj === MAGICAL) {
-    e.poop -= dt;
-    if (e.poop <= 0) { e.poop = 7 + Math.random() * 9; dropGowno(e); }
-  }
 }
 
 function pickupItems() {
@@ -638,15 +630,18 @@ function drawBackground() {
   }
 }
 
-function nameTag(text, x, y, color) {
-  ctx.font = 'bold 11px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = color;
-  ctx.fillText(text, x, y);
+// Postać pod kursorem myszy (do dymka z imieniem i rodzajem)
+function hoveredCharacter() {
+  if (!mouse.inside || game.isBusy()) return null;
+  const wx = cam.x + mouse.x, wy = cam.y + mouse.y;
+  let best = null, bestD = Infinity;
+  for (const e of lv.entities) {
+    const dx = wx - e.x, dy = wy - (e.feet - SPRITE_FEET - 6);
+    if (Math.abs(dx) > 13 || dy < -20 || dy > 18) continue;
+    const d = Math.hypot(dx, dy);
+    if (d < bestD) { bestD = d; best = e; }
+  }
+  return best;
 }
 
 function nearestInteractable() {
@@ -686,12 +681,8 @@ function render() {
 
   for (const e of lv.entities) {
     drawCharacter(e);
-    if (e.kind === 'creature') {
-      const t = CHARACTER_TYPES[e.type];
-      if (t.rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', e.x + 12, e.feet - 28, 12);
-      nameTag(t.name, e.x, e.feet - 40, t.rodzaj === MAGICAL ? '#d1b3ff' : '#e8eaf0');
-    } else if (e.kind === 'npc') {
-      nameTag(game.nameOf(e), e.x, e.feet - 40, '#fff');
+    if (e.kind === 'creature' && CHARACTER_TYPES[e.type].rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) {
+      emoji(ctx, '✨', e.x + 12, e.feet - 28, 12);
     }
   }
 
@@ -740,8 +731,12 @@ function render() {
     ctx.fillText('E', hintAt.x, hintAt.y + 1);
   }
 
-  // Celownik haka
-  if (mouse.inside && !hook) {
+  // Dymek: kto to jest i czy da się z nim pogadać
+  const hov = hoveredCharacter();
+  if (hov) tooltip(ctx, hov.x, hov.feet - 42, game.describeLines(hov, hov === near));
+
+  // Celownik haka (tylko z liną, i nie nad postacią)
+  if (mouse.inside && !hook && !hov && game.has('lina')) {
     const wx = mouse.x + cam.x, wy = mouse.y + cam.y;
     const inRange = Math.hypot(wx - pcx(), wy - pcy()) <= ROPE_MAX;
     ctx.strokeStyle = inRange ? 'rgba(255,255,255,0.8)' : 'rgba(255,80,80,0.6)';
@@ -841,7 +836,7 @@ window.debug = {
   go(id, tx, ty) { lv = levels[id]; placePlayer(tx, ty); },
   // Symulacja fizyki bez renderowania: debug.sim(1.5, { right: true }, { jump: true })
   sim(seconds, inp = {}, { jump = false } = {}) {
-    forcedInput = { left: false, right: false, up: false, down: false, ...inp };
+    forcedInput = { left: false, right: false, up: false, down: false, sprint: false, ...inp };
     if (jump) pressJump();
     for (let t = 0; t < seconds; t += PHYS_DT) { stepHook(PHYS_DT); stepPlayer(PHYS_DT, forcedInput); pickupItems(); }
     forcedInput = null;
@@ -863,5 +858,5 @@ function frame(now) {
 
 placePlayer(lv.playerStart.tx, lv.playerStart.ty);
 banner = { text: lv.name, until: 2.5 };
-game.start('A/D — ruch, Spacja — skok, W/S — drabiny, mysz/F — hak z liną, E — rozmowa, C — rzemiosło, M — mapa.');
+game.start('A/D — ruch, Shift — bieg, Spacja — skok, W/S — drabiny, E — rozmowa, C — rzemiosło, M — mapa. Mysz na postaci — kto to jest.');
 requestAnimationFrame(frame);

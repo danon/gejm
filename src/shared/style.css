@@ -69,3 +69,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: #2a2d35; border: 2px solid #3a3f4a; border-radius: 8px;
 }
 .menu a:hover { border-color: #ffd54f; }
+
+.item-img { width: 1em; height: 1em; vertical-align: middle; }
+#energy { height: 10px; background: #1d1f24; border: 1px solid #444a57; border-radius: 5px; overflow: hidden; }
+#energy .fill { height: 100%; width: 100%; background: #9ccc65; transition: background 0.2s; }
+#energy .fill.tired { background: #ef9a9a; }

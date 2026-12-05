@@ -1,6 +1,6 @@
 // Fabuła i rozmowy — wspólne dla obu wersji gry.
 // Etapy głównego zadania (S.quests.main):
-//   0 — wioska (plotka o mapie, Cap Ten, Cap One)   1 — dowód pokory
+//   0 — wioska (plotka o mapie, straż, kapłan)       1 — prezent urodzinowy dla kolegi kapłana
 //   2 — kopanie pod Starym Dębem                     3 — druga połowa mapy
 //   4 — droga do Kurta                               5 — mops Kurta
 //   6 — koniec
@@ -15,13 +15,14 @@ export function createStory(game) {
   const sayAs = id => (text, opts) => showDialog(game.nameOf({ kind: 'npc', id }), NPCS[id].icon, text, opts);
 
   // ===== Zadania (panel boczny) =====
+  // „Cap One” pada tylko jako ksywka nad postacią; w tekstach to „kapłan”.
   function mainQuestText() {
     switch (S.quests.main) {
       case 0:
-        if (S.capTenMet) return 'Cap Ten wpuszcza cię do Cap One (kościół).';
-        if (S.rumor) return 'Babka Halina wspomniała o jakiejś mapie do Kurta Cobaina. Bzdura. Ale podobno Cap One coś o niej wie, tylko Cap Ten nikogo do niego nie wpuszcza.';
-        return 'Rozejrzyj się po wiosce.';
-      case 1: return 'Cap One chce dowodu pokory, zanim zdradzi, gdzie jest mapa.';
+        if (S.capTenMet) return 'Straż wpuszcza cię do kapłana. Kościół jest w wiosce.';
+        if (S.rumor) return 'Alternatywka z ławki wspomniała o mapie do Kurta Cobaina. Bzdura. Ale podobno kapłan coś o niej wie. Przed kościołem stoi straż.';
+        return 'Rozejrzyj się po wiosce i pogadaj z ludźmi.';
+      case 1: return 'Kapłan powie, gdzie jest mapa, jak dostanie prezent urodzinowy dla kolegi z pracy.';
       case 2: return `Wykop mapę spod Starego Dębu (${places.oak}). Potrzebna łopata.`;
       case 3:
         if (has('mapa')) return 'Mapa jest cała. Przeczytaj ją [M].';
@@ -37,42 +38,58 @@ export function createStory(game) {
   function questTexts() {
     const q = S.quests, out = [];
     out.push({ title: 'Mapa do Kurta', text: mainQuestText(), done: q.main >= 6 });
-    if (q.pokora >= 1) {
+    if (q.prezent >= 1) {
       out.push({
-        title: 'Dowód pokory',
-        text: q.pokora >= 2 ? 'Cap One przyjął ofiarę.'
-          : `Zbierz gówna po czarodziejskich istotach ${places.meadow} (${Math.min(count('gowno'), 2)}/2), połącz je [C] w gówno z gównem i zanieś Cap One.`,
-        done: q.pokora >= 2,
+        title: 'Prezent urodzinowy',
+        text: q.prezent >= 2 ? 'Kapłan ma prezent. Niech tamten się cieszy.'
+          : `Gówno z gównem dla kolegi kapłana. Gówna leżą ${places.gowno} (${Math.min(count('gowno'), 2)}/2). Połóż jedno na drugim [C] i zanieś kapłanowi.`,
+        done: q.prezent >= 2,
       });
     }
     return out;
   }
 
-  // ===== Babka Halina — plotka o mapie pada mimochodem =====
+  // ===== Alternatywka — słucha muzyki i mimochodem wspomina o mapie =====
+  function talkAlternatywka() {
+    const say = sayAs('alternatywka');
+    const q = S.quests;
+    if (!S.rumor) {
+      const rumor = () => {
+        S.rumor = true;
+        S.hudDirty = true;
+        say('(Zdejmuje jedną słuchawkę.)\n\nNirvany. Nie znasz pewnie. Tu nikt nie zna, tu się słucha disco polo.\n\nW ogóle jeden dziadek z wioski gada, że Kurt żyje. Że jest nawet mapa do jego kryjówki i że kapłan coś o niej wie. Śmieszne. Ale fajnie by było.', [
+          { label: 'Kurt Cobain nie żyje. Od lat.', action: () => say('No właśnie dlatego to legenda.\n\n(Zakłada słuchawkę z powrotem.)') },
+          { label: 'Mapa do Kurta. Jasne.', action: () => say('Nie wierz. Mnie tam wszystko jedno.\n\n(Zakłada słuchawkę z powrotem.)') },
+        ]);
+      };
+      return say('(Siedzi ze słuchawkami na uszach. Muzykę słychać aż tutaj: dużo przesteru, mało radości.)', [
+        { label: 'Czego słuchasz?', action: rumor },
+        { label: 'Nic, nic.', action: () => say('(Nawet nie zdjęła słuchawek.)') },
+      ]);
+    }
+    if (q.main >= 6) return say('Wyglądasz, jakbyś coś wiedział. ...Nie, nie mów. Wolę legendę.');
+    if (q.main >= 4) return say('Masz tę mapę? Serio? ...Nie pokazuj. Wolę legendę.');
+    say(pick([
+      'To nie jest faza.',
+      'Nie lubię ludzi. Ciebie trochę mniej nie lubię.',
+      '(Nie zdejmuje słuchawek. Kiwa głową do rytmu.)',
+      'Kapłan? Kościół jest tam. Tylko straż nikogo nie wpuszcza bez powodu.',
+    ]));
+  }
+
+  // ===== Babka Halina =====
   const HALINA_LINES = [
+    'Ta czarna od Nowaków znowu siedzi na ławce w tych słuchawkach. Całymi dniami słucha tego swojego wycia.',
     'Jak potrzebujesz gałęzi, to szukaj w drzewach. Tylko nie w każdym siedzi gałęź.',
-    'Cap One to dobry człowiek. Tylko te jego zachcianki...',
+    'Nasz kapłan to dobry człowiek. Tylko w pracy go nie lubią.',
     'Cap Ten pilnuje wioski od trzydziestu lat. Wcześniej pływał. Albo latał. Nikt już nie pamięta.',
-    'Te czarodziejskie istoty na łące są nawet milutkie. Tylko sprzątać po nich nikt nie chce.',
+    'Te czarodziejskie istoty na łące są nawet milutkie. Ale wstydliwe: za potrzebą chodzą daleko, na sam koniec świata.',
     'Mops się tu pałęta od paru dni. Nie wiadomo czyj. Na pewno nie wiejski, za mądrze patrzy.',
     'Seba znowu kuca pod sklepem. Grażyna mówi, że to przez Karynę. Janusz mówi, że przez kebab.',
     ...(game.world.gossip || []),
   ];
   function talkHalina() {
     const say = sayAs('halina');
-    if (!S.rumor) {
-      S.rumor = true;
-      S.hudDirty = true;
-      return say('A, ktoś nowy! Ty to nawet nie wiesz, co się tu wyprawia.\n\nGrażyna pokłóciła się z Januszem o sandały. Listonosz znowu zgubił paczkę. Zdzichu od Kowalskich do reszty zbzikował, gada, że jest jakaś mapa do Kurta Cobaina, tego od gitary, i że Cap One coś o niej wie.\n\nA u Zenka znowu podrożało masło.', [
-        {
-          label: 'Czekaj. Mapa do Kurta Cobaina?',
-          action: () => say('No tak gadał. Ale on też gada, że ryby w stawie się z nim kłócą.\n\nCap One by wiedział, tylko że do niego Cap Ten nikogo nie wpuszcza.', [
-            { label: 'Kurt Cobain nie żyje. Od lat.', action: () => say('No właśnie mówię, że zbzikował.') },
-          ]),
-        },
-        { label: 'Masło, mówi pani...', action: () => say('Masło, dziecko. Wszystko w górę. Tylko renta w dół.') },
-      ]);
-    }
     if (S.quests.main === 3 && !has('mapa2') && !has('mapa')) {
       return say('Papier jakiś? Ten spod sklepu wszystko zbiera. Butelki, papiery, wspomnienia.');
     }
@@ -82,39 +99,49 @@ export function createStory(game) {
   // ===== Cap Ten — tylko pilnuje =====
   function talkCapTen(e) {
     const say = sayAs('capten');
-    if (S.capTenMet) return say(pick(['Spokój w wiosce. Tak ma zostać.', 'Cap One jest w środku. Nie hałasuj.', 'Odmaszerować.']));
-    const letIn = () => say('Babka Halina mówi dużo rzeczy. W zeszłym tygodniu mówiła, że widziała nad stawem UFO.\n\n...Dobra. Wejdź. Tylko krótko.', [{
+    if (S.capTenMet) return say(pick(['Spokój w wiosce. Tak ma zostać.', 'Kapłan jest w środku. Nie hałasuj.', 'Odmaszerować.']));
+    const letIn = () => say('Ta w słuchawkach? Ona słucha muzyki, od której kwiaty więdną.\n\n...Dobra. Wejdź. Tylko krótko.', [{
       label: 'Dzięki.',
       action: () => { S.capTenMet = true; S.hudDirty = true; game.world.stepAside(e); log('Cap Ten robi krok w bok.'); },
     }]);
-    say('Stój! Cap Ten, straż wiejska. Nie widziałem cię tu wcześniej.', [
+    say('Stój! Straż wiejska. Nie widziałem cię tu wcześniej.', [
       {
-        label: 'Chcę pogadać z Cap One.', when: () => S.rumor,
+        label: 'Chcę pogadać z kapłanem.', when: () => S.rumor,
         action: () => say('W jakiej sprawie?', [
-          { label: 'Babka Halina mówi, że on coś wie o mapie do Kurta Cobaina.', action: letIn },
+          {
+            label: 'Podobno wie coś o mapie do Kurta Cobaina.',
+            action: () => say('Kto tak mówi?', [{ label: 'Alternatywka z ławki.', action: letIn }]),
+          },
           { label: 'Nieważne.' },
         ]),
       },
-      { label: 'Co tu pilnujesz?', when: () => !S.rumor, action: () => say('Kościoła. I Cap One. Obcych bez sprawy nie wpuszczam.') },
+      { label: 'Co tu pilnujesz?', when: () => !S.rumor, action: () => say('Kościoła. I kapłana. Obcych bez sprawy nie wpuszczam.') },
       { label: 'Niczego, tylko przechodzę.', action: () => say('To przechodź. Wolnym krokiem.') },
     ]);
   }
 
-  // ===== Cap One =====
+  // ===== Kapłan (ksywka: Cap One) =====
   function talkCapOne() {
     const q = S.quests;
     const say = sayAs('capone');
     if (q.main === 0) {
-      if (!S.capTenMet) return say('Hm? Nie znamy się. Obcych przyjmuję tylko wtedy, gdy wpuści ich Cap Ten.');
-      return say('Witaj, wędrowcze. Jestem Cap One. Co cię sprowadza?', [{
-        label: 'Babka Halina gada coś o mapie do Kurta Cobaina.',
+      if (!S.capTenMet) return say('Hm? Nie znamy się. Obcych przyjmuję tylko wtedy, gdy wpuści ich straż.');
+      const where = `Czarodziejskie istoty to i owo po sobie zostawiają. Tylko wstydliwe są, przy ludziach tego nie robią. Poszukaj ${places.gowno}.\n\nDwa gówna, jedno na drugim [C — rzemiosło]. Podkład i polewa. Ma wyglądać porządnie.`;
+      return say('Witaj, wędrowcze. Co cię sprowadza?', [{
+        label: 'Mówią, że wiesz coś o mapie do Kurta Cobaina.',
         action: () => say('Ciszej... Mało kto o tym wie i niech tak zostanie.\n\nLegendy i anegdoty mówią, że Kurt żyje. A mapa istnieje. Wiem, gdzie jest.', [{
           label: 'Jasne. A Elvis sprzedaje frytki nad morzem.',
-          action: () => say('Wierz, w co chcesz. Mapa i tak tam jest.\n\nAle nie powiem tego byle komu. Najpierw dowód pokory.', [{
-            label: 'Niech będzie. Jaki dowód?',
-            action: () => say(`Przynieś mi gówno z gównem.\n\nCzarodziejskie istoty ${places.meadow}... zostawiają po sobie pewne rzeczy. Zbierz dwa gówna i połącz je ze sobą [C — rzemiosło]. To będzie twoja ofiara.`, [{
-              label: '...Dobra.',
-              action: () => { q.main = 1; q.pokora = 1; S.hudDirty = true; log('Nowe zadanie: Dowód pokory.'); },
+          action: () => say('Wierz, w co chcesz. Mapa i tak tam jest.\n\nAle nic za darmo. Mam teraz na głowie inny problem.', [{
+            label: 'Jaki problem?',
+            action: () => say('Taki chuj z pracy ma urodziny. Na moje dał mi grzebień.\n\n(Uchyla czapkę. Pod spodem łysina.)', [{
+              label: 'To co ty mu dasz?',
+              action: () => say('Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi.', [{
+                label: '...Gówno z gównem?',
+                action: () => say(where, [{
+                  label: 'Dobra.',
+                  action: () => { q.main = 1; q.prezent = 1; S.hudDirty = true; log('Nowe zadanie: Prezent urodzinowy.'); },
+                }]),
+              }]),
             }]),
           }]),
         }]),
@@ -127,16 +154,16 @@ export function createStory(game) {
             label: 'Oddaj gówno z gównem',
             action: () => {
               takeItem('gzg');
-              q.pokora = 2; setMain(2);
-              log('Zadanie ukończone: Dowód pokory.');
-              say(`(Cap One ogląda dar z namaszczeniem.)\n\nTak... Bylejakość w najczystszej postaci. Gorzej już się nie dało. Test pokory zaliczony.\n\nMapa jest zakopana pod Starym Dębem, ${places.oak}. Szukaj znaku X. Potrzebna ci będzie łopata: zrób ją z kija i kamienia albo kup u Zenka.`, [{ label: 'Dzięki, Cap One!' }]);
+              q.prezent = 2; setMain(2);
+              log('Zadanie ukończone: Prezent urodzinowy.');
+              say(`(Kapłan ogląda prezent z każdej strony.)\n\nPodkład, polewa... Na odwal się, ale z sercem. W sam raz dla niego.\n\nUmowa to umowa. Mapa jest zakopana pod Starym Dębem, ${places.oak}. Szukaj znaku X. Potrzebna ci będzie łopata: zrób ją z kija i kamienia albo kup u Zenka.`, [{ label: 'Dzięki!' }]);
             },
           },
           { label: 'Jeszcze nie teraz' },
         ]);
       }
-      if (has('gowno', 2)) return say('Masz dwa gówna, ale osobno. Połącz je [C]. Gówno Z gównem. To ważne.');
-      return say(`Dwa gówna. Połączone. Gówno z gównem. Nie komplikuj tego.\n\nIstoty są ${places.meadow}.`);
+      if (has('gowno', 2)) return say('Masz dwa, ale osobno. Jedno na drugie [C]. Ma wyglądać porządnie.');
+      return say(`Gówno z gównem. Dwa gówna, jedno na drugim. Szukaj ${places.gowno}.`);
     }
     if (q.main === 2) return say(`Stary Dąb, ${places.oak}. Znak X. Kop.`);
     if (q.main === 3) {
@@ -144,7 +171,7 @@ export function createStory(game) {
         ? 'Obie połówki? Szybki jesteś. Złóż je i czytaj.'
         : 'Tylko połowa?\n\n...Ostatni, kto kręcił się pod dębem z łopatą, to ten spod sklepu. Mówił, że szuka skarbu. Znalazł, jak widać.');
     }
-    if (q.main <= 5) return say('Masz mapę? Niech cię prowadzi. Pozdrów go ode mnie... jeśli żyje.');
+    if (q.main <= 5) return say('Masz mapę? Niech cię prowadzi. Pozdrów go ode mnie... jeśli żyje.\n\nA tamten z pracy nawet nie podziękował. Ale prezent postawił na półce.');
     say('Więc to prawda... Nie mów nikomu. Ja też nie powiem. Tajemnica spowiedzi.');
   }
 
@@ -153,7 +180,7 @@ export function createStory(game) {
     const say = sayAs('zenek');
     const back = { label: 'Wróć', action: talkZenek };
     const buy = (id, price) => {
-      if (S.gold < price) return say('Za darmo to w kościele. U Cap One.', [back]);
+      if (S.gold < price) return say('Za darmo to w kościele.', [back]);
       addGold(-price); addItem(id);
       log(`Kupujesz: ${ITEMS[id].name} (-${price}g).`);
       talkZenek();
@@ -245,7 +272,7 @@ export function createStory(game) {
       action: () => {
         S.kurtKnown = true;
         say('Ciii. Nie tak głośno. Tak, to ja.\n\nWszyscy myślą, że... no wiesz. A ja tu siedzę, stroję gitarę i karmię czarodziejskie istoty.', [
-          { label: 'Ale jak to możliwe?', action: () => say('Legendy i anegdoty, stary. Ludzie wierzą w to, w co chcą. A Cap One trzyma gębę na kłódkę. Dobry chłop.', [{ label: 'Dalej', action: askMops }]) },
+          { label: 'Ale jak to możliwe?', action: () => say('Legendy i anegdoty, stary. Ludzie wierzą w to, w co chcą. A kapłan trzyma gębę na kłódkę. Dobry chłop.', [{ label: 'Dalej', action: askMops }]) },
           { label: 'Mam mapę!', action: () => say('Widzę. Ta mapa miała zostać pod dębem na zawsze. Połowa, przynajmniej. No ale trudno.', [{ label: 'Dalej', action: askMops }]) },
         ]);
       },
@@ -263,13 +290,13 @@ export function createStory(game) {
   const canDig = () => S.quests.main >= 2 && !S.dug;
 
   // ===== Rozmowa z dowolną postacią =====
-  const NPC_TALK = { capone: talkCapOne, capten: talkCapTen, zenek: talkZenek, halina: talkHalina, kurt: talkKurt };
+  const NPC_TALK = { capone: talkCapOne, capten: talkCapTen, zenek: talkZenek, halina: talkHalina, alternatywka: talkAlternatywka, kurt: talkKurt };
   function talkTo(e) {
     if (e.kind === 'npc') return NPC_TALK[e.id](e);
     if (e.type === 'menel') return talkMenel();
     if (e.type === 'mops') return talkMops();
     const t = CHARACTER_TYPES[e.type];
-    log(`${t.name}${t.rodzaj ? ` (${t.rodzaj})` : ''}: ${pick(t.lines)}`);
+    log(`${t.name}: ${pick(t.lines)}`);
   }
 
   return { questTexts, talkTo, dig, canDig };

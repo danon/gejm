@@ -2,15 +2,22 @@
 // Każdy świat sam decyduje, gdzie leżą obszary (home) i gdzie postacie stoją.
 
 export const MAGICAL = 'czarodziejska istota';
+export const HUMAN = 'człowiek';
+export const ANIMAL = 'zwierzę';
 
 // Postacie fabularne (stoją w miejscu, mają własne rozmowy)
+// „Cap One” to tylko ksywka; w rozmowach i zadaniach mówi się o nim „kapłan”.
 export const NPCS = {
-  capone: { name: 'Cap One', icon: '🧙' },
-  capten: { name: 'Cap Ten', icon: '💂' },
-  zenek:  { name: 'Zenek', icon: '🧔' },
-  halina: { name: 'Babka Halina', icon: '👵' },
-  kurt:   { name: 'Kurt', hiddenName: '???', icon: '👱' },
+  capone:       { name: 'Cap One', icon: '🧙', rodzaj: HUMAN },
+  capten:       { name: 'Cap Ten', icon: '💂', rodzaj: HUMAN },
+  zenek:        { name: 'Zenek', icon: '🧔', rodzaj: HUMAN },
+  halina:       { name: 'Babka Halina', icon: '👵', rodzaj: HUMAN },
+  alternatywka: { name: 'Alternatywka', icon: '🎧', rodzaj: HUMAN },
+  kurt:         { name: 'Kurt', hiddenName: '???', icon: '👱', rodzaj: HUMAN },
 };
+
+// Żaby nie rozmawiają — same zaczepiają gracza
+export const FROG = { name: 'Żaba', rodzaj: ANIMAL };
 
 // Postacie, które chodzą po swoim obszarze.
 // speed — kafelki na sekundę; home — nazwa obszaru;
@@ -41,62 +48,62 @@ export const CHARACTER_TYPES = {
     'Skacząca dynia. Skacze. Nic więcej nie wiadomo.',
     'Z dyni dobiega chichot.',
   ] },
-  zjeb: { name: 'Zjeb', icon: '🤪', rodzaj: null, motion: 'walk', speed: 1.6, home: 'village', lines: [
+  zjeb: { name: 'Zjeb', icon: '🤪', rodzaj: HUMAN, motion: 'walk', speed: 1.6, home: 'village', lines: [
     '„Ej, a wiesz, że jak się szybko kręcisz, to świat się kręci?”',
     'Zjeb liże kamień. Patrzy na ciebie. Liże dalej.',
     '„Byłem kiedyś na łące. Fajnie było.”',
   ] },
-  menel: { name: 'Menel', icon: '🥴', rodzaj: null, motion: 'walk', speed: 0.6, home: 'shopFront', lines: [
+  menel: { name: 'Menel', icon: '🥴', rodzaj: HUMAN, motion: 'walk', speed: 0.6, home: 'shopFront', lines: [
     '„Szefie, poratuj złotówką.”',
     'Menel opowiada, że kiedyś był muzykiem. Grał na garach.',
     '„Ja tu tylko stoję. Od dziewięćdziesiątego czwartego.”',
   ] },
-  kibol: { name: 'Kibol', icon: '😤', rodzaj: null, motion: 'walk', speed: 1.8, home: 'village', lines: [
+  kibol: { name: 'Kibol', icon: '😤', rodzaj: HUMAN, motion: 'walk', speed: 1.8, home: 'village', lines: [
     '„Ty, z jakiej dzielnicy jesteś?”',
     'Kibol śpiewa coś o wiosce. Fałszuje z pasją.',
     '„Zenek? Zenek jest nasz.”',
   ] },
-  gejmer: { name: 'Gejmer', icon: '🤓', rodzaj: null, motion: 'walk', speed: 0.5, home: 'village', lines: [
+  gejmer: { name: 'Gejmer', icon: '🤓', rodzaj: HUMAN, motion: 'walk', speed: 0.5, home: 'village', lines: [
     '„Nie przeszkadzaj, mam rankeda.”',
     'Gejmer mówi, że grafika jest słaba. Nie wiadomo, o której grze mówi.',
     '„Ta wioska to typowy tutorial. Zaufaj mi.”',
   ] },
-  mops: { name: 'Mops', icon: '🐶', rodzaj: null, motion: 'walk', speed: 1.4, home: 'village', lines: [
+  mops: { name: 'Mops', icon: '🐶', rodzaj: ANIMAL, motion: 'walk', speed: 1.4, home: 'village', lines: [
     'Mops chrząka.',
     'Mops patrzy na ciebie wyłupiastymi oczami. Mops ocenia.',
     'Mops ma na obroży literkę K.',
   ] },
-  janusz: { name: 'Janusz', icon: '👨', rodzaj: null, motion: 'walk', speed: 0.8, home: 'village', lines: [
+  janusz: { name: 'Janusz', icon: '👨', rodzaj: HUMAN, motion: 'walk', speed: 0.8, home: 'village', lines: [
     '„Panie, kiedyś to było. Teraz to nie ma.”',
     'Janusz poprawia skarpety w sandałach.',
     '„Ile pan dał za te buty? Przepłacił pan.”',
   ] },
-  grazyna: { name: 'Grażyna', icon: '👩', rodzaj: null, motion: 'walk', speed: 1.1, home: 'village', lines: [
+  grazyna: { name: 'Grażyna', icon: '👩', rodzaj: HUMAN, motion: 'walk', speed: 1.1, home: 'village', lines: [
     '„Ja chcę rozmawiać z kierownikiem tej wioski.”',
     'Grażyna mierzy cię wzrokiem od butów do fryzury. Nie jest pod wrażeniem.',
     '„Mój Janusz by to zrobił lepiej. Gdyby mu się chciało.”',
   ] },
-  seba: { name: 'Seba', icon: '🧢', rodzaj: null, motion: 'walk', speed: 1.3, home: 'village', lines: [
+  seba: { name: 'Seba', icon: '🧢', rodzaj: HUMAN, motion: 'walk', speed: 1.3, home: 'village', lines: [
     '„Byku, masz może szluga?”',
     'Seba kuca. Seba zawsze kuca.',
     '„Siłka, kebab, spanko.”',
   ] },
-  karyna: { name: 'Karyna', icon: '💅', rodzaj: null, motion: 'walk', speed: 1.2, home: 'village', lines: [
+  karyna: { name: 'Karyna', icon: '💅', rodzaj: HUMAN, motion: 'walk', speed: 1.2, home: 'village', lines: [
     '„Ej, nagrywasz mnie? Bo jak nagrywasz, to z lepszej strony.”',
     'Karyna pisze coś w telefonie. Dużo emotek.',
     '„Seba, chodź, idziemy.” Seba nie idzie.',
   ] },
-  listonosz: { name: 'Listonosz', icon: '📮', rodzaj: null, motion: 'walk', speed: 1.7, home: 'village', lines: [
+  listonosz: { name: 'Listonosz', icon: '📮', rodzaj: HUMAN, motion: 'walk', speed: 1.7, home: 'village', lines: [
     '„Awizo. Nikogo nie było w domu.” Stoisz tuż przed nim.',
     'Listonosz niesie paczkę. Paczka jest otwarta.',
     '„List do Mikołaja? Doręczę. Kiedyś.”',
   ] },
-  wedkarz: { name: 'Wędkarz', icon: '🎣', rodzaj: null, motion: 'walk', speed: 0.3, home: 'pond', lines: [
+  wedkarz: { name: 'Wędkarz', icon: '🎣', rodzaj: HUMAN, motion: 'walk', speed: 0.3, home: 'pond', lines: [
     '„Ciii. Płoszysz.”',
     'Wędkarz siedzi tu od świtu. Nic nie złowił. Jest szczęśliwy.',
     '„Taka była. Taka!” Rozkłada ręce coraz szerzej.',
   ] },
-  grzybiarz: { name: 'Grzybiarz', icon: '🍄', rodzaj: null, motion: 'walk', speed: 0.9, home: 'forest', lines: [
+  grzybiarz: { name: 'Grzybiarz', icon: '🍄', rodzaj: HUMAN, motion: 'walk', speed: 0.9, home: 'forest', lines: [
     '„Gdzie rosną? Nie powiem. Nawet żonie nie powiedziałem.”',
     'Grzybiarz ma pełny koszyk. Nie wiadomo, czy jadalnych.',
     '„Kania. Albo muchomor. Jedno z dwóch.”',
@@ -107,7 +114,8 @@ export const CHARACTER_TYPES = {
 // Każda postać ma całe ciało (nogi, ręce, tułów, głowa) i jest w pełni nieprzezroczysta.
 export const LOOKS = {
   player:  { skin: '#f1c27d', hair: 'short', hairColor: '#5a3a1e', shirt: '#3b6fd6', pants: '#2d3a55', shoes: '#222' },
-  capone:  { skin: '#f1c27d', hair: 'short', hairColor: '#d8d8d8', robe: '#1d1d22', collar: '#fff', beard: '#d8d8d8', shoes: '#111' },
+  capone:  { skin: '#f1c27d', hair: 'bald', robe: '#1d1d22', collar: '#fff', beard: '#d8d8d8', shoes: '#111',
+             hat: 'biretta', hatColor: '#151515' },
   capten:  { skin: '#e8b88a', hair: 'short', hairColor: '#4a3020', shirt: '#4b5d2f', pants: '#3c4a25', shoes: '#111',
              hat: 'peaked', hatColor: '#2f3b1d', mustache: '#4a3020', buttons: '#e0c060' },
   zenek:   { skin: '#e8b88a', hair: 'short', hairColor: '#2b1d14', shirt: '#c0392b', pants: '#34495e', shoes: '#222',
@@ -144,6 +152,8 @@ export const LOOKS = {
              hat: 'bucket', hatColor: '#8a9a5b', stubble: '#777', hold: 'rod' },
   grzybiarz: { skin: '#eab58e', hair: 'short', hairColor: '#7a7a7a', shirt: '#8b5a2b', pants: '#3d4b2a', shoes: '#3a2a1a',
              beard: '#9a9a9a', hat: 'cap', hatColor: '#4a6b2a', hold: 'basket' },
+  alternatywka: { skin: '#f3e2d8', hair: 'long', hairColor: '#141414', streak: '#8e44ad', shirt: '#1b1b1b', skirt: '#4a2350',
+             pants: '#2a2a2a', shoes: '#111', lips: '#5b1a3a', hat: 'headphones' },
   mops:    { kind: 'dog' },
   frog:    { kind: 'frog' },
 };
