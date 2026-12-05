@@ -5,5 +5,10 @@
 # Claude
 .claude/
 .mcp.json
+
+# Node
 node_modules/
+
+# Vite
 dist/
+
