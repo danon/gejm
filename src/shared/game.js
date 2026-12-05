@@ -23,7 +23,6 @@ export function itemIcon(id) {
  *   mapSize:    { w, h } — rozmiar podglądu mapy
  *   drawMap(ctx, w, h) — rysuje podgląd mapy do Kurta
  *   revealPath()       — otwiera ukryte przejście po przeczytaniu mapy
- *   stepAside(capTen)  — Cap Ten robi krok w bok
  *   onModalOpen()      — np. puszcza wciśnięte klawisze
  */
 export function createGame(world) {
@@ -33,7 +32,6 @@ export function createGame(world) {
     quests: { main: 0, prezent: 0 },
     rumor: false,          // gracz usłyszał plotkę o mapie
     altRope: false,        // alternatywka chce linę za pogłoskę
-    capTenMet: false,
     menelAsked: false,
     dug: false,
     mapRead: false,
@@ -88,7 +86,8 @@ export function createGame(world) {
 
   // Rozmowa pokazuje jeden akapit (część tekstu między pustymi liniami) na raz.
   // Kolejny akapit po kliknięciu; wybór odpowiedzi dopiero przy ostatnim.
-  function showDialog(speaker, portrait, text, options = [{ label: 'Dalej' }]) {
+  // Opcja bez akcji (albo z end: true) kończy rozmowę i jest tak oznaczona
+  function showDialog(speaker, portrait, text, options = [{ label: 'OK' }]) {
     const pages = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
     const opts = options.filter(o => !o.when || o.when());
     const choose = i => { const o = opts[i]; if (!o) return; closeModal(); if (o.action) o.action(); };
@@ -102,7 +101,8 @@ export function createGame(world) {
             <div class="speaker">${esc(speaker)}</div>
             <div class="text">${pages[page].split('\n').map(dialogLine).join('<br>')}</div>
             <div class="options">${last
-              ? opts.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o.label)}</button>`).join('')
+              ? opts.map((o, i) => `<button data-i="${i}" class="${o.end || !o.action ? 'end' : ''}">${i + 1}. ${esc(o.label)}${
+                o.end || !o.action ? '<span class="end-tag">⏹ koniec</span>' : ''}</button>`).join('')
               : '<button class="next">Dalej ▸</button>'}</div>
           </div>
         </div>`, e => {
@@ -132,7 +132,9 @@ export function createGame(world) {
     const rows = RECIPES.map((r, i) => {
       const ok = Object.entries(r.needs).every(([id, n]) => has(id, n));
       const needs = Object.entries(r.needs).map(([id, n]) =>
-        `<span class="${has(id, n) ? 'ok' : 'missing'}">${itemIcon(id)} ${esc(ITEMS[id].name)} ${count(id)}/${n}</span>`).join(' + ');
+        Array.from({ length: n }, (_, k) =>
+          `<span class="need ${k < count(id) ? 'have' : 'empty'}" title="${esc(ITEMS[id].name)}">${itemIcon(id)}</span>`).join('')
+      ).join('<span class="plus">+</span>');
       return `<div class="recipe">
         <div class="out">${itemIcon(r.out)} <b>${esc(ITEMS[r.out].name)}</b><div class="note">${esc(r.note)}</div></div>
         <div class="needs">${needs}</div>
@@ -156,7 +158,7 @@ export function createGame(world) {
       S.gzgMade++;
       log('Jedno gówno na spód, drugie na wierzch. Gówno z gównem gotowe. Wygląda prawie jak tort.');
     } else if (r.out === 'mapa') {
-      log('Połówki pasują. Prawie. Mapa do Kurta jest cała. Przeczytaj ją [M].');
+      log('Połówki pasują. Prawie. Mapa do Kurta Cobaina jest cała. Przeczytaj ją [M].');
     } else {
       log(`Tworzysz: ${ITEMS[r.out].name}.`);
     }
@@ -176,7 +178,7 @@ export function createGame(world) {
       log(world.places.revealLog);
     }
     const { w, h } = world.mapSize;
-    openModal(`<h2>🗺️ Mapa do Kurta</h2><canvas id="mapview" width="${w}" height="${h}"></canvas>
+    openModal(`<h2>🗺️ Mapa do Kurta Cobaina</h2><canvas id="mapview" width="${w}" height="${h}"></canvas>
       <p class="hint">„On żyje.” — ktoś dopisał ołówkiem. [M/Esc] zamknij</p>`, e => {
       if (e.key === 'Escape' || e.code === 'KeyM') closeModal();
     });
@@ -209,7 +211,7 @@ export function createGame(world) {
   function showEnding() {
     openModal(`<div class="ending">
         <h2>🎸 KONIEC PROTOTYPU 🎸</h2>
-        <p>Kurt żyje. Mapa nie kłamała.<br>${esc(world.places.ending)}</p>
+        <p>Kurt Cobain żyje. Mapa nie kłamała.<br>${esc(world.places.ending)}</p>
         <p>Złoto: <b>${S.gold}g</b><br>Przyjęte hundo od żab: <b>${S.hundosTaken}</b><br>Wyprodukowane gówna z gównem: <b>${S.gzgMade}</b></p>
         <div class="options"><button id="end-ok">Graj dalej</button></div>
       </div>`, e => { if (e.key === 'Enter' || e.key === 'Escape') closeModal(); });

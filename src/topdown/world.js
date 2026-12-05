@@ -94,7 +94,7 @@ export function buildWorld(seed = 1994) {
 
   const npcs = [
     { kind: 'npc', id: 'capone', x: 6, y: 15 },
-    { kind: 'npc', id: 'capten', x: 6, y: 16 },
+    { kind: 'npc', id: 'capten', x: 8.3, y: 16.5 },
     { kind: 'npc', id: 'zenek', x: 15, y: 15 },
     { kind: 'npc', id: 'halina', x: 9, y: 21 },
     { kind: 'npc', id: 'alternatywka', x: 19, y: 20 },

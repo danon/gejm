@@ -3,7 +3,11 @@
 Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 
 ## Ogólne
-- Gra nazywa się „Gejm”. „Mapa do Kurta” to tylko nazwa głównego zadania, nie tytuł gry.
+- Gra nazywa się „Gejm”, a nie „Mapa do Kurta”.
+- Główne zadanie nazywa się po prostu „Pogłoska”.
+- O Kurcie Cobainie zawsze mówi się imieniem i nazwiskiem, nigdy samo „Kurt”.
+- W rzemiośle każda potrzebna rzecz ma osobne miejsce: jeśli trzeba dwóch, widać dwa miejsca obok siebie. Bez liczników typu 1/1 czy 0/2. Widać, które rzeczy gracz już ma, a których brakuje.
+- Opis różdżki bylejakości w rzemiośle: po prostu „Zaawansowane rzemiosło”.
 - Instrukcje sterowania są tylko w „Pomocy”. Nie wiszą stale na ekranie.
 - Przycisk „Mapa” widać dopiero wtedy, gdy gracz ma mapę.
 - Kamień ma wyglądać jak kamień: kanciasty i płaski, nie jak piłka.
@@ -22,6 +26,9 @@ Trzy filary: **player – communication – appeal**.
 - Didaskalia nie są w nawiasach. Pisze się je kursywą, mniej kontrastowym kolorem.
 - Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć.
 - Wampira można zapytać, jak ma na imię. Odpowiada: „Edward”.
+- Okno rozmowy ma stałą szerokość, nie kurczy się przy krótkim tekście.
+- Opcja, która kończy rozmowę, jest wyraźnie oznaczona.
+- Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina kapłana).
 
 ## Widok i sterowanie
 - Gra ma widok z góry (top-down).
@@ -59,15 +66,16 @@ Trzy filary: **player – communication – appeal**.
 - Z żabą nie wchodzi się w interakcję. Żaba sama ofiaruje hundo, kiedy przechodzisz obok niej.
 - Nikt w grze nie mówi graczowi o żabach. Gracz ma się na nie natknąć sam.
 
-## Zadanie „Mapa do Kurta”
+## Zadanie „Pogłoska” (mapa do Kurta Cobaina)
 - Zadanie prowadzące do Kurta Cobaina ma być dłuższe.
 - Gracz nie mówi postaciom, że szuka Kurta Cobaina. To ktoś w rozmowie mówi graczowi, że istnieją mapy do Kurta, a gracz w to nie dowierza.
 - Mapa do Kurta to plotka. Mało kto o niej wie, nikt nie mówi, że „wszyscy jej szukają”.
 - O mapie wspomina przypadkiem jedna z postaci, mimochodem, w zwykłej rozmowie. Cap Ten nic o mapie nie mówi.
+- Cap Ten nikogo nie zatrzymuje i nie pilnuje wejścia do kapłana. Z kapłanem można pogadać od razu.
 - Plotkę o mapie rzuca ktoś, kto słucha muzyki: alternatywka (edgy, w słuchawkach). Nie babka Halina.
 - Alternatywka nie mówi o mapie od razu ani nie powołuje się na żadnego dziadka. Gracz pyta, co tu robi. Ona odpowiada, że tu najwyżej można posłuchać muzyki, ale kibole i tak słuchają prosto z telefonu.
 - Gracz może zaproponować: „To możemy się całować, jak chcesz”. Ona: „Ew, nie”. Ale jak gracz przyniesie jej linę, na której może się powiesić, to sprzeda mu pogłoskę.
-- Dopiero za linę mówi, że gdzieś tam jest mapa do Kurta. Mówi to tak, jakby sama w to nie wierzyła, bo wie, że to kit.
+- Dopiero za linę mówi: „Na Reddicie mówią, że gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina”. Mówi to tak, jakby sama w to nie wierzyła, bo wie, że to kit.
 - Lina zostaje u alternatywki. Gracz jej nie odzyskuje.
 
 ## Gówno z gównem

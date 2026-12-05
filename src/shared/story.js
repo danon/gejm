@@ -20,8 +20,7 @@ export function createStory(game) {
   function mainQuestText() {
     switch (S.quests.main) {
       case 0:
-        if (S.capTenMet) return 'Straż wpuszcza cię do kapłana. Kościół jest w wiosce.';
-        if (S.rumor) return 'Alternatywka z ławki sprzedała ci pogłoskę: gdzieś jest mapa do Kurta Cobaina, a kapłan wie, gdzie. Sama w to nie wierzy. Przed kościołem stoi straż.';
+        if (S.rumor) return 'Alternatywka z ławki sprzedała ci pogłoskę z Reddita: gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina. Kapłan podobno wie więcej. Kościół jest w wiosce.';
         if (S.altRope) return has('lina') ? 'Masz linę. Zanieś ją alternatywce z ławki.' : 'Alternatywka z ławki sprzeda ci pogłoskę za linę. Lina musi gdzieś leżeć poza wioską.';
         return 'Rozejrzyj się po wiosce i pogadaj z ludźmi.';
       case 1: return 'Kapłan powie, gdzie jest mapa, jak dostanie prezent urodzinowy dla kolegi z pracy.';
@@ -32,14 +31,14 @@ export function createStory(game) {
         if (S.menelAsked) return 'Menel odda drugą połówkę mapy za flaszkę.';
         return 'Pod dębem była tylko połowa mapy. Kto ma drugą?';
       case 4: return `Podążaj za mapą: ${places.route}.`;
-      case 5: return S.mopsFollowing ? 'Zaprowadź mopsa do Kurta.' : 'Kurt nie zagra bez swojego mopsa. Mops uciekł do wioski.';
-      default: return 'Kurt żyje. Cicho sza.';
+      case 5: return S.mopsFollowing ? 'Zaprowadź mopsa do Kurta Cobaina.' : 'Kurt Cobain nie zagra bez swojego mopsa. Mops uciekł do wioski.';
+      default: return 'Kurt Cobain żyje. Cicho sza.';
     }
   }
 
   function questTexts() {
     const q = S.quests, out = [];
-    out.push({ title: 'Mapa do Kurta', text: mainQuestText(), done: q.main >= 6 });
+    out.push({ title: 'Pogłoska', text: mainQuestText(), done: q.main >= 6 });
     if (q.prezent >= 1) {
       out.push({
         title: 'Prezent urodzinowy',
@@ -61,9 +60,9 @@ export function createStory(game) {
         S.rumor = true;
         S.hudDirty = true;
         log('Oddajesz linę z hakiem.');
-        say('(Ogląda linę. Sprawdza węzeł. Chowa ją do plecaka.)\n\nDobra. Umowa to umowa. Gdzieś tam jest mapa do Kurta.\n\nTak, tego Kurta. Podobno kapłan wie, gdzie ona jest.\n\n(Wzrusza ramionami.)\n\nKit totalny. Ale pogłoska jest pogłoska.', [
-          { label: 'Kurt Cobain nie żyje. Od lat.', action: () => say('No. Mówię przecież, że kit.\n\n(Zakłada słuchawki z powrotem.)') },
-          { label: 'Mapa do Kurta. Jasne.', action: () => say('Ja ci tylko sprzedaję. Nie mówię, że masz kupować.\n\n(Zakłada słuchawki z powrotem.)') },
+        say('(Ogląda linę. Sprawdza węzeł. Chowa ją do plecaka.)\n\nDobra. Umowa to umowa. Na Reddicie mówią, że gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina.\n\nKapłan podobno wie więcej.\n\n(Wzrusza ramionami.)\n\nKit totalny. Ale pogłoska jest pogłoska.', [
+          { label: 'Na Reddicie. No to pewne.', action: () => say('No. Dlatego mówię, że kit.\n\n(Zakłada słuchawki z powrotem.)') },
+          { label: 'I za to oddałem linę?', action: () => say('Pogłoska to pogłoska. Zwrotów nie ma.\n\n(Zakłada słuchawki z powrotem.)') },
         ]);
       };
       const giveRope = { label: 'Daj linę', when: () => has('lina'), action: rumor };
@@ -95,7 +94,7 @@ export function createStory(game) {
       'To nie jest faza.',
       'Nie lubię ludzi. Ciebie trochę mniej nie lubię.',
       '(Nie zdejmuje słuchawek. Kiwa głową do rytmu.)',
-      'Kapłan? Kościół jest tam. Tylko straż nikogo nie wpuszcza bez powodu.',
+      'Kapłan? Kościół jest tam.',
     ]));
   }
 
@@ -119,27 +118,8 @@ export function createStory(game) {
   }
 
   // ===== Cap Ten — tylko pilnuje =====
-  function talkCapTen(e) {
-    const say = sayAs('capten');
-    if (S.capTenMet) return say(pick(['Spokój w wiosce. Tak ma zostać.', 'Kapłan jest w środku. Nie hałasuj.', 'Odmaszerować.']));
-    const letIn = () => say('Ta w słuchawkach? Ona słucha muzyki, od której kwiaty więdną.\n\n...Dobra. Wejdź. Tylko krótko.', [{
-      label: 'Dzięki.',
-      action: () => { S.capTenMet = true; S.hudDirty = true; game.world.stepAside(e); log('Cap Ten robi krok w bok.'); },
-    }]);
-    say('Stój! Straż wiejska. Nie widziałem cię tu wcześniej.', [
-      {
-        label: 'Chcę pogadać z kapłanem.', when: () => S.rumor,
-        action: () => say('W jakiej sprawie?', [
-          {
-            label: 'Podobno wie coś o mapie do Kurta Cobaina.',
-            action: () => say('Kto tak mówi?', [{ label: 'Alternatywka z ławki.', action: letIn }]),
-          },
-          { label: 'Nieważne.' },
-        ]),
-      },
-      { label: 'Co tu pilnujesz?', when: () => !S.rumor, action: () => say('Kościoła. I kapłana. Obcych bez sprawy nie wpuszczam.') },
-      { label: 'Niczego, tylko przechodzę.', action: () => say('To przechodź. Wolnym krokiem.') },
-    ]);
+  function talkCapTen() {
+    sayAs('capten')(pick(['Spokój w wiosce. Tak ma zostać.', 'Straż wiejska. Pilnuję.', 'Kapłan jest w środku. Nie hałasuj.', 'Odmaszerować.']));
   }
 
   // ===== Kapłan (ksywka: Cap One) =====
@@ -147,27 +127,26 @@ export function createStory(game) {
     const q = S.quests;
     const say = sayAs('capone');
     if (q.main === 0) {
-      if (!S.capTenMet) return say('Hm? Nie znamy się. Obcych przyjmuję tylko wtedy, gdy wpuści ich straż.');
       const where = `Czarodziejskie istoty to i owo po sobie zostawiają. Tylko wstydliwe są, przy ludziach tego nie robią. Poszukaj ${places.gowno}.\n\nDwa gówna, jedno na drugim [C — rzemiosło]. Podkład i polewa. Ma wyglądać porządnie.`;
       return say('Witaj, wędrowcze. Co cię sprowadza?', [{
-        label: 'Mówią, że wiesz coś o mapie do Kurta Cobaina.',
-        action: () => say('Ciszej... Mało kto o tym wie i niech tak zostanie.\n\nLegendy i anegdoty mówią, że Kurt żyje. A mapa istnieje. Wiem, gdzie jest.', [{
+        label: 'Mówią, że wiesz coś o mapie do Kurta Cobaina.', when: () => S.rumor,
+        action: () => say('Ciszej... Mało kto o tym wie i niech tak zostanie.\n\nLegendy i anegdoty mówią, że Kurt Cobain żyje. A mapa istnieje. Wiem, gdzie jest.', [{
           label: 'Jasne. A Elvis sprzedaje frytki nad morzem.',
           action: () => say('Wierz, w co chcesz. Mapa i tak tam jest.\n\nAle nic za darmo. Mam teraz na głowie inny problem.', [{
             label: 'Jaki problem?',
-            action: () => say('Taki chuj z pracy ma urodziny. Na moje dał mi grzebień.\n\n(Uchyla czapkę. Pod spodem łysina.)', [{
+            action: () => say('Taki chuj z pracy ma urodziny. Na moje dał mi grzebień.\n(Uchyla czapkę. Pod spodem łysina.)', [{
               label: 'To co ty mu dasz?',
               action: () => say('Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi.', [{
                 label: '...Gówno z gównem?',
                 action: () => say(where, [{
-                  label: 'Dobra.',
+                  label: 'Dobra.', end: true,
                   action: () => { q.main = 1; q.prezent = 1; S.hudDirty = true; log('Nowe zadanie: Prezent urodzinowy.'); },
                 }]),
               }]),
             }]),
           }]),
         }]),
-      }]);
+      }, { label: 'Nic, tylko się rozglądam.' }]);
     }
     if (q.main === 1) {
       if (has('gzg')) {
@@ -257,7 +236,7 @@ export function createStory(game) {
     if (S.quests.main === 5 && !S.mopsFollowing) {
       S.mopsFollowing = true;
       S.hudDirty = true;
-      return log('Słyszysz „Kurt” i mops od razu nadstawia uszu. Idzie za tobą.');
+      return log('Mówisz „Kurt Cobain” i mops od razu nadstawia uszu. Idzie za tobą.');
     }
     if (S.mopsFollowing) return log('Mops dyszy. Idzie za tobą. Jest zadowolony.');
     log(`Mops: ${pick(CHARACTER_TYPES.mops.lines)}`);
@@ -284,8 +263,8 @@ export function createStory(game) {
     if (q.main >= 6) return say('Cicho sza, pamiętasz? 🎸');
 
     const finale = () => say('Dobra. Zagram ci coś. Ale nikomu ani słowa, umowa?', [{
-      label: 'Umowa.',
-      action: () => { setMain(6); log('Zadanie ukończone: Mapa do Kurta.'); game.showEnding(); },
+      label: 'Umowa.', end: true,
+      action: () => { setMain(6); log('Zadanie ukończone: Pogłoska.'); game.showEnding(); },
     }]);
     const wand = () => has('rozdzka')
       ? say('Czekaj... to różdżka bylejakości? Stary... to jest bardziej grunge niż wszystko, co kiedykolwiek nagrałem.', [{ label: 'Dzięki?', action: finale }])
@@ -293,18 +272,18 @@ export function createStory(game) {
 
     if (q.main === 5) {
       if (S.mopsFollowing) {
-        return say('(Mops rzuca się Kurtowi na kolana i chrząka jak lokomotywa.)\n\nStary... Przyprowadziłeś go. Nie wiem, co powiedzieć.', [{ label: 'Nie ma sprawy.', action: wand }]);
+        return say('(Mops rzuca się Kurtowi Cobainowi na kolana i chrząka jak lokomotywa.)\n\nStary... Przyprowadziłeś go. Nie wiem, co powiedzieć.', [{ label: 'Nie ma sprawy.', action: wand }]);
       }
       return say('Bez mopsa nie gram. Uciekł do wioski. Ma na obroży literkę K.');
     }
 
     const askMops = () => say('Słuchaj... chętnie bym ci coś zagrał, ale mam problem.\n\nMój mops uciekł. Trzy dni temu poszedł do wioski i nie wrócił. Bez niego nie gram.\n\nPrzyprowadź go, to pogadamy.', [{
-      label: 'Przyprowadzę.',
-      action: () => { setMain(5); log('Nowe zadanie: przyprowadź mopsa Kurta.'); },
+      label: 'Przyprowadzę.', end: true,
+      action: () => { setMain(5); log('Nowe zadanie: przyprowadź mopsa Kurta Cobaina.'); },
     }]);
 
     say('...O kurczę. Ktoś mnie znalazł.', [{
-      label: 'Kurt? Kurt Cobain?!',
+      label: 'Kurt Cobain?!',
       action: () => {
         S.kurtKnown = true;
         say('Ciii. Nie tak głośno. Tak, to ja.\n\nWszyscy myślą, że... no wiesz. A ja tu siedzę, stroję gitarę i karmię czarodziejskie istoty.', [

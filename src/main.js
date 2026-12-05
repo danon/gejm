@@ -20,7 +20,6 @@ const world = {
   get mapSize() { return active.mapSize; },
   drawMap: (...args) => active.drawMap(...args),
   revealPath: () => active.revealPath(),
-  stepAside: e => active.stepAside(e),
   onModalOpen: () => active.onModalOpen(),
 };
 const game = createGame(world);

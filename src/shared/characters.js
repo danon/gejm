@@ -13,7 +13,7 @@ export const NPCS = {
   zenek:        { name: 'Zenek', icon: '🧔', rodzaj: HUMAN },
   halina:       { name: 'Babka Halina', icon: '👵', rodzaj: HUMAN },
   alternatywka: { name: 'Alternatywka', icon: '🎧', rodzaj: HUMAN },
-  kurt:         { name: 'Kurt', hiddenName: '???', icon: '👱', rodzaj: HUMAN },
+  kurt:         { name: 'Kurt Cobain', hiddenName: '???', icon: '👱', rodzaj: HUMAN },
 };
 
 // Żaby nie rozmawiają — same zaczepiają gracza

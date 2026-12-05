@@ -389,7 +389,6 @@ export function createPlatformerMode({ game, canvas, ctx }) {
         if (changed) L.cache = null;
       }
     },
-    stepAside(capTen) { capTen.x -= 40; capTen.aside = true; },
     onModalOpen() { keys.clear(); },
   };
 
@@ -940,8 +939,6 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     activate() {
       for (const L of Object.values(levels)) L.items = L.items.filter(it => !(it.key && S.taken.has(it.key)));
       if (S.mapRead) mode.revealPath();
-      const capTen = levels.wioska.entities.find(e => e.id === 'capten');
-      if (S.capTenMet && !capTen.aside) mode.stepAside(capTen);
       if (S.mopsFollowing) bringMops();
       banner = { text: lv.name, until: time + 2.5 };
     },

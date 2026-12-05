@@ -53,6 +53,16 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dialog .text { margin-bottom: 12px; }
 .dialog .text .stage { font-style: italic; color: #9aa0ab; }
 .dialog.paged { cursor: pointer; }
+#modal .box:has(.dialog) { width: 640px; }
+.dialog .body { flex: 1; }
+.options button.end { display: flex; justify-content: space-between; align-items: center; }
+.options .end-tag { font-size: 11px; color: #9aa0ab; margin-left: 12px; }
+.recipe .need { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  margin-right: 3px; border-radius: 5px; font-size: 20px; vertical-align: middle; }
+.recipe .need .item-img { width: 26px; height: 26px; }
+.recipe .need.have { background: #1d1f24; border: 1px solid #9ccc65; }
+.recipe .need.empty { border: 1px dashed #555c6b; filter: grayscale(1); opacity: 0.35; }
+.recipe .plus { margin: 0 6px 0 3px; color: #8a90a0; }
 .options .next { align-self: flex-end; }
 .options { display: flex; flex-direction: column; gap: 6px; }
 .options.row { flex-direction: row; justify-content: center; }

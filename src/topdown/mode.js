@@ -149,7 +149,6 @@ export function createTopdownMode({ game, canvas, ctx }) {
       for (const i of world.hidden) world.tiles[i] = T.PATH;
       renderMapCache();
     },
-    stepAside(capTen) { capTen.x = 8.3; capTen.y = 16.5; capTen.aside = true; },
     onModalOpen() { releaseInput(); },
   };
 
@@ -424,8 +423,6 @@ export function createTopdownMode({ game, canvas, ctx }) {
     activate() {
       for (const [k, it] of world.items) if (it.key && S.taken.has(it.key)) world.items.delete(k);
       if (S.mapRead) mode.revealPath();
-      const capTen = world.entities.find(e => e.id === 'capten');
-      if (S.capTenMet && !capTen.aside) mode.stepAside(capTen);
     },
     // Konsola deweloperska (F12): debug.topdown.tp(15, 7)
     debug: {

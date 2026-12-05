@@ -36,14 +36,14 @@ export const ITEMS = {
   mapa2:   { name: 'Druga połowa mapy', icon: '📃', desc: 'Prawa połowa mapy. Pachnie jabolem.' },
   lina:    { name: 'Lina z hakiem', icon: '➰', desc: 'Porządna lina z hakiem na końcu. Rzucasz, zaczepiasz, bujasz się.' },
   jabol:   { name: 'Jabol', icon: '🍾', desc: 'Wino owocowe. Owoc nieznany.' },
-  mapa:    { name: 'Mapa do Kurta', icon: '🗺️', desc: 'Pożółkła mapa, sklejona z dwóch połówek. W rogu ktoś napisał: „on żyje”.' },
+  mapa:    { name: 'Mapa do Kurta Cobaina', icon: '🗺️', desc: 'Pożółkła mapa, sklejona z dwóch połówek. W rogu ktoś napisał: „on żyje”.' },
 };
 
 export const RECIPES = [
   { out: 'gzg',     needs: { gowno: 2 },           note: 'Dwa gówna. Połączone. Nie pytaj jak.' },
   { out: 'kij',     needs: { galez: 2 },           note: 'Podstawowe narzędzie cywilizacji.' },
   { out: 'lopata',  needs: { kij: 1, kamien: 1 },  note: 'Kij + kamień = łopata. Tak działa fizyka.' },
-  { out: 'rozdzka', needs: { kij: 1, gzg: 1 },     note: 'Zaawansowane rzemiosło. Bardzo zaawansowane.' },
+  { out: 'rozdzka', needs: { kij: 1, gzg: 1 },     note: 'Zaawansowane rzemiosło.' },
   { out: 'mapa',    needs: { mapa1: 1, mapa2: 1 }, note: 'Klej nie jest potrzebny. Wystarczy ślina.' },
 ];
 
