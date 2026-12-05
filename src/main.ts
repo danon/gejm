@@ -47,20 +47,16 @@ const modes: Record<Mode['id'], Mode> = {
 const other = () => (active === modes.topdown ? modes.platformer : modes.topdown);
 
 // Całe sterowanie jest w oknie pomocy [H], nie na stałe na ekranie
-const COMMON_HELP = `C — rzemiosło<br>M — mapa (gdy ją masz)<br>Tab — zmień widok (z góry / z boku)<br>
-  1–9 — wybór odpowiedzi w rozmowie, klik / Enter / Spacja — dalej, Esc — zamknij<br>H — ta pomoc`;
-const TOUCH_HELP: Record<Mode['id'] | 'common', string> = {
+const TOUCH_HELP: Record<Mode['id'], string> = {
   topdown: `Gałka — ruch (też po skosie)<br>Przytrzymaj palec na planszy — idź w tamtą stronę<br>
     🏃 Bieg — przytrzymaj (zużywa energię)<br>✋ Akcja — rozmowa, kopanie, zrywanie z drzew`,
   platformer: `Gałka — ruch; w górę / w dół — drabiny, schody, lina<br>⬆️ Skok (gałka w dół + skok — zeskok z półki)<br>
     🏃 Bieg — przytrzymaj<br>✋ Akcja — rozmowa, kopanie<br>Stuknij w planszę albo ➰ Hak — rzuć hak (gdy masz linę); skok — puść`,
-  common: 'Przyciski pod planszą: rzemiosło, mapa, zmiana widoku, pomoc.<br>W rozmowie stukaj w odpowiedzi i „Dalej”.',
 };
 let touch = false;
 function openHelp() {
   game.openModal(`<h2>❓ Pomoc</h2>
     <h3>${active.name}</h3><p class="help-keys">${touch ? TOUCH_HELP[active.id] : active.help}</p>
-    <h3>Zawsze</h3><p class="help-keys">${touch ? TOUCH_HELP.common : COMMON_HELP}</p>
     <p class="hint">[H/Esc] zamknij</p>`, e => { if (e.key === 'Escape' || e.code === 'KeyH') game.closeModal(); }, { close: true });
 }
 function setMode(id: Mode['id']) {

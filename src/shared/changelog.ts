@@ -4,6 +4,16 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 19:37', title: 'Złoto w górnym pasku, przybliżenie na telefonie',
+    items: [
+      'Nie ma już napisu „Gejm”. Złoto jest w pasku na górze i widać je zawsze.',
+      'Pomoc [H]: tylko sterowanie w aktualnym widoku, bez sekcji „Zawsze”; okno jest mniejsze.',
+      'Telefon: dymki są u góry planszy, nie zasłaniają gałki.',
+      'Telefon: świat jest przybliżony 1,5 raza. Sprawdź oba widoki i rzucanie haka stuknięciem w planszę (czy leci tam, gdzie stukasz).',
+      'Telefon: „Akcja” przy postaci otwiera rozmowę i nie wybiera od razu odpowiedzi.',
+    ],
+  },
+  {
     date: '2026-12-05 19:25', title: 'Dymki jeżdżą, telefon na pełnym ekranie, poprawki rozmów',
     items: [
       'Dymki z komunikatami są w lewym dolnym rogu planszy. Nowy wjeżdża, stary odjeżdża — podnieś kilka rzeczy po kolei i sprawdź, czy nic nie miga.',

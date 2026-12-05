@@ -124,11 +124,19 @@ function createCore(world: World) {
 
   // ===== Okna modalne =====
   const modalEl = byId('modal');
+  // Kliknięcie, które przyszło tuż po otwarciu okna, należy jeszcze do poprzedniego gestu
+  // (np. palec na przycisku „Akcja”) — nie może od razu wybrać odpowiedzi
+  const MODAL_CLICK_GUARD_MS = 350;
+  let modalOpenedAt = -Infinity;
+  modalEl.addEventListener('click', e => {
+    if (e.isTrusted && performance.now() - modalOpenedAt < MODAL_CLICK_GUARD_MS) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
   // close — przycisk ✕ do zamknięcia (na telefonie nie ma Esc)
   function openModal(html: string, keyHandler: KeyHandler, { close = false } = {}): void {
     modalEl.innerHTML = `<div class="box">${close ? '<button class="close" aria-label="Zamknij">✕</button>' : ''}${hints(html)}</div>`;
     if (close) qs(modalEl, '.close').onclick = closeModal;
     modalEl.hidden = false;
+    if (!S.modal) modalOpenedAt = performance.now();   // tylko nowe okno, nie kolejna strona rozmowy
     S.modal = { keyHandler };
     world.onModalOpen?.();
   }

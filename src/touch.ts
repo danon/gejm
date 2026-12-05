@@ -77,5 +77,9 @@ export function setupTouch(root: HTMLElement): void {
     });
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointercancel', up);
+    // Przycisk może zniknąć pod palcem (np. otworzyła się rozmowa) — wtedy też go puszczamy
+    btn.addEventListener('lostpointercapture', up);
+    // Bez tego po puszczeniu palca przeglądarka „klika” to, co pojawiło się pod nim (np. opcję rozmowy)
+    btn.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
   }
 }

@@ -6,7 +6,7 @@ import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { pick } from '../shared/util';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
-import { actionMark } from '../shared/controls';
+import { actionMark, viewZoom } from '../shared/controls';
 import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type CreatureEntity, type Entity } from './world';
 import type { Mode, ModeDeps } from '../shared/types';
 
@@ -28,8 +28,15 @@ const FROG_RANGE = 1.6;     // żaba zaczepia, gdy przechodzisz tak blisko
 const FROG_GAP = 4;         // przerwa między ofertami różnych żab
 
 export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
-  const VIEW_W = canvas.width;
-  const VIEW_H = canvas.height;
+  // Rozmiar widoku w pikselach świata; na telefonie świat jest przybliżony (viewZoom)
+  let VIEW_W = canvas.width;
+  let VIEW_H = canvas.height;
+  function applyZoom() {
+    const z = viewZoom();
+    VIEW_W = canvas.width / z;
+    VIEW_H = canvas.height / z;
+    ctx.setTransform(z, 0, 0, z, 0, 0);
+  }
   const { S, log } = game;
   const world = buildWorld();
   const player: Player = { x: world.playerStart.x, y: world.playerStart.y, dir: { x: 0, y: 1 }, walking: false, face: 1, phase: 0 };
@@ -229,6 +236,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
   }
 
   function render() {
+    applyZoom();
     cam.x = Math.round(Math.max(0, Math.min(player.x * TILE - VIEW_W / 2, MAP_W * TILE - VIEW_W)));
     cam.y = Math.round(Math.max(0, Math.min(player.y * TILE - VIEW_H / 2, MAP_H * TILE - VIEW_H)));
 

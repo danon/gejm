@@ -6,7 +6,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
 import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
-import { actionMark } from '../shared/controls';
+import { actionMark, viewZoom } from '../shared/controls';
 import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels';
 import type { Level, EntitySpec, Grid, Side } from './levels';
 import type { ItemId } from '../shared/items';
@@ -69,8 +69,15 @@ const FROG_CHANCE = 0.5;
 const FROG_COOLDOWN = 25;
 
 export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
-  const VIEW_W = canvas.width;
-  const VIEW_H = canvas.height;
+  // Rozmiar widoku w pikselach świata; na telefonie świat jest przybliżony (viewZoom)
+  let VIEW_W = canvas.width;
+  let VIEW_H = canvas.height;
+  function applyZoom() {
+    const z = viewZoom();
+    VIEW_W = canvas.width / z;
+    VIEW_H = canvas.height / z;
+    ctx.setTransform(z, 0, 0, z, 0, 0);
+  }
   const { S, log } = game;
   let time = 0;
   let frogCooldown = 5;
@@ -831,6 +838,7 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
   }
 
   function render() {
+    applyZoom();
     cam.x = Math.round(Math.max(0, Math.min(pcx() - VIEW_W / 2, lv.w * TILE - VIEW_W)));
     cam.y = Math.round(Math.max(0, Math.min(pcy() - VIEW_H / 2 + 40, lv.h * TILE - VIEW_H)));
     drawBackground();
@@ -979,8 +987,8 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
   const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
   const setMouse = (e: PointerEvent | MouseEvent): void => {
     const r = canvas.getBoundingClientRect();
-    mouse.x = (e.clientX - r.left) * (canvas.width / r.width);
-    mouse.y = (e.clientY - r.top) * (canvas.height / r.height);
+    mouse.x = (e.clientX - r.left) * (VIEW_W / r.width);   // w pikselach widoku (z przybliżeniem)
+    mouse.y = (e.clientY - r.top) * (VIEW_H / r.height);
     mouse.inside = true;
   };
 

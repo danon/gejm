@@ -54,6 +54,11 @@ Trzy filary: **player – communication – appeal**.
 - Komunikaty (dawny dziennik na dole) pokazują się jako dymki w lewym dolnym rogu planszy. Ostatni widać zawsze. Każdy jest widoczny co najmniej 15 sekund, więc gdy kilka przyjdzie szybko po sobie, widać je razem.
 - Dymki nie migają przy zmianie: nowy wjeżdża, stary odjeżdża.
 - Naraz widać najwyżej 3 dymki.
+- Na telefonie dymki są u góry planszy, żeby nie zasłaniały gałki.
+- Nazwa gry „Gejm” nie jest pokazywana na ekranie. Złoto widać zawsze w górnym pasku.
+- Okno pomocy jest małe i opisuje tylko sterowanie w aktualnym widoku (bez sekcji „Zawsze”).
+- Na telefonie świat jest przybliżony 1,5 raza, żeby widzieć z bliska.
+- Na telefonie naciśnięcie „Akcja” nie może od razu wybrać opcji w rozmowie, która się właśnie otworzyła.
 - Niektóre komunikaty są mało ważne (np. że w drzewie nic nie ma). Mało ważny dymek może być widoczny tylko wtedy, gdy jest jedyny.
 - Na telefonie gra mieści się na jednym ekranie, bez przewijania, najlepiej na pełnym ekranie. Gra jest pozioma: w pionie widać tylko komunikat „Obróć telefon.”.
 - Na telefonie sterowanie dotykiem nie zasłania opcji rozmowy.
