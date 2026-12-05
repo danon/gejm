@@ -68,32 +68,102 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
 
   function renderMapCache() {
     const c = mctx;
+    const at = (x: number, y: number) => tileAt(x, y);
+    const WALKWAY = new Set<number>([T.PATH, T.PIER, T.DOOR]);
+    const GRASS_TONES = ['#5da34e', '#59a04a', '#62a853'];
+
+    // 1. Podłoże
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+      const t = world.tiles[idx(x, y)];
+      const px = x * TILE, py = y * TILE, h = hash(x, y);
+      const shop = x >= 13 && x <= 17 && y >= 12 && y <= 14;   // Żabka jest zielona
+      let fill = GRASS_TONES[Math.floor(h * 3)];
+      if (t === T.TREE || t === T.HIDDEN) fill = h < 0.5 ? '#4b8a3f' : '#47853b';   // ściółka w lesie
+      if (t === T.PATH) fill = h < 0.5 ? '#c9a66b' : '#c4a065';
+      if (t === T.SAND) fill = h < 0.5 ? '#e2cd92' : '#dbc588';
+      if (t === T.WATER || t === T.PIER) fill = '#3b7dd8';
+      if (t === T.FIELD) fill = '#86643f';
+      if (t === T.ROOF) fill = shop ? '#2e9a45' : '#a33d2f';
+      if (t === T.WALL || t === T.DOOR) fill = shop ? '#dff0e0' : '#e0cfa8';
+      c.fillStyle = fill;
+      c.fillRect(px, py, TILE, TILE);
+
+      // Kępki trawy
+      if ((t === T.GRASS || t === T.FLOWER) && h > 0.72) {
+        c.strokeStyle = 'rgba(30,70,25,0.35)';
+        c.lineWidth = 1.5;
+        const gx = px + 6 + h * 18, gy = py + 10 + ((h * 97) % 1) * 14;
+        c.beginPath();
+        c.moveTo(gx - 3, gy); c.lineTo(gx - 4, gy - 5);
+        c.moveTo(gx, gy); c.lineTo(gx, gy - 7);
+        c.moveTo(gx + 3, gy); c.lineTo(gx + 4, gy - 5);
+        c.stroke();
+      }
+      // Krawędzie drogi: ciemniejszy pas tam, gdzie droga graniczy z trawą
+      if (t === T.PATH) {
+        c.fillStyle = '#ad8c55';
+        if (!WALKWAY.has(at(x, y - 1))) c.fillRect(px, py, TILE, 3);
+        if (!WALKWAY.has(at(x, y + 1))) c.fillRect(px, py + TILE - 3, TILE, 3);
+        if (!WALKWAY.has(at(x - 1, y))) c.fillRect(px, py, 3, TILE);
+        if (!WALKWAY.has(at(x + 1, y))) c.fillRect(px + TILE - 3, py, 3, TILE);
+        if (h < 0.25) { c.fillStyle = '#a7895a'; c.beginPath(); c.arc(px + 8 + h * 50, py + 20, 2, 0, Math.PI * 2); c.fill(); }
+      }
+      // Piasek: drobne kropki
+      if (t === T.SAND) {
+        c.fillStyle = 'rgba(150,120,60,0.35)';
+        for (let k = 0; k < 4; k++) c.fillRect(px + ((h * 37 + k * 7) % 1) * 28 + 2, py + ((h * 53 + k * 11) % 1) * 28 + 2, 2, 2);
+      }
+      // Woda: jaśniejsza przy brzegu, zmarszczki, lilie
+      if (t === T.WATER || t === T.PIER) {
+        c.fillStyle = 'rgba(140,200,255,0.35)';
+        if (at(x, y - 1) !== T.WATER && at(x, y - 1) !== T.PIER) c.fillRect(px, py, TILE, 5);
+        if (at(x - 1, y) !== T.WATER && at(x - 1, y) !== T.PIER) c.fillRect(px, py, 5, TILE);
+        if (at(x + 1, y) !== T.WATER && at(x + 1, y) !== T.PIER) c.fillRect(px + TILE - 5, py, 5, TILE);
+        if (at(x, y + 1) !== T.WATER && at(x, y + 1) !== T.PIER) c.fillRect(px, py + TILE - 5, TILE, 5);
+      }
+      if (t === T.WATER) {
+        c.strokeStyle = 'rgba(255,255,255,0.25)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(px + 8 + h * 16, py + 10 + h * 12, 5, 0.2, Math.PI - 0.2);
+        c.stroke();
+        if (h > 0.86) {
+          const lx = px + 10 + h * 10, ly = py + 18;
+          c.fillStyle = '#4f9a3c';
+          c.beginPath(); c.moveTo(lx, ly); c.arc(lx, ly, 7, 0.5, Math.PI * 2 - 0.1); c.closePath(); c.fill();
+          if (h > 0.95) emoji(c, '🌸', lx + 2, ly - 1, 10);
+        }
+      }
+      // Pomost: deski i palik
+      if (t === T.PIER) {
+        c.fillStyle = '#8d6e4a';
+        c.fillRect(px + 6, py, TILE - 12, TILE);
+        c.fillStyle = '#6f5236';
+        for (let k = 4; k < TILE; k += 8) c.fillRect(px + 6, py + k, TILE - 12, 2);
+        if (at(x, y - 1) === T.WATER) { c.fillStyle = '#5b412a'; c.fillRect(px + 5, py, 4, 6); c.fillRect(px + TILE - 9, py, 4, 6); }
+      }
+      // Pole: bruzdy i rzędy upraw
+      if (t === T.FIELD) {
+        c.fillStyle = '#6f5134';
+        for (let k = 6; k < TILE; k += 10) c.fillRect(px, py + k, TILE, 3);
+        c.fillStyle = '#7cb342';
+        for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) c.fillRect(px + 3 + j * 8, py + 2 + k * 10, 4, 4);
+      }
+    }
+
+    // 2. Obiekty
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
       const t = world.tiles[idx(x, y)];
       const px = x * TILE, py = y * TILE, h = hash(x, y);
       const cx = px + TILE / 2, cy = py + TILE / 2;
-      c.fillStyle = h < 0.5 ? '#5da34e' : '#589c49';
-      if (t === T.PATH) c.fillStyle = h < 0.5 ? '#c9a66b' : '#c4a065';
-      if (t === T.WATER) c.fillStyle = '#3b7dd8';
-      const shop = x >= 13 && x <= 17 && y >= 12 && y <= 14;   // Żabka jest zielona
-      if (t === T.ROOF) c.fillStyle = shop ? '#2e9a45' : '#a33d2f';
-      if (t === T.WALL || t === T.DOOR) c.fillStyle = shop ? '#dff0e0' : '#e0cfa8';
-      c.fillRect(px, py, TILE, TILE);
-
+      const shop = x >= 13 && x <= 17 && y >= 12 && y <= 14;
       switch (t) {
         case T.TREE:
         case T.HIDDEN:
-          emoji(c, h < 0.6 ? '🌲' : '🌳', cx, cy, 28);
+          emoji(c, h < 0.6 ? '🌲' : '🌳', cx + (h - 0.5) * 6, cy, 26 + h * 6);
           break;
         case T.FLOWER:
           emoji(c, ['🌼', '🌸', '🌷'][Math.floor(h * 3)], cx, cy, 14);
-          break;
-        case T.WATER:
-          c.strokeStyle = 'rgba(255,255,255,0.25)';
-          c.lineWidth = 2;
-          c.beginPath();
-          c.arc(px + 8 + h * 16, py + 10 + h * 12, 5, 0.2, Math.PI - 0.2);
-          c.stroke();
           break;
         case T.ROOF:
           c.fillStyle = shop ? '#237a36' : '#8c3226';
@@ -109,9 +179,35 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
         case T.FIRE:
           emoji(c, '🔥', cx, cy, 24);
           break;
+        case T.FENCE: {
+          // Płot: słupki i żerdzie w stronę sąsiednich przęseł
+          c.fillStyle = '#8a6a44';
+          const horiz = at(x - 1, y) === T.FENCE || at(x + 1, y) === T.FENCE;
+          if (horiz) {
+            c.fillRect(px, py + 12, TILE, 3); c.fillRect(px, py + 20, TILE, 3);
+          } else {
+            c.fillRect(px + 12, py, 3, TILE); c.fillRect(px + 20, py, 3, TILE);
+          }
+          c.fillStyle = '#6d5133';
+          c.fillRect(cx - 3, cy - 7, 6, 14);
+          break;
+        }
+        case T.WELL:
+          c.fillStyle = 'rgba(0,0,0,0.25)';
+          c.beginPath(); c.ellipse(cx, cy + 9, 13, 5, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#9a9ca3';
+          c.beginPath(); c.arc(cx, cy + 2, 12, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#2f5f9e';
+          c.beginPath(); c.arc(cx, cy + 2, 7, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#6d5133';
+          c.fillRect(cx - 13, cy - 12, 26, 4);
+          c.fillRect(cx - 12, cy - 12, 3, 14); c.fillRect(cx + 9, cy - 12, 3, 14);
+          break;
       }
     }
-    // Duże obiekty na wierzchu
+
+    // 3. Ozdoby i duże obiekty na wierzchu
+    for (const d of world.decor) emoji(c, d.icon, d.x * TILE + 16, d.y * TILE + 16, d.size);
     emoji(c, '🌳', 14 * TILE + 16, 5 * TILE + 12, 46);
     emoji(c, '⛪', 6 * TILE + 16, 12 * TILE + 16, 30);
     zabkaSign(c, 15 * TILE + 16, 12 * TILE + 26, 120);
@@ -196,7 +292,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
   }
 
   // ===== Cel interakcji =====
-  const INTERACTIVE_TILES = new Set<number>([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER]);
+  const INTERACTIVE_TILES = new Set<number>([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER, T.WELL]);
 
   function findTarget(): Target | null {
     const ds = { x: world.digSpot.x + 0.5, y: world.digSpot.y + 0.5 };
@@ -338,6 +434,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       case T.DOOR: log('Zamknięte. Na drzwiach kartka: „Zaraz wracam”.', { minor: true }); break;
       case T.CABIN: log('Chatka. Ze środka dochodzi cichy przester.', { minor: true }); break;
       case T.FIRE: log('Ognisko. Ciepłe i grunge’owe.', { minor: true }); break;
+      case T.WELL: log('Studnia. Na dnie błyszczy moneta. Za głęboko.', { minor: true }); break;
     }
   }
 
@@ -453,7 +550,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
     },
     // Konsola deweloperska (F12): debug.topdown.tp(15, 7)
     debug: {
-      player, world, interact, update,
+      player, world, interact, update, mapCanvas,
       tp(x: number, y: number) { player.x = x + 0.5; player.y = y + 0.5; },
       face(dx: number, dy: number) { const l = Math.hypot(dx, dy) || 1; player.dir = { x: dx / l, y: dy / l }; },
     },

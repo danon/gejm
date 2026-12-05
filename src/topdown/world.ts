@@ -8,16 +8,21 @@ export const MAP_H = 36;
 export const T = {
   GRASS: 0, TREE: 1, WATER: 2, WALL: 3, PATH: 4, FLOWER: 5,
   OAK: 6, HIDDEN: 7, CABIN: 8, FIRE: 9, ROOF: 10, DOOR: 11,
+  SAND: 12,    // piaszczysty brzeg stawu
+  PIER: 13,    // drewniany pomost nad wodą
+  FIELD: 14,   // pole z rzędami upraw
+  FENCE: 15,   // płot wokół wioski
+  WELL: 16,    // studnia na placu
 };
 export type Tile = (typeof T)[keyof typeof T];
-export const SOLID_TILES = new Set<number>([T.TREE, T.WATER, T.WALL, T.OAK, T.HIDDEN, T.CABIN, T.FIRE, T.ROOF, T.DOOR]);
+export const SOLID_TILES = new Set<number>([T.TREE, T.WATER, T.WALL, T.OAK, T.HIDDEN, T.CABIN, T.FIRE, T.ROOF, T.DOOR, T.FENCE, T.WELL]);
 
 export interface Area { x0: number; y0: number; x1: number; y1: number }
 
 // Obszary, po których chodzą postacie (nazwy jak w CHARACTER_TYPES[...].home)
 export const AREAS: Record<string, Area> = {
   meadow:    { x0: 21, y0: 10, x1: 36, y1: 22 },  // łąka czarodziejskich istot
-  village:   { x0: 3, y0: 16, x1: 20, y1: 22 },   // wioska
+  village:   { x0: 3, y0: 16, x1: 19, y1: 22 },   // wioska (za płotem)
   shopFront: { x0: 12, y0: 15, x1: 19, y1: 17 },  // pod sklepem
   pond:      { x0: 5, y0: 31, x1: 22, y1: 32 },   // południowy brzeg stawu
   forest:    { x0: 10, y0: 6, x1: 17, y1: 8 },    // okolice Starego Dębu
@@ -60,6 +65,8 @@ export interface CreatureEntity extends Body {
 }
 export type Entity = NpcEntity | FrogEntity | CreatureEntity;
 export interface GroundItem { id: ItemId; key?: string }
+// Ozdoba rysowana na mapie (nie przeszkadza w chodzeniu): emoji w kafelku x, y
+export interface Decor { icon: string; x: number; y: number; size: number }
 
 export interface TopdownWorld {
   tiles: Uint8Array;
@@ -70,6 +77,7 @@ export interface TopdownWorld {
   branchTrees: Set<number>;         // drzewa z fajnym kijem
   stickTrees: Set<number>;          // drzewa z patykiem
   playerStart: { x: number; y: number };
+  decor: Decor[];
   revealed?: boolean;               // ukryta ścieżka już odsłonięta
 }
 
@@ -81,33 +89,90 @@ export function buildWorld(seed = 1994): TopdownWorld {
   const rect = (x: number, y: number, w: number, h: number, t: number) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, t); };
   const scatter = (x: number, y: number, w: number, h: number, t: number, p: number) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (rng() < p) set(i, j, t); };
 
-  scatter(0, 0, MAP_W, MAP_H, T.TREE, 0.06);   // rzadkie drzewa wszędzie
-  scatter(2, 2, 28, 8, T.TREE, 0.3);           // północny las
-  rect(37, 0, MAP_W - 37, MAP_H, T.TREE);      // gęsty las na wschodzie
-  rect(2, 10, 19, 13, T.GRASS);                // wioska
-  rect(MEADOW.x0, MEADOW.y0, MEADOW.x1 - MEADOW.x0 + 1, MEADOW.y1 - MEADOW.y0 + 1, T.GRASS); // łąka
-  scatter(MEADOW.x0, MEADOW.y0, MEADOW.x1 - MEADOW.x0 + 1, MEADOW.y1 - MEADOW.y0 + 1, T.FLOWER, 0.08);
+  const tileAt = (x: number, y: number) => (inb(x, y) ? tiles[y * MAP_W + x] : T.TREE);
+  const decor: Decor[] = [];
+  const deco = (icon: string, x: number, y: number, size = 20) => decor.push({ icon, x, y, size });
+  // Ścieżka w lesie: wycina drzewa po linii łamanej (najpierw w poziomie, potem w pionie — da się nią przejść)
+  const trail = (pts: [number, number][]) => {
+    for (let i = 1; i < pts.length; i++) {
+      let [x, y] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      while (x !== x1) { set(x, y, T.GRASS); x += Math.sign(x1 - x); }
+      while (y !== y1) { set(x, y, T.GRASS); y += Math.sign(y1 - y); }
+      set(x, y, T.GRASS);
+    }
+  };
 
-  // Staw
-  rect(4, 22, 22, 12, T.GRASS);
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    const dx = (x - 14) / 6, dy = (y - 27) / 3.5;
-    if (dx * dx + dy * dy < 1) set(x, y, T.WATER);
-  }
+  // ===== Lasy =====
+  scatter(0, 0, MAP_W, MAP_H, T.TREE, 0.04);   // pojedyncze drzewa wszędzie
+  scatter(2, 2, 35, 7, T.TREE, 0.5);           // gęsty las na północy
+  scatter(2, 9, 35, 1, T.TREE, 0.2);           // skraj lasu
+  rect(37, 0, MAP_W - 37, MAP_H, T.TREE);      // nieprzebyty las na wschodzie
+  scatter(2, 30, 35, 4, T.TREE, 0.12);         // zarośla na południu
 
-  // Polana ze Starym Dębem
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy <= 5) set(14 + dx, 5 + dy, T.GRASS);
+  // ===== Wioska (za płotem), łąka, okolice stawu i pole =====
+  rect(2, 10, 19, 13, T.GRASS);
+  rect(MEADOW.x0, MEADOW.y0, MEADOW.x1 - MEADOW.x0 + 1, MEADOW.y1 - MEADOW.y0 + 1, T.GRASS);
+  scatter(MEADOW.x0, MEADOW.y0, MEADOW.x1 - MEADOW.x0 + 1, MEADOW.y1 - MEADOW.y0 + 1, T.FLOWER, 0.14);
+  rect(4, 22, 22, 10, T.GRASS);
+  rect(23, 23, 14, 8, T.GRASS);
+
+  // Polana ze Starym Dębem i ścieżki przez las: do dębu i dalej w głąb, aż po rogi okolicy
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 10) set(14 + dx, 6 + dy, T.GRASS);
   set(14, 5, T.OAK);
   const digSpot = { x: 15, y: 6 };
+  trail([[16, 5], [18, 5], [18, 3], [22, 3], [22, 4], [27, 4], [27, 3], [31, 3], [31, 4], [34, 4], [34, 3]]);
+  trail([[24, 4], [24, 8], [26, 8], [26, 9]]);    // skrót z lasu na łąkę
 
-  // Ścieżki
+  // ===== Staw: nieregularny brzeg, piasek, pomost =====
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const a = ((x - 13) / 6) ** 2 + ((y - 26.8) / 3.3) ** 2;
+    const b = ((x - 18) / 3.2) ** 2 + ((y - 28.3) / 2.2) ** 2;
+    if (a < 1 || b < 1) set(x, y, T.WATER);
+  }
+  for (let y = 21; y <= 32; y++) for (let x = 4; x <= 23; x++) {
+    if (tileAt(x, y) === T.WATER) continue;
+    const nearWater = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => tileAt(x + dx, y + dy) === T.WATER);
+    if (nearWater) set(x, y, T.SAND);
+  }
+  for (let y = 28; y <= 30; y++) set(16, y, T.PIER);   // pomost wędkarzy od południowego brzegu
+
+  // ===== Pole za łąką: rzędy upraw i strach na wróble =====
+  rect(24, 25, 10, 5, T.FIELD);
+  deco('🧑‍🌾', 28, 27, 22);
+
+  // ===== Drogi =====
   for (let y = 7; y <= 23; y++) set(10, y, T.PATH);
   for (let x = 10; x <= 13; x++) set(x, 7, T.PATH);
   for (let x = 2; x <= 36; x++) set(x, 17, T.PATH);
+  rect(8, 16, 5, 3, T.PATH);                     // plac na środku wioski
 
-  // Kościół (Cap One) i Żabka
+  // ===== Budynki: kościół (Cap One) i Żabka =====
   rect(4, 12, 5, 2, T.ROOF); rect(4, 14, 5, 1, T.WALL); set(6, 14, T.DOOR); set(6, 15, T.PATH); set(6, 16, T.PATH);
   rect(13, 12, 5, 2, T.ROOF); rect(13, 14, 5, 1, T.WALL); set(15, 14, T.DOOR); set(15, 15, T.PATH); set(15, 16, T.PATH);
+  set(11, 15, T.WELL);
+
+  // ===== Płot wokół wioski, z przejściami na drogach =====
+  for (let x = 2; x <= 20; x++) { if (x !== 10) set(x, 10, T.FENCE); if (x !== 10) set(x, 23, T.FENCE); }
+  for (let y = 10; y <= 23; y++) if (y !== 17) set(20, y, T.FENCE);
+
+  // ===== Ozdoby =====
+  deco('🪑', 19, 21, 18);       // ławka alternatywki
+  deco('🏮', 8, 15, 16); deco('🏮', 13, 19, 16);
+  deco('🚲', 17, 15, 20); deco('🗑️', 12, 15, 16);
+  deco('🌻', 3, 15, 18); deco('🌻', 9, 13, 18); deco('🌻', 18, 13, 18);
+  deco('🧺', 4, 21, 16); deco('🪧', 21, 18, 20);
+  // Czarodziejski krąg grzybów na łące
+  for (let k = 0; k < 10; k++) {
+    const a = k / 10 * Math.PI * 2;
+    deco('🍄', 29 + Math.cos(a) * 2.2, 15.5 + Math.sin(a) * 1.8, 14);
+  }
+  // Trzciny przy brzegu i kamienie na łące
+  for (let i = 0; i < tiles.length; i++) {
+    const x = i % MAP_W, y = Math.floor(i / MAP_W);
+    if (tiles[i] === T.SAND && rng() < 0.18) deco('🌾', x, y, 16);
+    if (tiles[i] === T.FLOWER || tiles[i] === T.GRASS) { if (x > 21 && x < 36 && y > 10 && y < 22 && rng() < 0.015) deco('🪨', x, y, 12); }
+  }
 
   // Kryjówka Kurta
   rect(39, 3, 6, 6, T.GRASS);
@@ -163,5 +228,5 @@ export function buildWorld(seed = 1994): TopdownWorld {
     else if (r < 0.18) stickTrees.add(i);
   }
 
-  return { tiles, hidden, digSpot, entities, items, branchTrees, stickTrees, playerStart: { x: 10.5, y: 18.5 } };
+  return { tiles, hidden, digSpot, entities, items, branchTrees, stickTrees, decor, playerStart: { x: 10.5, y: 18.5 } };
 }

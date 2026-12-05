@@ -214,7 +214,7 @@ function createCore(world: World) {
         <button data-i="${i}" ${canCraft(i) ? '' : 'disabled'}>Zrób</button>
       </div>`;
     }).join('');
-    openModal(`<h2>🔨 Rzemiosło</h2>${rows}<p class="hint">[C/Esc] zamknij</p>`, e => {
+    openModal(`<h2>🔨 Rzemiosło</h2><div class="recipes">${rows}</div><p class="hint">[C/Esc] zamknij</p>`, e => {
       if (e.key === 'Escape' || e.code === 'KeyC') closeModal();
     }, { close: true });
     buttons('button[data-i]').forEach(b => { b.onclick = () => craft(Number(b.dataset.i)); });

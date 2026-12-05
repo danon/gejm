@@ -52,12 +52,25 @@ function openHelp() {
     <h3>${active.name}</h3><p class="help-keys">${touch ? TOUCH_HELP[active.id] : active.help}</p>
     <p class="hint">[H/Esc] zamknij</p>`, e => { if (e.key === 'Escape' || e.code === 'KeyH') game.closeModal(); }, { close: true });
 }
+// Telefon poziomo, widok z góry: plansza na całą szerokość ekranu, bez ramki. Płótno dostaje tyle pikseli
+// w poziomie, ile wynika z proporcji ekranu, więc widać więcej świata po bokach (nic się nie rozciąga).
+const PHONE_LANDSCAPE = matchMedia('(orientation: landscape) and (max-height: 600px)');
+function fitCanvas() {
+  const wide = touch && active.id === 'topdown' && PHONE_LANDSCAPE.matches;
+  document.body.classList.toggle('wide', wide);
+  let w = 800;
+  if (wide && canvas.clientHeight > 0) w = Math.round(Math.min(1600, Math.max(800, canvas.height * canvas.clientWidth / canvas.clientHeight)));
+  if (canvas.width !== w) canvas.width = w;
+}
+window.addEventListener('resize', () => fitCanvas());
+
 function setMode(id: Mode['id']) {
   active?.releaseInput();
   active = modes[id];
   canvas.className = active.canvasClass;
   document.body.dataset.mode = active.id;   // przyciski dotykowe zależą od widoku
   qs(switchBtn, '.lbl').textContent = other().name;
+  fitCanvas();
   active.activate();
 }
 function switchMode() {

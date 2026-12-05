@@ -140,3 +140,8 @@ Trzy filary: **player – communication – appeal**.
 - Gówna ma być mało. Gracz nie trafia na nie przypadkiem: leżą rozrzucone gdzieś dalej, na uboczu.
 - Gówno z gównem wygląda jak coś przyrządzonego: dwie warstwy, jak podkład i polewa.
 - Zadanie na gówno z gównem: foliarz potrzebuje prezentu na urodziny „takiego chuja z pracy”, który na jego urodziny dał mu grzebień (foliarz uchyla czapkę, a pod nią łysina). Gracz pyta, co on mu da. Foliarz: „Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi”.
+- Okno rzemiosła jest zwarte: tak szerokie jak jego zawartość, bez pustego miejsca na środku.
+- Energia, dymki i ekwipunek nigdy nie są nad oknami.
+- Mapa w widoku z góry ma wyglądać jak wieś: wioska za płotem z placem i studnią, staw z piaszczystym brzegiem, trzcinami i pomostem, pole ze strachem na wróble za łąką, krąg grzybów na łące i leśne ścieżki na północy. Położenie postaci, budynków, Starego Dębu i kryjówki Kurta Cobaina się nie zmienia.
+- Poziomy w widoku z boku są mniejsze i gęstsze: postacie i przedmioty są bliżej siebie, żeby nie biegać długo po pustym terenie.
+- Na telefonie w widoku z góry plansza zajmuje całą szerokość ekranu, bez ramki, i widać więcej świata po bokach.

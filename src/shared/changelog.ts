@@ -4,6 +4,16 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 19:56', title: 'Nowa mapa wsi, gęstsze poziomy, zwarte rzemiosło',
+    items: [
+      'Rzemiosło: okno jest tak szerokie jak przepisy, bez pustej dziury na środku.',
+      'Energia i dymki są pod oknem rzemiosła (i każdym innym), a nie na nim.',
+      'Widok z góry: nowa mapa — wioska za płotem z placem i studnią, staw z piaskiem, trzcinami i pomostem, pole ze strachem na wróble, krąg grzybów na łące, leśne ścieżki na północy. Zajrzyj do studni.',
+      'Widok z boku: poziomy są mniejsze, a postacie i przedmioty bliżej siebie. Przejdź wszystkie poziomy i sprawdź, czy da się wszystko znaleźć i zebrać.',
+      'Telefon poziomo, widok z góry: plansza na całą szerokość ekranu, bez ramki; widać więcej świata po bokach.',
+    ],
+  },
+  {
     date: '2026-12-05 19:49', title: 'Ekwipunek w panelu, okna od stałej wysokości',
     items: [
       'Ekwipunek nie wisi już na dole planszy. Przycisk „🎒 Ekwipunek” (albo [I]) otwiera panel z prawej; chowa go ten sam przycisk albo ✕.',
