@@ -48,7 +48,8 @@ Trzy filary: **player – communication – appeal**.
 
 ## Widok i sterowanie
 - Gra ma być w pełni grywalna na telefonie: sterowanie dotykiem (gałka i przyciski) w obu widokach, układ dopasowany do ekranu w pionie i w poziomie.
-- Lista zmian w grze jest widoczna tylko z parametrem `dev` w adresie.
+- Parametr `dev` w adresie włącza tryb developerski: widać listę zmian, a na start gracz ma dwa gówna, linę, łopatę i małpkę.
+- Komunikaty (dawny dziennik na dole) pokazują się jako dymki nad planszą. Ostatni widać zawsze. Każdy jest widoczny co najmniej 15 sekund, więc gdy kilka przyjdzie szybko po sobie, widać je razem.
 - Gra ma widok z góry (top-down).
 - Chodzenie jest swobodne, w dowolnym kierunku (360°).
 - Jest też widok z boku (platformówka): skakanie, drabiny i hak z liną.

@@ -14,8 +14,11 @@ const ctx = canvas.getContext('2d');
 const switchBtn = document.getElementById('btn-switch');
 const helpBtn = document.getElementById('btn-help');
 
-// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić. Widać ją tylko z ?dev w adresie.
-if (new URLSearchParams(location.search).has('dev')) {
+// ?dev w adresie — tryb developerski: lista zmian i przedmioty na start
+const DEV = new URLSearchParams(location.search).has('dev');
+
+// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić
+if (DEV) {
   document.getElementById('changelog-box').hidden = false;
   const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   document.getElementById('changelog').innerHTML = CHANGELOG.map(e => `
@@ -118,6 +121,14 @@ window.debug = {
 };
 
 if (wantsTouch()) { touch = true; setupTouch(document.getElementById('touch')); }
+if (DEV) {
+  // Tryb developerski: od razu dwa gówna, lina, łopata i małpka
+  game.addItem('gowno', 2);
+  game.addItem('lina'); game.S.taken.add('lina');
+  game.addItem('lopata');
+  game.addItem('malpka');
+}
 setMode('topdown');
 game.start(touch ? 'Sterowanie: przycisk „Pomoc”.' : 'Sterowanie: [H] lub przycisk „Pomoc”.');
+if (DEV) game.log('Tryb developerski: masz dwa gówna, linę, łopatę i małpkę.');
 requestAnimationFrame(frame);

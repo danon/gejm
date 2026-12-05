@@ -2,6 +2,14 @@
 // Służy autorowi do zapamiętania, co sprawdzić w grze.
 export const CHANGELOG = [
   {
+    date: '2026-12-05 19:00', title: 'Tryb developerski, komunikaty jako dymki',
+    items: [
+      '?dev — tryb developerski: lista zmian + na start dwa gówna, lina, łopata i małpka (sprawdź ekwipunek).',
+      'Komunikaty nie są już w okienku pod planszą. Pokazują się jako dymki u góry planszy.',
+      'Ostatni dymek widać zawsze. Każdy wcześniejszy zostaje co najmniej 15 s — podnieś kilka rzeczy szybko po sobie i zobacz, czy widać wszystkie.',
+    ],
+  },
+  {
     date: '2026-12-05 18:57', title: 'Gra na telefonie',
     items: [
       'Lista zmian widoczna tylko z ?dev w adresie (bez ?dev ma jej nie być).',

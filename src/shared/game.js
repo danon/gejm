@@ -76,12 +76,21 @@ export function createGame(world) {
   function setMain(n) { S.quests.main = n; S.hudDirty = true; }
 
   // ===== Dziennik =====
-  const logEl = document.getElementById('log');
-  const logLines = [];
+  // Komunikaty jako dymki nad planszą. Ostatni widać zawsze, aż przyjdzie następny;
+  // każdy wcześniejszy zostaje co najmniej 15 s, więc kilka naraz może być widocznych.
+  const TOAST_MS = 15000;
+  const toastEl = document.getElementById('toasts');
+  const toasts = [];
+  function renderToasts() {
+    const now = performance.now();
+    while (toasts.length > 1 && now - toasts[0].at >= TOAST_MS) toasts.shift();
+    for (let i = toasts.length - 2; i >= 0; i--) if (now - toasts[i].at >= TOAST_MS) toasts.splice(i, 1);
+    toastEl.innerHTML = toasts.map((t, i) => `<div class="toast${i === toasts.length - 1 ? ' last' : ''}">${esc(t.msg)}</div>`).join('');
+  }
   function log(msg) {
-    logLines.push(msg);
-    if (logLines.length > 6) logLines.shift();
-    logEl.innerHTML = logLines.map(l => `<div>${esc(l)}</div>`).join('');
+    toasts.push({ msg, at: performance.now() });
+    renderToasts();
+    setTimeout(renderToasts, TOAST_MS + 50);
   }
 
   // ===== Okna modalne =====
