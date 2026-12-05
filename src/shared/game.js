@@ -37,6 +37,7 @@ export function createGame(world) {
     dug: false,
     mapRead: false,
     mopsFollowing: false,
+    taken: new Set(),      // klucze podniesionych przedmiotów (wspólne dla obu widoków)
     kurtKnown: false,
     halinaLine: 0,
     hundosTaken: 0,
@@ -196,11 +197,15 @@ export function createGame(world) {
   }
 
   // ===== Podnoszenie i zostawianie przedmiotów =====
-  function pickUp(id) {
+  // key — wspólny klucz przedmiotu leżącego w świecie; ten sam przedmiot jest w obu widokach
+  function pickUp(id, key) {
+    if (key) S.taken.add(key);
     addItem(id);
     if (id === 'gowno' && S.firstGowno) {
       S.firstGowno = false;
       log('Podnosisz gówno. Gołymi rękami. Szacunek.');
+    } else if (id === 'lina') {
+      log('Znajdujesz linę z hakiem. Z boku można się na niej bujać [klik / F].');
     } else log(`Podnosisz: ${ITEMS[id].name}.`);
   }
 

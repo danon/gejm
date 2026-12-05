@@ -11,7 +11,8 @@ import { pick } from './util.js';
 
 export function createStory(game) {
   const { S, has, count, addItem, takeItem, addGold, setMain, log, showDialog } = game;
-  const places = game.world.places;
+  // Opisy miejsc zależą od aktualnego widoku (z góry / z boku), więc czytamy je za każdym razem
+  const places = new Proxy({}, { get: (_, k) => game.world.places[k] });
   const sayAs = id => (text, opts) => showDialog(game.nameOf({ kind: 'npc', id }), NPCS[id].icon, text, opts);
 
   // ===== Zadania (panel boczny) =====
@@ -86,14 +87,14 @@ export function createStory(game) {
     'Te czarodziejskie istoty na łące są nawet milutkie. Ale wstydliwe: za potrzebą chodzą daleko, na sam koniec świata.',
     'Mops się tu pałęta od paru dni. Nie wiadomo czyj. Na pewno nie wiejski, za mądrze patrzy.',
     'Seba znowu kuca pod sklepem. Grażyna mówi, że to przez Karynę. Janusz mówi, że przez kebab.',
-    ...(game.world.gossip || []),
   ];
   function talkHalina() {
     const say = sayAs('halina');
     if (S.quests.main === 3 && !has('mapa2') && !has('mapa')) {
       return say('Papier jakiś? Ten spod sklepu wszystko zbiera. Butelki, papiery, wspomnienia.');
     }
-    say(HALINA_LINES[S.halinaLine++ % HALINA_LINES.length]);
+    const lines = [...HALINA_LINES, ...(game.world.gossip || [])];
+    say(lines[S.halinaLine++ % lines.length]);
   }
 
   // ===== Cap Ten — tylko pilnuje =====

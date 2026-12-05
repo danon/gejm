@@ -6,6 +6,8 @@ body {
 #app { display: flex; gap: 12px; }
 #left { display: flex; flex-direction: column; gap: 8px; }
 canvas#game { display: block; border: 3px solid #3a3f4a; border-radius: 6px; image-rendering: pixelated; }
+canvas#game.platformer { cursor: crosshair; image-rendering: auto; }
+#modal .box:has(#mapview) { max-width: 680px; }
 #log {
   width: 800px; height: 118px; overflow: hidden; padding: 6px 10px;
   background: #2a2d35; border-radius: 6px; font-size: 13px; color: #cfd3dc;
@@ -59,16 +61,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .frog button { min-width: 90px; text-align: center; font-size: 16px; }
 .ending { text-align: center; }
 #mapview { display: block; border-radius: 6px; border: 2px solid #8d6e63; }
-.switch { font-size: 12px; color: #8a90a0; text-decoration: none; }
-.switch:hover { color: #ffd54f; }
 
-.menu { display: flex; flex-direction: column; gap: 12px; align-items: center; }
-.menu h1 { color: #ffd54f; margin: 0 0 8px; }
-.menu a {
-  display: block; width: 260px; padding: 14px; text-align: center; font-size: 18px; color: #eee; text-decoration: none;
-  background: #2a2d35; border: 2px solid #3a3f4a; border-radius: 8px;
-}
-.menu a:hover { border-color: #ffd54f; }
 
 .item-img { width: 1em; height: 1em; vertical-align: middle; }
 #energy { height: 10px; background: #1d1f24; border: 1px solid #444a57; border-radius: 5px; overflow: hidden; }

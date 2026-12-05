@@ -15,11 +15,15 @@ Trzy filary: **player – communication – appeal**.
 ## Widok i sterowanie
 - Gra ma widok z góry (top-down).
 - Chodzenie jest swobodne, w dowolnym kierunku (360°).
-- Powstaje też druga wersja gry: platformówka (widok z boku). Są w niej skakanie, schody, drabiny i hak z liną.
-- Platformówka ma od razu kilka poziomów (5–6), a nie jedną planszę. Już na starcie gracz ma po czym skakać na różnych wysokościach.
-- W platformówce hak z liną działa dopiero wtedy, gdy gracz znajdzie przedmiot „lina”.
+- Jest też widok z boku (platformówka): skakanie, drabiny i hak z liną.
+- To jedna gra, nie dwie wersje. Gracz w każdej chwili przełącza się między widokiem z góry a widokiem z boku.
+- Po zmianie widoku postęp zadań, przedmioty i rozmowy zostają takie same. Przedmiot podniesiony w jednym widoku znika też w drugim.
+- Widok z boku ma od razu kilka plansz (5–6), a nie jedną.
+- Plansze w widoku z boku składają się z wielu krótkich, gęsto rozstawionych platform, po których się skacze.
+- Hak z liną działa dopiero wtedy, gdy gracz znajdzie przedmiot „lina”.
+- Linę można znaleźć także w widoku z góry, ale tam nie da się z niej strzelać hakiem. Działa tylko w widoku z boku.
 - Shift to bieg. Bieg zużywa energię, która jest ograniczona.
-- Obie wersje mają wspólne przedmioty, postacie i fabułę. Różnią się tylko sposobem chodzenia i wyglądem mapy (z góry / z boku).
+- Oba widoki mają wspólne przedmioty, postacie i fabułę. Różnią się tylko sposobem chodzenia i wyglądem mapy.
 
 ## Postacie
 - „Czarodziejska istota” to **rodzaj** postaci.

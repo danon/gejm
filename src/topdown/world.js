@@ -108,12 +108,13 @@ export function buildWorld(seed = 1994) {
   // Pozycje postaci to środki kafelków; dalej poruszają się swobodnie
   for (const e of entities) { clearUnder(e.x, e.y); e.x += 0.5; e.y += 0.5; }
 
-  // Przedmioty na ziemi
+  // Przedmioty na ziemi: 'x,y' → { id, key }. key łączy przedmiot z jego odpowiednikiem w platformówce.
   const items = new Map();
-  const place = (x, y, id) => { clearUnder(x, y); items.set(x + ',' + y, id); };
+  const place = (x, y, id, key) => { clearUnder(x, y); items.set(x + ',' + y, { id, key }); };
   for (const [x, y] of [[3, 24], [24, 31], [6, 32], [19, 21], [33, 11], [28, 21]]) place(x, y, 'kamien');
   // Gówna leżą na uboczu, w rogach okolicy — z dala od wioski i ścieżek
-  for (const [x, y] of GOWNO_SPOTS) place(x, y, 'gowno');
+  GOWNO_SPOTS.forEach(([x, y], i) => place(x, y, 'gowno', `gowno${i + 1}`));
+  place(11, 8, 'lina', 'lina');      // przy ścieżce do Starego Dębu
 
   // Część drzew ma gałęzie
   const branchTrees = new Set();
