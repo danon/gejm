@@ -19,7 +19,11 @@ Trzy filary: **player – communication – appeal**.
 - To jedna gra, nie dwie wersje. Gracz w każdej chwili przełącza się między widokiem z góry a widokiem z boku.
 - Po zmianie widoku postęp zadań, przedmioty i rozmowy zostają takie same. Przedmiot podniesiony w jednym widoku znika też w drugim.
 - Widok z boku ma od razu kilka plansz (5–6), a nie jedną.
-- Plansze w widoku z boku składają się z wielu krótkich, gęsto rozstawionych platform, po których się skacze.
+- Świat w widoku z boku ma być naprawdę dwuwymiarowy: chodzi się w lewo i w prawo, ale też w górę i w dół. Plansze są wysokie i szerokie.
+- Nie ma jednego „podłoża” na dole planszy. Świat to wiele platform rozrzuconych w pionie i w poziomie, trochę jak konstrukcje w Teeworlds.
+- Platformy są dość długie i jest ich dużo.
+- Platformy nie są puste: stoją na nich domy, drzewa, postacie i drobne rzeczy.
+- Każda plansza ma własny charakter i wygląd, nie jeden szablon dla wszystkich (np. tarasy wioski, latające wyspy łąki, staw, olbrzymie drzewa w lesie, wspinaczka po klifie).
 - Hak z liną działa dopiero wtedy, gdy gracz znajdzie przedmiot „lina”.
 - Linę można znaleźć także w widoku z góry, ale tam nie da się z niej strzelać hakiem. Działa tylko w widoku z boku.
 - Shift to bieg. Bieg zużywa energię, która jest ograniczona.

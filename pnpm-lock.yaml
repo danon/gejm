@@ -7,7 +7,7 @@ settings:
 importers:
 
   .:
-    devDependencies:
+    dependencies:
       vite:
         specifier: ^7.0.0
         version: 7.3.8

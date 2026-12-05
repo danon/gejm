@@ -1,4 +1,4 @@
-// Widok z boku (platformówka): skakanie po krótkich platformach, drabiny, pływanie i hak z liną.
+// Widok z boku (platformówka): świat 2D z platform, domów i drzew; skakanie, drabiny, pływanie i hak z liną.
 // Kilka plansz połączonych krawędziami. Fabuła, przedmioty, postacie i stan gry są wspólne (src/shared);
 // ten moduł to tylko świat, ruch i rysowanie.
 
@@ -6,7 +6,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
 import { emoji, hash, tooltip } from '../shared/draw.js';
-import { TILE, LEVEL_H, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, PAD_FEET_OFFSET, LEVELS, FIRST_LEVEL } from './levels.js';
+import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, LEVELS, FIRST_LEVEL } from './levels.js';
 
 const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem sprite'a
 
@@ -84,7 +84,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   // Poza bokami poziomu ciągnie się ostatnia kolumna (żeby dało się wyjść krawędzią)
   const tileAtIn = (L, tx, ty) => {
     if (ty < 0) return 'B';
-    if (ty >= LEVEL_H) return ' ';
+    if (ty >= L.h) return ' ';
     return L.grid[ty][Math.max(0, Math.min(L.w - 1, tx))];
   };
   const tileAt = (tx, ty) => tileAtIn(lv, tx, ty);
@@ -148,9 +148,21 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     if (L.cache) return L.cache;
     const cv = document.createElement('canvas');
     cv.width = L.w * TILE;
-    cv.height = LEVEL_H * TILE;
+    cv.height = L.h * TILE;
     const c = cv.getContext('2d');
-    for (let ty = 0; ty < LEVEL_H; ty++) for (let tx = 0; tx < L.w; tx++) {
+    // Tło: skalna ściana za półkami (np. na klifie)
+    if (L.back) for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) {
+      if (!L.back[ty][tx]) continue;
+      const px = tx * TILE, py = ty * TILE, h = hash(tx * 3 + 1, ty * 5);
+      c.fillStyle = h < 0.5 ? '#9a8f84' : '#948a7f';
+      c.fillRect(px, py, TILE, TILE);
+      c.fillStyle = '#857b71';
+      if (h < 0.4) c.fillRect(px + h * 50, py + 6 + h * 30, 10, 2);
+      if (h > 0.7) c.fillRect(px + 4, py + 20, 2, 9);
+      if (!L.back[ty][tx - 1]) { c.fillStyle = '#7a7067'; c.fillRect(px, py, 4, TILE); }
+      if (!L.back[ty - 1]?.[tx]) { c.fillStyle = '#7a7067'; c.fillRect(px, py, TILE, 4); }
+    }
+    for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) {
       const ch = L.grid[ty][tx], px = tx * TILE, py = ty * TILE, h = hash(tx + L.w * 7, ty);
       const above = tileAtIn(L, tx, ty - 1);
       switch (ch) {
@@ -191,6 +203,19 @@ export function createPlatformerMode({ game, canvas, ctx }) {
           if (h < 0.5) c.fillRect(px + 6 + h * 30, py + 16, 2, 5);
           break;
         }
+        case 's': {
+          // Skalny występ: szara płyta z nierównym spodem
+          const left = tileAtIn(L, tx - 1, ty) !== 's', right = tileAtIn(L, tx + 1, ty) !== 's';
+          c.fillStyle = '#7d838f';
+          c.beginPath();
+          c.roundRect(px, py, TILE, 12 + h * 8, [left ? 4 : 0, right ? 4 : 0, right ? 10 : 0, left ? 10 : 0]);
+          c.fill();
+          c.fillStyle = '#9aa0ab';
+          c.fillRect(px, py, TILE, 4);
+          c.fillStyle = '#5f6571';
+          c.fillRect(px + 6 + h * 14, py + 8, 6, 2);
+          break;
+        }
         case '=':
           c.fillStyle = '#9c6b3c';
           c.fillRect(px, py, TILE, 8);
@@ -221,17 +246,38 @@ export function createPlatformerMode({ game, canvas, ctx }) {
           c.fillRect(px + 14, py + 6 + h * 16, 3, 8);
           break;
         case 'H':
+          // Drabina w szybie przez ziemię: ziemia za nią
+          if (SOLID.has(tileAtIn(L, tx - 1, ty)) || SOLID.has(tileAtIn(L, tx + 1, ty))) dirt(c, px, py, TILE, TILE, false);
           c.fillStyle = '#a0713f';
           c.fillRect(px + 5, py, 4, TILE);
           c.fillRect(px + 23, py, 4, TILE);
           for (let k = 4; k < TILE; k += 9) c.fillRect(px + 5, py + k, 22, 3);
           break;
-        case 'w': case 'd':
-          c.fillStyle = '#e8d9b5';
+        case 'w': case 'v': case 'u': case 'n': case 'd': {
+          // Kolor ściany bierzemy z sąsiedniej ściany (okno i drzwi nie mają własnego)
+          let wc = ch;
+          for (let k = 1; k < 6 && (wc === 'n' || wc === 'd'); k++) wc = [tileAtIn(L, tx - k, ty), tileAtIn(L, tx + k, ty)].find(t => 'wvu'.includes(t) && t !== ' ') || wc;
+          c.fillStyle = { v: '#c9dbe8', u: '#efc9c0' }[wc] || '#e8d9b5';
           c.fillRect(px, py, TILE, TILE);
+          c.fillStyle = 'rgba(0,0,0,0.08)';
+          for (let k = 7; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 1);
           c.fillStyle = '#8d6e4a';
           c.fillRect(px, py + TILE - 3, TILE, 3);
           if (ch === 'd') { c.fillStyle = '#6b4423'; c.fillRect(px + 4, py + (above === 'd' ? 4 : 0), 24, TILE); }
+          if (ch === 'n') {
+            c.fillStyle = '#6b4423';
+            c.fillRect(px + 6, py + 6, 20, 18);
+            c.fillStyle = h < 0.5 ? '#fff3b0' : '#9fd3f0';
+            c.fillRect(px + 8, py + 8, 7, 6); c.fillRect(px + 17, py + 8, 7, 6);
+            c.fillRect(px + 8, py + 16, 7, 6); c.fillRect(px + 17, py + 16, 7, 6);
+          }
+          break;
+        }
+        case 'K': case 'R':
+          c.fillStyle = '#5d6b7a';
+          c.fillRect(px, py, TILE, TILE);
+          c.fillStyle = '#4b5764';
+          for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
           break;
         case '^': case 'r': case '1': case '2':
           c.fillStyle = '#a33d2f';
@@ -253,7 +299,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   }
 
   // ===== Opis widoku dla wspólnej gry =====
-  const MAP_LEVELS = ['klif', 'przepasc'];
+  const MAP_ROWS = 30;      // ile wierszy klifu (od góry) widać na mapie
   const mode = {
     id: 'platformer',
     name: 'Widok z boku',
@@ -275,43 +321,39 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       'Na drzewo wchodzi się po pniu, dziecko. W koronach to i gałęzie leżą.',
       'Jak znajdziesz gdzieś linę z hakiem, to rzucaj w skały albo w gałęzie i się bujaj. Ja w twoim wieku tak do sklepu chodziłam.',
     ],
-    mapSize: { w: 640, h: Math.round(640 * LEVEL_H / MAP_LEVELS.reduce((s, id) => s + levels[id].w, 0)) },
+    // Mapa pokazuje szczyt klifu i przepaść obok siebie, wyrównane do poziomu trasy
+    mapSize: { w: 640, h: Math.round(640 * MAP_ROWS / (levels.klif.w + levels.przepasc.w)) },
     drawMap(mv, W, H) {
-      const totalW = MAP_LEVELS.reduce((s, id) => s + levels[id].w, 0);
-      const sc = W / (totalW * TILE);
+      const k = levels.klif, p = levels.przepasc, kurt = p.entities.find(e => e.id === 'kurt');
+      const offY = (k.mapRow - p.mapRow) * TILE, kw = k.w * TILE;
+      const sc = W / ((k.w + p.w) * TILE);
       mv.fillStyle = '#e9dcb8';
       mv.fillRect(0, 0, W, H);
       mv.filter = 'sepia(0.8)';
-      let ox = 0;
-      const offset = {};
-      for (const id of MAP_LEVELS) {
-        const L = levels[id];
-        offset[id] = ox;
-        mv.drawImage(levelCache(L), ox * sc, 0, L.w * TILE * sc, H);
-        ox += L.w * TILE;
-      }
+      mv.drawImage(levelCache(k), 0, 0, kw, MAP_ROWS * TILE, 0, 0, kw * sc, H);
+      mv.drawImage(levelCache(p), kw * sc, offY * sc, p.w * TILE * sc, p.h * TILE * sc);
       mv.filter = 'none';
-      const k = levels.klif, p = levels.przepasc, kurt = p.entities.find(e => e.id === 'kurt');
       const rowY = (k.digSpot.ty + 0.5) * TILE * sc;
       mv.strokeStyle = '#b71c1c';
       mv.lineWidth = 2;
       mv.setLineDash([4, 3]);
       mv.beginPath();
       mv.moveTo((k.digSpot.tx * TILE + 16) * sc, rowY);
-      mv.lineTo((offset.przepasc + 5 * TILE) * sc, rowY);
-      mv.quadraticCurveTo((offset.przepasc + 15 * TILE) * sc, 14 * TILE * sc, (offset.przepasc + 24 * TILE) * sc, rowY);
-      mv.lineTo((offset.przepasc + kurt.x) * sc, rowY);
+      mv.lineTo((kw + 5 * TILE) * sc, rowY);
+      mv.quadraticCurveTo((kw + 15 * TILE) * sc, (offY + 14 * TILE) * sc, (kw + 24 * TILE) * sc, rowY);
+      mv.lineTo((kw + kurt.x) * sc, rowY);
       mv.stroke();
       mv.setLineDash([]);
       mv.font = 'bold 18px sans-serif';
       mv.fillStyle = '#b71c1c';
       mv.textAlign = 'center';
       mv.textBaseline = 'middle';
-      mv.fillText('X', (offset.przepasc + kurt.x) * sc, (kurt.feet - 30) * sc);
-      if (lv.id in offset) {
+      mv.fillText('X', (kw + kurt.x) * sc, (offY + kurt.feet - 30) * sc);
+      const here = lv === k ? [pcx(), pcy()] : lv === p ? [kw + pcx(), offY + pcy()] : null;
+      if (here && here[1] < MAP_ROWS * TILE) {
         mv.fillStyle = '#1565c0';
         mv.beginPath();
-        mv.arc((offset[lv.id] + pcx()) * sc, pcy() * sc, 3, 0, Math.PI * 2);
+        mv.arc(here[0] * sc, here[1] * sc, 3, 0, Math.PI * 2);
         mv.fill();
       }
     },
@@ -562,7 +604,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
     // Ostatnie bezpieczne miejsce: na tym stawiamy gracza po upadku w przepaść
     if (P.onGround && !P.inWater) P.lastSafe = { x: P.x, y: P.y };
-    if (P.y > LEVEL_H * TILE + 64) {
+    if (P.y > lv.h * TILE + 64) {
       hook = null;
       P.x = P.lastSafe.x; P.y = P.lastSafe.y; P.vx = P.vy = 0;
       log('Auć. Spróbuj jeszcze raz.');
@@ -651,7 +693,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       ctx.moveTo(0, VIEW_H);
       for (let x = 0; x <= VIEW_W; x += 16) {
         const wx = x + cam.x * par;
-        ctx.lineTo(x, base - cam.y * par + Math.sin(wx / 180) * amp * 0.5 + Math.sin(wx / 67) * amp * 0.15);
+        ctx.lineTo(x, base + (lv.h * TILE - VIEW_H - cam.y) * par + Math.sin(wx / 180) * amp * 0.5 + Math.sin(wx / 67) * amp * 0.15);
       }
       ctx.lineTo(VIEW_W, VIEW_H);
       ctx.fill();
@@ -695,7 +737,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
   function render() {
     cam.x = Math.round(Math.max(0, Math.min(pcx() - VIEW_W / 2, lv.w * TILE - VIEW_W)));
-    cam.y = Math.round(Math.max(0, Math.min(pcy() - VIEW_H / 2 + 40, LEVEL_H * TILE - VIEW_H)));
+    cam.y = Math.round(Math.max(0, Math.min(pcy() - VIEW_H / 2 + 40, lv.h * TILE - VIEW_H)));
     drawBackground();
     ctx.drawImage(levelCache(lv), cam.x, cam.y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
     ctx.save();
@@ -879,7 +921,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     },
     // Konsola deweloperska (F12): debug.platformer.go('klif', 20, 8), debug.platformer.sim(1, { right: true })
     debug: {
-      P, levels, interact, fireHook,
+      P, levels, interact, fireHook, release: releaseJump,
       get lv() { return lv; },
       get hook() { return hook; },
       tp(tx, ty) { placePlayer(tx, ty); },
