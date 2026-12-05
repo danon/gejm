@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Gejm</title>
   <link rel="stylesheet" href="./src/shared/style.css">
 </head>
@@ -9,6 +10,15 @@
   <div id="app">
     <div id="left">
       <canvas id="game" width="800" height="576"></canvas>
+      <div id="touch" hidden>
+        <div class="stick"><div class="knob"></div></div>
+        <div class="tbtns">
+          <button class="tb run" data-key="ShiftLeft">🏃<span>Bieg</span></button>
+          <button class="tb hook" data-key="KeyF">➰<span>Hak</span></button>
+          <button class="tb act" data-key="KeyE">✋<span>Akcja</span></button>
+          <button class="tb jump" data-key="Space">⬆️<span>Skok</span></button>
+        </div>
+      </div>
       <div id="log"></div>
     </div>
     <aside id="panel">
@@ -23,7 +33,7 @@
         <button id="btn-switch">🔀 Zmień widok</button>
         <button id="btn-help">❓ Pomoc</button>
       </section>
-      <section id="changelog-box"><h2>Zmiany</h2><div id="changelog"></div></section>
+      <section id="changelog-box" hidden><h2>Zmiany</h2><div id="changelog"></div></section>
     </aside>
   </div>
   <div id="modal" hidden></div>

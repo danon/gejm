@@ -7,14 +7,16 @@ import { createGame } from './shared/game.js';
 import { CHANGELOG } from './shared/changelog.js';
 import { createTopdownMode } from './topdown/mode.js';
 import { createPlatformerMode } from './platformer/mode.js';
+import { setupTouch, wantsTouch } from './touch.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const switchBtn = document.getElementById('btn-switch');
 const helpBtn = document.getElementById('btn-help');
 
-// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić
-{
+// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić. Widać ją tylko z ?dev w adresie.
+if (new URLSearchParams(location.search).has('dev')) {
+  document.getElementById('changelog-box').hidden = false;
   const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
   document.getElementById('changelog').innerHTML = CHANGELOG.map(e => `
     <div class="entry"><div class="when">${esc(e.date)}</div><div class="what">${esc(e.title)}</div>
@@ -41,16 +43,25 @@ const other = () => (active === modes.topdown ? modes.platformer : modes.topdown
 // Całe sterowanie jest w oknie pomocy [H], nie na stałe na ekranie
 const COMMON_HELP = `C — rzemiosło<br>M — mapa (gdy ją masz)<br>Tab — zmień widok (z góry / z boku)<br>
   1–9 — wybór odpowiedzi w rozmowie, klik / Enter / Spacja — dalej, Esc — zamknij<br>H — ta pomoc`;
+const TOUCH_HELP = {
+  topdown: `Gałka — ruch (też po skosie)<br>Przytrzymaj palec na planszy — idź w tamtą stronę<br>
+    🏃 Bieg — przytrzymaj (zużywa energię)<br>✋ Akcja — rozmowa, kopanie, zrywanie z drzew`,
+  platformer: `Gałka — ruch; w górę / w dół — drabiny, schody, lina<br>⬆️ Skok (gałka w dół + skok — zeskok z półki)<br>
+    🏃 Bieg — przytrzymaj<br>✋ Akcja — rozmowa, kopanie<br>Stuknij w planszę albo ➰ Hak — rzuć hak (gdy masz linę); skok — puść`,
+  common: 'Przyciski pod planszą: rzemiosło, mapa, zmiana widoku, pomoc.<br>W rozmowie stukaj w odpowiedzi i „Dalej”.',
+};
+let touch = false;
 function openHelp() {
   game.openModal(`<h2>❓ Pomoc</h2>
-    <h3>${active.name}</h3><p class="help-keys">${active.help}</p>
-    <h3>Zawsze</h3><p class="help-keys">${COMMON_HELP}</p>
-    <p class="hint">[H/Esc] zamknij</p>`, e => { if (e.key === 'Escape' || e.code === 'KeyH') game.closeModal(); });
+    <h3>${active.name}</h3><p class="help-keys">${touch ? TOUCH_HELP[active.id] : active.help}</p>
+    <h3>Zawsze</h3><p class="help-keys">${touch ? TOUCH_HELP.common : COMMON_HELP}</p>
+    <p class="hint">[H/Esc] zamknij</p>`, e => { if (e.key === 'Escape' || e.code === 'KeyH') game.closeModal(); }, { close: true });
 }
 function setMode(id) {
   active?.releaseInput();
   active = modes[id];
   canvas.className = active.canvasClass;
+  document.body.dataset.mode = active.id;   // przyciski dotykowe zależą od widoku
   switchBtn.textContent = `🔀 ${other().name}`;
   active.activate();
 }
@@ -75,11 +86,13 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => active.keyUp(e));
 window.addEventListener('blur', () => active.releaseInput());
-canvas.addEventListener('mousedown', e => { if (!game.isBusy()) active.mouseDown(e); });
-canvas.addEventListener('mousemove', e => active.mouseMove(e));
-canvas.addEventListener('mouseleave', () => active.mouseLeave());
+// Zdarzenia wskaźnika obsługują i mysz, i palec (przytrzymanie palca na planszy = przytrzymana mysz)
+canvas.addEventListener('pointerdown', e => { if (!game.isBusy()) active.mouseDown(e); });
+canvas.addEventListener('pointermove', e => active.mouseMove(e));
+canvas.addEventListener('pointerleave', () => active.mouseLeave());
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('mouseup', e => active.mouseUp(e));
+window.addEventListener('pointerup', e => active.mouseUp(e));
+window.addEventListener('pointercancel', e => active.mouseUp(e));
 switchBtn.onclick = () => { if (!game.isBusy()) switchMode(); switchBtn.blur(); };
 helpBtn.onclick = () => { if (!game.isBusy()) openHelp(); helpBtn.blur(); };
 
@@ -104,6 +117,7 @@ window.debug = {
   click: label => [...document.querySelectorAll('#modal button')].find(b => b.textContent.includes(label)).click(),
 };
 
+if (wantsTouch()) { touch = true; setupTouch(document.getElementById('touch')); }
 setMode('topdown');
-game.start('Sterowanie: [H] lub przycisk „Pomoc”.');
+game.start(touch ? 'Sterowanie: przycisk „Pomoc”.' : 'Sterowanie: [H] lub przycisk „Pomoc”.');
 requestAnimationFrame(frame);

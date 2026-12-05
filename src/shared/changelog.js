@@ -2,6 +2,19 @@
 // Służy autorowi do zapamiętania, co sprawdzić w grze.
 export const CHANGELOG = [
   {
+    date: '2026-12-05 18:57', title: 'Gra na telefonie',
+    items: [
+      'Lista zmian widoczna tylko z ?dev w adresie (bez ?dev ma jej nie być).',
+      'Na telefonie: gałka do chodzenia i przyciski Bieg / Akcja, a z boku też Skok / Hak.',
+      'Widok z góry: przytrzymanie palca na planszy prowadzi postać w tę stronę.',
+      'Widok z boku: stuknięcie w planszę rzuca hak (gdy masz linę); gałka w dół + Skok — zeskok; gałka w górę przy schodach — wejście.',
+      'Telefon pionowo: plansza na górze, pod nią sterowanie, niżej dziennik i panel.',
+      'Telefon poziomo: plansza na całą wysokość, gałka i przyciski po bokach.',
+      'Rzemiosło, mapa i pomoc mają przycisk ✕ (na telefonie nie ma Esc). Rozmowy wysuwają się z dołu.',
+      'Pomoc pokazuje sterowanie dotykiem. Na komputerze można je wymusić przez ?touch.',
+    ],
+  },
+  {
     date: '2026-12-05 18:48', title: 'Start z 50g, foliarz, bez wielokropków',
     items: [
       'Gra zaczyna się z 50g (panel „Złoto”).',

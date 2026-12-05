@@ -47,6 +47,8 @@ Trzy filary: **player – communication – appeal**.
 - Gdy gracz wykopie połowę mapy, nie czyta się „Ktoś tu był przed tobą”. Zamiast przycisku „OK” jest odpowiedź gracza: „Ktoś tu był przede mną”.
 
 ## Widok i sterowanie
+- Gra ma być w pełni grywalna na telefonie: sterowanie dotykiem (gałka i przyciski) w obu widokach, układ dopasowany do ekranu w pionie i w poziomie.
+- Lista zmian w grze jest widoczna tylko z parametrem `dev` w adresie.
 - Gra ma widok z góry (top-down).
 - Chodzenie jest swobodne, w dowolnym kierunku (360°).
 - Jest też widok z boku (platformówka): skakanie, drabiny i hak z liną.

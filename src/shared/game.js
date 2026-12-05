@@ -86,8 +86,10 @@ export function createGame(world) {
 
   // ===== Okna modalne =====
   const modalEl = document.getElementById('modal');
-  function openModal(html, keyHandler) {
-    modalEl.innerHTML = `<div class="box">${html}</div>`;
+  // close — przycisk ✕ do zamknięcia (na telefonie nie ma Esc)
+  function openModal(html, keyHandler, { close = false } = {}) {
+    modalEl.innerHTML = `<div class="box">${close ? '<button class="close" aria-label="Zamknij">✕</button>' : ''}${html}</div>`;
+    if (close) modalEl.querySelector('.close').onclick = closeModal;
     modalEl.hidden = false;
     S.modal = { keyHandler };
     world.onModalOpen?.();
@@ -163,7 +165,7 @@ export function createGame(world) {
     }).join('');
     openModal(`<h2>🔨 Rzemiosło</h2>${rows}<p class="hint">[C/Esc] zamknij</p>`, e => {
       if (e.key === 'Escape' || e.code === 'KeyC') closeModal();
-    });
+    }, { close: true });
     modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => craft(+b.dataset.i); });
   }
 
@@ -197,7 +199,7 @@ export function createGame(world) {
     openModal(`<h2>🗺️ Mapa do Kurta Cobaina</h2><canvas id="mapview" width="${w}" height="${h}"></canvas>
       <p class="hint">„On żyje.” — ktoś dopisał ołówkiem. [M/Esc] zamknij</p>`, e => {
       if (e.key === 'Escape' || e.code === 'KeyM') closeModal();
-    });
+    }, { close: true });
     world.drawMap(document.getElementById('mapview').getContext('2d'), w, h);
   }
 
