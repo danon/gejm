@@ -6,7 +6,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
 import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
-import { actionMark, viewZoom } from '../shared/controls';
+import { actionMark, controls, viewZoom } from '../shared/controls';
 import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels';
 import type { Level, EntitySpec, Grid, Side } from './levels';
 import type { ItemId } from '../shared/items';
@@ -919,8 +919,9 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
       }
     }
 
-    // Dymek: kto to jest i czy da się z nim pogadać
-    const hov = hoveredCharacter();
+    // Dymek: kto to jest i czy da się z nim pogadać. Na telefonie nie ma najeżdżania myszą —
+    // dymek pokazuje się sam nad postacią, przy której stoisz
+    const hov = controls.touch ? (game.isBusy() ? null : near) : hoveredCharacter();
     if (hov) tooltip(ctx, hov.x, hov.feet - 42, game.describeLines(hov, hov === near));
 
     // Celownik haka (tylko z liną, i nie nad postacią)

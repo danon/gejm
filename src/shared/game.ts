@@ -44,6 +44,7 @@ export function createInitialState(): GameState {
 export type GameCore = ReturnType<typeof createCore>;
 export type Game = GameCore & Story & {
   updateHud(): void;
+  openQuests(): void;
   start(helpText: string): void;
 };
 
@@ -358,15 +359,14 @@ export function createGame(world: World): Game {
 
   // ===== HUD =====
   const goldEl = byId('gold');
-  const questsEl = byId('quests');
   const invEl = byId('inventory');
   const mapBtn = byId('btn-map');
   function renderHud(): void {
     goldEl.textContent = `${S.gold}g`;
-    questsEl.innerHTML = story.questTexts().map(q =>
-      `<li class="${q.done ? 'done' : ''}"><b>${esc(q.title)}</b><br>${esc(hints(q.text))}</li>`).join('');
+    // Ekwipunek: pasek przedmiotów na planszy; pusty — schowany
     const ids = Object.keys(S.inv) as ItemId[];
-    invEl.innerHTML = ids.length === 0 ? '<i>pusto</i>' : ids.map(id =>
+    invEl.hidden = ids.length === 0;
+    invEl.innerHTML = ids.map(id =>
       `<button class="slot" data-id="${id}" title="${esc(ITEMS[id].name)}">
          <span class="icon">${itemIcon(id)}</span>
          <span class="cnt">${S.inv[id]}</span></button>`).join('');
@@ -378,12 +378,22 @@ export function createGame(world: World): Game {
   }
   const energyEl = qs(document, '#energy .fill');
 
+  // Zadania w osobnym oknie (przycisk „Zadania” w górnym pasku)
+  function openQuests(): void {
+    const items = story.questTexts().map(q =>
+      `<li class="${q.done ? 'done' : ''}"><b>${esc(q.title)}</b><br>${esc(hints(q.text))}</li>`).join('');
+    core.openModal(`<h2>📜 Zadania</h2><ul class="quests">${items}</ul><p class="hint">[Esc] zamknij</p>`,
+      e => { if (e.key === 'Escape') core.closeModal(); }, { close: true });
+  }
+
+  byId('btn-quests').onclick = () => { if (!S.modal) openQuests(); };
   byId('btn-craft').onclick = () => { if (!S.modal) openCrafting(); };
   mapBtn.onclick = () => { if (!S.modal) openMap(); };
 
   return {
     ...core,
     ...story,
+    openQuests,
     updateHud() {
       if (S.hudDirty) renderHud();
       energyEl.style.width = `${Math.round(stamina.value * 100)}%`;

@@ -56,6 +56,9 @@ Trzy filary: **player – communication – appeal**.
 - Naraz widać najwyżej 3 dymki.
 - Na telefonie dymki są u góry planszy, żeby nie zasłaniały gałki.
 - Nazwa gry „Gejm” nie jest pokazywana na ekranie. Złoto widać zawsze w górnym pasku.
+- Nie ma panelu bocznego. Energia jest nakładką na planszy, ekwipunek to pasek przedmiotów na planszy, a rzemiosło, pomoc, zadania i zmiana widoku to przyciski w górnym pasku.
+- Na telefonie gałka jest w prawym dolnym rogu, a przyciski (akcja, bieg, skok, hak) po lewej.
+- Na telefonie dymek z opisem postaci (imię, rodzaj, czy można pogadać) pokazuje się sam, gdy stoisz przy postaci — bo nie da się najechać na nią myszą.
 - Okno pomocy jest małe i opisuje tylko sterowanie w aktualnym widoku (bez sekcji „Zawsze”).
 - Na telefonie świat jest przybliżony 1,5 raza, żeby widzieć z bliska.
 - Na telefonie naciśnięcie „Akcja” nie może od razu wybrać opcji w rozmowie, która się właśnie otworzyła.

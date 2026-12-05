@@ -18,6 +18,7 @@ describe('podpowiedzi klawiszy', () => {
   });
   it('na telefonie nie ma „[C/Esc] zamknij” — jest przycisk ✕', () => {
     expect(hints('<p class="hint">„On żyje.” [M/Esc] zamknij</p>', true)).toBe('<p class="hint">„On żyje.”</p>');
+    expect(hints('<p class="hint">[Esc] zamknij</p>', true)).toBe('<p class="hint"></p>');
   });
   it('znak nad postacią: E z klawiaturą, ✋ na telefonie', () => {
     expect(actionMark('E')).toBe('E');
@@ -39,8 +40,12 @@ describe('gra na telefonie', () => {
     choose('Dobra.');
     game.updateHud();
     game.pickUp('lina');
+    game.openQuests();
+    const quests = document.getElementById('modal')!.textContent;
+    expect(quests).toContain('Prezent urodzinowy');
+    game.closeModal();
     game.openCrafting();
-    const screen = [document.getElementById('quests')!.textContent, document.getElementById('modal')!.textContent, ...toastTexts(), ...optionLabels()].join('\n');
+    const screen = [quests, document.getElementById('modal')!.textContent, ...toastTexts(), ...optionLabels()].join('\n');
     expect(screen).not.toMatch(/\[[A-Z]/);
   });
 });

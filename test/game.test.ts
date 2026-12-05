@@ -50,10 +50,13 @@ describe('ekwipunek', () => {
 
   it('HUD pokazuje złoto, ekwipunek i przycisk mapy dopiero z całą mapą', () => {
     const { game } = newGame();
+    game.updateHud();
+    expect(document.getElementById('inventory')!.hidden).toBe(true);   // pusty pasek przedmiotów jest schowany
     game.addItem('kamien');
     game.updateHud();
     expect(document.getElementById('gold')!.textContent).toBe('50g');
     expect(document.querySelectorAll('#inventory .slot')).toHaveLength(1);
+    expect(document.getElementById('inventory')!.hidden).toBe(false);
     expect(document.getElementById('btn-map')!.hidden).toBe(true);
     game.addItem('mapa1'); game.addItem('mapa2');
     game.updateHud();

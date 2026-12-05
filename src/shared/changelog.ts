@@ -4,6 +4,17 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 19:42', title: 'Bez panelu bocznego',
+    items: [
+      'Panel boczny zniknął. Przyciski (Zadania, Rzemiosło, Mapa, Zmień widok, Pomoc) są w górnym pasku obok złota; na telefonie same ikony.',
+      'Zadania są w oknie pod przyciskiem „📜 Zadania”. Lista zmian (?dev) — pod przyciskiem „📝 Zmiany”.',
+      'Energia to mały pasek w prawym górnym rogu planszy.',
+      'Ekwipunek to pasek przedmiotów na dole planszy (kliknij przedmiot — opis). Pusty jest schowany; dymki przesuwają się nad niego.',
+      'Telefon: gałka w prawym dolnym rogu ekranu, Akcja/Bieg/Skok/Hak po lewej.',
+      'Telefon: podejdź do postaci — dymek z imieniem i „✋ porozmawiaj” pokazuje się sam (w obu widokach).',
+    ],
+  },
+  {
     date: '2026-12-05 19:37', title: 'Złoto w górnym pasku, przybliżenie na telefonie',
     items: [
       'Nie ma już napisu „Gejm”. Złoto jest w pasku na górze i widać je zawsze.',

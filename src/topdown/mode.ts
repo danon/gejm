@@ -6,7 +6,7 @@ import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { pick } from '../shared/util';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
-import { actionMark, viewZoom } from '../shared/controls';
+import { actionMark, controls, viewZoom } from '../shared/controls';
 import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type CreatureEntity, type Entity } from './world';
 import type { Mode, ModeDeps } from '../shared/types';
 
@@ -291,8 +291,9 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       ctx.fillText(actionMark('E'), px, py);
     }
 
-    // Dymek: kto to jest i czy da się z nim pogadać
-    const hov = hoveredCharacter();
+    // Dymek: kto to jest i czy da się z nim pogadać. Na telefonie nie ma najeżdżania myszą —
+    // dymek pokazuje się sam nad postacią, przy której stoisz
+    const hov = controls.touch ? (target && target.type === 'entity' ? target.e : null) : hoveredCharacter();
     if (hov) {
       const inRange = !!target && target.type === 'entity' && target.e === hov;
       tooltip(ctx, hov.x * TILE, hov.y * TILE - 30, game.describeLines(hov, inRange));

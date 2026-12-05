@@ -3,7 +3,7 @@
 export const controls = { touch: false };
 
 const TOUCH_HINTS: [RegExp, string][] = [
-  [/\s*\[[A-Z]\/Esc\] zamknij/g, ''],          // „[C/Esc] zamknij” — na telefonie jest przycisk ✕
+  [/\s*\[(?:[A-Z]\/)?Esc\] zamknij/g, ''],          // „[C/Esc] zamknij” — na telefonie jest przycisk ✕
   [/\[C — rzemiosło\]|\[C\]/g, '(🔨 Rzemiosło)'],
   [/\[M\]/g, '(🗺️ Mapa)'],
   [/\[H\]/g, '(❓ Pomoc)'],

@@ -9,7 +9,7 @@ import { createTopdownMode } from './topdown/mode';
 import { createPlatformerMode } from './platformer/mode';
 import { setupTouch, wantsTouch } from './touch';
 import { controls } from './shared/controls';
-import { byId, esc } from './shared/util';
+import { byId, esc, qs } from './shared/util';
 import type { Mode, World } from './shared/types';
 
 const canvas = byId<HTMLCanvasElement>('game');
@@ -20,13 +20,6 @@ const helpBtn = byId('btn-help');
 // ?dev w adresie — tryb developerski: lista zmian i przedmioty na start
 const DEV = new URLSearchParams(location.search).has('dev');
 
-// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić
-if (DEV) {
-  byId('changelog-box').hidden = false;
-  byId('changelog').innerHTML = CHANGELOG.map(e => `
-    <div class="entry"><div class="when">${esc(e.date)}</div><div class="what">${esc(e.title)}</div>
-    <ul>${e.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
-}
 
 // Aktualny widok; ustawiany przez setMode przed pierwszym użyciem
 let active: Mode = null as unknown as Mode;
@@ -64,7 +57,7 @@ function setMode(id: Mode['id']) {
   active = modes[id];
   canvas.className = active.canvasClass;
   document.body.dataset.mode = active.id;   // przyciski dotykowe zależą od widoku
-  switchBtn.textContent = `🔀 ${other().name}`;
+  qs(switchBtn, '.lbl').textContent = other().name;
   active.activate();
 }
 function switchMode() {
@@ -97,6 +90,20 @@ window.addEventListener('pointerup', e => active.mouseUp(e));
 window.addEventListener('pointercancel', e => active.mouseUp(e));
 switchBtn.onclick = () => { if (!game.isBusy()) switchMode(); switchBtn.blur(); };
 helpBtn.onclick = () => { if (!game.isBusy()) openHelp(); helpBtn.blur(); };
+
+// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić; tylko w trybie developerskim
+if (DEV) {
+  const btn = byId('btn-changelog');
+  btn.hidden = false;
+  btn.onclick = () => {
+    if (game.isBusy()) return;
+    game.openModal(`<h2>📝 Zmiany</h2><div class="changelog">${CHANGELOG.map(e => `
+      <div class="entry"><div class="when">${esc(e.date)}</div><div class="what">${esc(e.title)}</div>
+      <ul>${e.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('')}</div>`,
+      e => { if (e.key === 'Escape') game.closeModal(); }, { close: true });
+    btn.blur();
+  };
+}
 
 // ===== Pętla =====
 let last = performance.now();
