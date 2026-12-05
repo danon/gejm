@@ -1,17 +1,17 @@
 // Plansze widoku z boku. Każda plansza to duży świat 2D: chodzi się w lewo i w prawo, ale też w górę i w dół.
-// Nie ma jednego „podłoża” na dole — świat to wiele platform rozrzuconych w pionie i poziomie, a na nich domy,
-// drzewa, postacie i drobiazgi. Każda plansza ma inny charakter (tarasy wioski, latające wyspy łąki, staw,
-// olbrzymie drzewa lasu, wspinaczka na klif). Plansze łączą się „drzwiami” w bocznych ścianach.
-// Spadnięcie na sam dół cofa na ostatnie miejsce, na którym się stało.
+// Nie ma jednego „podłoża” na dole — świat to gęsta siatka krótkich platform: rzędy co 2 kafelki
+// (odstęp ok. 1,5–2 wysokości gracza), w rzędzie dość długie platformy z przerwami 1–2 kafelki, tu i ówdzie schody
+// i drabiny. Nie ma pustych, nudnych przestrzeni.
+// Domy i drzewa to tylko tło (L.bg): nie mają kolizji, nie zajmują miejsca platformom, nie da się po nich chodzić.
+// Każda plansza ma inny charakter (wioska, latające wyspy łąki, staw, olbrzymie drzewa lasu, wspinaczka na klif).
+// Plansze łączą się „drzwiami” w bocznych ścianach. Spadnięcie na sam dół cofa na ostatnie miejsce, na którym się stało.
 //
-// Znaki kafelków:
+// Znaki kafelków (L.grid — warstwa z kolizjami):
 //  ' ' powietrze      '#' ziemia          'B' skała           'W' fałszywa skała (znika po przeczytaniu mapy)
 //  'o' półka ziemi, 's' skalny występ, '=' kładka — wszystkie przenikalne od dołu;  'p' liść lilii,  '~' woda
-//  'L' liście (przenikalne od dołu)       'H' drabina        'I' pień (można się wspinać)
-//  '/' '\' schody, '%' wypełnienie pod schodami
-//  'r' / 'R' szczyt dachu czerwonego / szarego (przenikalny od dołu, można po nim chodzić)
-//  '1' / '2' znak kościoła / sklepu na szczycie dachu
-//  dekoracje (bez kolizji): 'w' 'v' 'u' ściany domów, 'n' okno, '^' / 'K' dach czerwony / szary, 'd' drzwi, '*' kwiat
+//  'H' drabina        '/' '\' schody        '*' kwiat (bez kolizji)
+// Znaki tła (L.bg — bez kolizji): 'w' 'v' 'u' ściany domów, 'n' okno, 'd' drzwi, '^' / 'K' dach czerwony / szary,
+//  'r' / 'R' szczyt dachu, '1' / '2' znak kościoła / sklepu, 'I' pień, 'L' liście
 // L.back — opcjonalna maska tła (skalna ściana za półkami), bez kolizji
 
 export const TILE = 32;
@@ -133,15 +133,18 @@ function reach(edges, starts, reverse = false) {
 // ===== Budowanie planszy =====
 function builder(id, name, w, h, seed) {
   const g = Array.from({ length: h }, () => Array(w).fill(' '));
+  const bg = Array.from({ length: h }, () => Array(w).fill(' '));   // tło: domy i drzewa, bez kolizji
   const reserved = Array.from({ length: h }, () => Array(w).fill(false));
   const rng = mulberry32(seed);
   const L = {
-    id, name, w, h, grid: g, entities: [], items: [], decor: [], areas: {}, exits: {}, entry: {}, links: [],
+    id, name, w, h, grid: g, bg, entities: [], items: [], decor: [], areas: {}, exits: {}, entry: {}, links: [],
     sky: ['#7ec8f0', '#cfeefa'], hills: ['#a8d5a2', '#8cc084'],
   };
   const inb = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
   const put = (x, y, c) => { if (inb(x, y)) g[y][x] = c; };
   const fill = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, c); };
+  const bput = (x, y, c) => { if (inb(x, y)) bg[y][x] = c; };
+  const bfill = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) bput(x, y, c); };
   const ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
   const pickr = arr => arr[Math.floor(rng() * arr.length)];
   const reserve = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inb(x, y)) reserved[y][x] = true; };
@@ -152,9 +155,10 @@ function builder(id, name, w, h, seed) {
   const farPicks = [];
 
   const b = {
-    L, put, fill, ri, rng, pickr,
-    // Postać stoi na wierzchu wiersza ty + 1 (stopy = (ty + 1) * TILE), chyba że podano feet
-    npc(id, tx, ty) { L.entities.push({ kind: 'npc', id, tx, ty }); required.push([tx, ty + 1]); },
+    L, put, fill, bput, bfill, ri, rng, pickr,
+    // Postać stoi na wierzchu wiersza ty + 1 (stopy = (ty + 1) * TILE), chyba że podano feet.
+    // Tuż nad postacią fabularną nie ma platformy, żeby było ją dobrze widać.
+    npc(id, tx, ty) { L.entities.push({ kind: 'npc', id, tx, ty }); required.push([tx, ty + 1]); reserve(tx - 1, ty - 1, tx + 1, ty); },
     creature(type, tx, ty) { L.entities.push({ kind: 'creature', type, tx, ty }); },
     frog: (tx, ty, feet) => L.entities.push({ kind: 'frog', tx, ty, feet }),
     // key — wspólny klucz z widokiem z góry (podniesiony w jednym widoku znika w drugim)
@@ -185,52 +189,41 @@ function builder(id, name, w, h, seed) {
 
     plat(x0, x1, y, c = 'o') { fill(x0, y, x1, y, c); return { x0, x1, y }; },
     // Latająca wyspa ziemi; spód zwęża się ku krawędziom
-    island(x0, x1, y, thick = 3, pad = 2) {
+    island(x0, x1, y, thick = 3) {
       for (let x = x0; x <= x1; x++) {
         const edge = Math.min(x - x0, x1 - x);
         const t = Math.max(1, thick - Math.max(0, 2 - edge));
         fill(x, y, x, y + t - 1, '#');
       }
-      reserve(x0 - 1, y - pad, x1 + 1, y + thick + 3);   // pod spodem miejsce na skok
+      reserve(x0 - 1, y - 1, x1 + 1, y + thick);   // wiersz nad wyspą i wiersz pod nią bez platform
       return { x0, x1, y };
     },
-    // Dom stojący na platformie (floor — wiersz platformy). Ściany i dach to tło; po szczycie dachu można chodzić.
-    house(x0, floor, wid, hgt, { wall = 'w', roof = 'red', base = 'o', door = null, sign = null } = {}) {
+    // Dom w tle (floor — wiersz, na którym stoi). Bez kolizji: platformy biegną przed nim.
+    house(x0, floor, wid, hgt, { wall = 'w', roof = 'red', base = null, door = null, sign = null } = {}) {
       const x1 = x0 + wid - 1;
       if (base) fill(x0 - 1, floor, x1 + 1, floor, base);
-      fill(x0, floor - hgt, x1, floor - 1, wall);
+      bfill(x0, floor - hgt, x1, floor - 1, wall);
       for (let y = floor - hgt + 1; y <= floor - 2; y += 2) {
-        for (let x = x0 + 1; x <= x1 - 1; x += 3) put(x, y, 'n');
+        for (let x = x0 + 1; x <= x1 - 1; x += 3) bput(x, y, 'n');
       }
       const dx = door ?? x0 + Math.floor(wid / 2);
-      fill(dx, floor - 2, dx, floor - 1, 'd');
-      fill(x0 - 1, floor - hgt - 1, x1 + 1, floor - hgt - 1, roof === 'red' ? '^' : 'K');
-      fill(x0, floor - hgt - 2, x1, floor - hgt - 2, roof === 'red' ? 'r' : 'R');
-      if (sign) put(x0 + Math.floor(wid / 2), floor - hgt - 2, sign);
-      reserve(x0 - 2, floor - hgt - 5, x1 + 2, floor + 1);
+      bfill(dx, floor - 2, dx, floor - 1, 'd');
+      bfill(x0 - 1, floor - hgt - 1, x1 + 1, floor - hgt - 1, roof === 'red' ? '^' : 'K');
+      bfill(x0, floor - hgt - 2, x1, floor - hgt - 2, roof === 'red' ? 'r' : 'R');
+      if (sign) bput(x0 + Math.floor(wid / 2), floor - hgt - 2, sign);
       return { x0, x1, floor, roof: floor - hgt - 2, door: dx };
     },
-    // Drzewo na platformie: pień do wspinania, gałęzie-kładki i korona z liści
-    tree(x, floor, height, { base = 'o', branch = false, branches = true } = {}) {
+    // Drzewo w tle: pień i korona, bez kolizji
+    tree(x, floor, height) {
       const top = floor - height;
-      if (base) fill(x - 2, floor, x + 2, floor, base);
-      fill(x - 2, top, x + 2, top, 'L');
-      fill(x - 3, top + 1, x + 3, top + 1, 'L');
-      fill(x - 2, top + 2, x + 2, top + 2, 'L');
-      for (let y = top + 2; y < floor; y++) put(x, y, 'I');
-      if (branches) {
-        let side = rng() < 0.5 ? -1 : 1;
-        for (let y = top + 6; y <= floor - 3; y += 4) {
-          if (side > 0) fill(x + 1, y, x + 3, y, '='); else fill(x - 3, y, x - 1, y, '=');
-          side = -side;
-        }
-      }
-      if (branch) b.item('galez', x, top - 1);
-      reserve(x - 4, top - 3, x + 4, floor + 1);
+      bfill(x - 2, top, x + 2, top, 'L');
+      bfill(x - 3, top + 1, x + 3, top + 1, 'L');
+      bfill(x - 2, top + 2, x + 2, top + 2, 'L');
+      for (let y = top + 3; y < floor; y++) bput(x, y, 'I');
       return { x, floor, top };
     },
     ladder(x, yTop, yBottom) { fill(x, yTop, x, yBottom, 'H'); },
-    bridge(x0, x1, y) { fill(x0, y, x1, y, '='); reserve(x0, y - 2, x1, y + 1); },
+    bridge(x0, x1, y) { fill(x0, y, x1, y, '='); reserve(x0, y - 1, x1, y + 1); },
 
     // Schody z dolnej platformy na koniec górnej. dir 1 — w górę w prawo ('/'), -1 — w górę w lewo ('\').
     // xb — kolumna najniższego stopnia, floor — wiersz dolnej platformy, rise — ile kafelków w górę.
@@ -241,33 +234,8 @@ function builder(id, name, w, h, seed) {
       (L.stairs ||= []).push({ xb, floor, dir, rise });
     },
 
-    // Piętra długich platform: rzędy co kilka kafelków, w rzędzie długie odcinki z niewielkimi przerwami.
-    // Platformy z sąsiednich pięter mocno na siebie nachodzą; łączą je drabiny i schody (connectors).
-    floors(x0, y0, x1, y1, { step = [3, 5], len = [10, 26], gap = [3, 6], tile = 'o', minLen = 4 } = {}) {
-      const noRock = (x, y) => !inb(x, y) || !SOLID.has(g[y][x]);
-      const colFree = (x, y) => free(x, y) && free(x, y - 1) && free(x, y - 2) && free(x, y + 1)
-        && noRock(x, y - 3) && noRock(x, y - 4) && noRock(x, y - 5) && noRock(x - 1, y - 3) && noRock(x + 1, y - 3);
-      for (let y = y0 + ri(0, 1); y <= y1; y += ri(...step)) {
-        let x = x0 - ri(0, 8);
-        while (x <= x1) {
-          const xe = Math.min(x1, x + ri(...len) - 1);
-          const t = Array.isArray(tile) ? pickr(tile) : tile;
-          let a = Math.max(x0, x);
-          while (a <= xe) {
-            if (!colFree(a, y)) { a++; continue; }
-            let e = a;
-            while (e + 1 <= xe && colFree(e + 1, y)) e++;
-            const s0 = a + (colFree(a - 1, y) ? 0 : 1), s1 = e - (colFree(e + 1, y) ? 0 : 1);
-            if (s1 - s0 + 1 >= minLen) b.plat(s0, s1, y, t);
-            a = e + 1;
-          }
-          x = xe + 1 + ri(...gap);
-        }
-      }
-    },
-
-    // Łączniki między piętrami: nad prawie każdym miejscem, gdzie platformy na siebie nachodzą, drabina albo schody.
-    // Gdy różnica wysokości jest mała (do 3), często wystarczy skok.
+    // Łączniki między rzędami: tu i ówdzie schody albo drabina tam, gdzie platformy na siebie nachodzą.
+    // Rzędy są blisko (2 kafelki), więc zwykle wystarczy skok — łączników jest niewiele, dla urozmaicenia.
     connectors({ stairChance = 0.5, jumpable = 0.75 } = {}) {
       const PLAT = new Set(['o', '=', 's']);
       const isPlat = (x, y) => inb(x, y) && PLAT.has(g[y][x]);
@@ -320,34 +288,65 @@ function builder(id, name, w, h, seed) {
       }
     },
 
-    // Domy i drzewa na platformach — tam, gdzie nad platformą jest dość miejsca
-    furnish({ houses = 0, trees = 0, treeMax = 9 } = {}) {
-      const PLAT = new Set(['o', '=', 's', '#']);
-      // Wolne wiersze nad platformą (z odstępem od górnej krawędzi planszy)
-      const head = (x, y) => { let k = 0; while (y - k - 1 >= 0 && g[y - k - 1][x] === ' ' && !reserved[y - k - 1][x]) k++; return Math.min(k, y - 4); };
-      const occupied = (x0, x1, y) => [...L.entities, ...L.items].some(e => e.ty === y - 1 && e.tx >= x0 - 1 && e.tx <= x1 + 1);
-      const spotsFor = (wid, minHead) => {
-        const out = [];
-        for (let y = 2; y < h; y++) for (let x = 1; x + wid + 1 < w; x++) {
-          let ok = true, hd = 99;
-          for (let k = x - 1; k <= x + wid && ok; k++) { if (!PLAT.has(g[y][k]) || SOLID.has(g[y - 1][k])) ok = false; else hd = Math.min(hd, head(k, y)); }
-          if (ok && hd >= minHead && !occupied(x, x + wid - 1, y)) out.push({ x, y, hd });
+    // Gęsta siatka platform: rzędy co 2 kafelki (parzyste wiersze — odstęp ok. 1,5–2 wysokości gracza),
+    // w rzędzie dość długie odcinki z przerwami 1–2 kafelki. Przerwa wypada nad platformą z rzędu niżej,
+    // więc nie powstają wysokie pionowe dziury i zawsze jest gdzie wskoczyć wyżej albo zeskoczyć niżej.
+    floors(x0, y0, x1, y1, { len = [5, 12], gap = [1, 2], tile = 'o', minLen = 2 } = {}) {
+      // Platforma potrzebuje wolnego wiersza nad sobą (miejsce na gracza) i nie może leżeć tuż na innej
+      const ok = (x, y) => free(x, y) && free(x, y - 1) && (!inb(x, y + 1) || g[y + 1][x] === ' ');
+      for (let y = y1 - (y1 & 1); y >= y0; y -= 2) {
+        const below = x => inb(x, y + 2) && g[y + 2][x] !== ' ';
+        let x = x0 - ri(0, 3);
+        while (x <= x1) {
+          // Spośród kilku losowań długości i przerwy wybieramy to, w którym przerwa jest najlepiej podparta od dołu
+          let pick = null;
+          for (let k = 0; k < 8; k++) {
+            const n = ri(...len), gp = ri(...gap);
+            let cover = 0;
+            for (let i = 1; i <= gp; i++) if (below(x + n - 1 + i)) cover++;
+            if (!pick || cover > pick.cover) pick = { n, gp, cover };
+            if (cover === gp) break;
+          }
+          const xe = Math.min(x1, x + pick.n - 1);
+          const t = Array.isArray(tile) ? pickr(tile) : tile;
+          let a = Math.max(x0, x);
+          while (a <= xe) {
+            if (!ok(a, y)) { a++; continue; }
+            let e = a;
+            while (e + 1 <= xe && ok(e + 1, y)) e++;
+            if (e - a + 1 >= minLen) b.plat(a, e, y, t);
+            a = e + 1;
+          }
+          x = xe + 1 + pick.gp;
         }
-        return out;
+      }
+    },
+
+    // Domy i drzewa w tle — stoją na którymś rzędzie platform, platformy biegną przed nimi
+    furnish({ houses = 0, trees = 0, treeMax = 10 } = {}) {
+      const PLAT = new Set(['o', '=', 's', '#']);
+      const bgFree = (x0, y0, x1, y1) => {
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!inb(x, y) || bg[y][x] !== ' ') return false;
+        return true;
+      };
+      const platCount = (x0, x1, y) => { let n = 0; for (let x = x0; x <= x1; x++) if (PLAT.has(g[y]?.[x])) n++; return n; };
+      const place = (wid, hgt, put) => {
+        for (let tries = 0; tries < 300; tries++) {
+          const x = ri(2, w - wid - 3), y = ri(hgt + 4, h - 3);
+          if (platCount(x, x + wid - 1, y) * 2 < wid) continue;
+          if (!bgFree(x - 2, y - hgt - 2, x + wid + 1, y - 1)) continue;
+          put(x, y);
+          return true;
+        }
+        return false;
       };
       for (let n = 0; n < houses; n++) {
-        const wid = ri(5, 8);
-        const list = spotsFor(wid, 4);
-        if (!list.length) break;
-        const sp = pickr(list);
-        const hgt = Math.min(4, sp.hd - 2);
-        b.house(sp.x, sp.y, wid, hgt, { base: null, wall: pickr(['w', 'v', 'u']), roof: pickr(['red', 'grey']) });
+        const wid = ri(5, 8), hgt = ri(3, 5);
+        if (!place(wid, hgt + 2, (x, y) => b.house(x, y, wid, hgt, { wall: pickr(['w', 'v', 'u']), roof: pickr(['red', 'grey']) }))) break;
       }
       for (let n = 0; n < trees; n++) {
-        const list = spotsFor(7, 5);
-        if (!list.length) break;
-        const sp = pickr(list);
-        b.tree(sp.x + 3, sp.y, Math.min(treeMax, sp.hd - 1), { base: null, branch: rng() < 0.3, branches: sp.hd >= 9 });
+        const hgt = ri(6, treeMax);
+        if (!place(7, hgt, (x, y) => b.tree(x + 3, y, hgt))) break;
       }
     },
 
@@ -510,46 +509,43 @@ const POND_DECOR = [D('🌾', 22), D('🦆', 20), D('🐌', 14, 1), D('🌿', 18
 const FOREST_DECOR = [D('🍄', 16, 1), D('🌿', 20), D('🍂', 16, 1), D('🐿️', 18), D('🦔', 18), D('🌰', 12, 1), D('🕸️', 22, -18)];
 const CLIFF_DECOR = [D('🌿', 18), D('🌵', 22), D('🦴', 16, 1), D('⛏️', 18), D('🦅', 22, -20)];
 
-// ===== 1. Wioska: piętra długich platform z domami, drabiny i schody =====
+// ===== 1. Wioska: gęste platformy, domy w tle =====
 function wioska() {
   const b = builder('wioska', 'Wioska', 96, 56, 101);
-  const { L, fill, put } = b;
+  const { L, bfill, bput } = b;
   b.frame({ right: 30 });
-  // Kościół na dole po lewej — tu zaczynamy
-  b.plat(1, 26, 50);
-  b.house(6, 50, 13, 6, { base: null, door: 12, sign: '1' });
-  fill(8, 38, 10, 41, 'w');             // wieża
-  put(9, 39, 'n');
-  fill(7, 37, 11, 37, '^');
-  fill(8, 36, 10, 36, 'r');
-  b.reserve(4, 30, 22, 49);
+  // Kościół na dole po lewej — tu zaczynamy (dom i wieża to tło)
+  b.plat(1, 14, 50);
+  b.house(6, 50, 13, 6, { door: 12, sign: '1' });
+  bfill(8, 38, 10, 41, 'w');            // wieża
+  bput(9, 39, 'n');
+  bfill(7, 37, 11, 37, '^');
+  bfill(8, 36, 10, 36, 'r');
   b.start(3, 49);
   b.npc('capten', 6, 49);
   b.npc('capone', 10, 49);
-  b.creature('mops', 20, 49);
-  b.creature('gejmer', 24, 49);
-  b.decor('⛲', 17, 49, 30, 2);
+  b.creature('mops', 13, 49);
   // Sklep Zenka
-  b.plat(28, 50, 42, '=');
-  b.house(32, 42, 9, 4, { base: null, door: 35, sign: '2', wall: 'v', roof: 'grey' });
+  b.plat(30, 44, 42, '=');
+  b.house(32, 42, 9, 4, { door: 35, sign: '2', wall: 'v', roof: 'grey' });
   b.npc('zenek', 38, 41);
   b.creature('menel', 43, 41);
-  b.decor('🛒', 30, 41, 24, 2);
+  b.decor('🛒', 31, 41, 24, 2);
   // Chata Haliny
-  b.plat(52, 72, 34);
-  b.house(54, 34, 7, 4, { base: null, door: 56, wall: 'u' });
+  b.plat(55, 64, 34);
+  b.house(54, 34, 7, 4, { door: 56, wall: 'u' });
   b.npc('halina', 59, 33);
   b.decor('🌻', 63, 33, 22, 2);
-  b.decor('🐈', 65, 33, 18, 2);
+  b.decor('🐈', 56, 33, 18, 2);
   // Ławka z alternatywką
-  b.plat(8, 28, 24);
+  b.plat(13, 23, 24);
   b.decor('🪑', 18, 23, 22, 4);
   b.npc('alternatywka', 18, 23);
-  b.decor('🏮', 13, 23, 20, 0);
+  b.decor('🏮', 14, 23, 20, 0);
   b.creature('kibol', 22, 23);
-  b.floors(1, 6, 94, 53, { step: [3, 5], len: [12, 30], gap: [3, 6], tile: ['o', 'o', '='] });
-  b.connectors();
-  b.furnish({ houses: 8, trees: 4 });
+  b.floors(1, 6, 94, 53, { tile: ['o', 'o', '='] });
+  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
+  b.furnish({ houses: 10, trees: 6 });
   b.connect();
   b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb'], count: 9 });
   b.item('kamien', ...b.far());
@@ -558,15 +554,15 @@ function wioska() {
   return b.finish();
 }
 
-// ===== 2. Łąka: latające wyspy z czarodziejskimi istotami =====
+// ===== 2. Łąka: latające wyspy z czarodziejskimi istotami, wokół gęste platformy =====
 function laka() {
   const b = builder('laka', 'Łąka', 104, 48, 202);
   const { L } = b;
   b.frame({ left: 30, right: 18 });
   // Duża wyspa łąki
   b.island(40, 64, 32, 5);
-  b.tree(44, 32, 9, { base: null, branch: true });
-  b.tree(60, 32, 10, { base: null, branch: true });
+  b.tree(44, 32, 9);
+  b.tree(60, 32, 10);
   b.flowers({ x0: 47, x1: 57, y: 32 }, 0.5);
   L.areas = { meadow: [41, 63] };
   for (const [type, x, y] of [['duch', 48, 28], ['wampir', 51, 31], ['wilkolak', 55, 31], ['poroniec', 57, 26], ['dynia', 49, 31], ['dynia', 54, 31]]) b.creature(type, x, y);
@@ -576,20 +572,22 @@ function laka() {
   for (const [x0, x1, y, t] of isles) {
     const s = b.island(x0, x1, y, t);
     b.flowers(s, 0.3);
-    if (x1 - x0 >= 11) b.tree(Math.floor((x0 + x1) / 2) + 2, y, 7, { base: null, branches: false });
+    if (x1 - x0 >= 11) b.tree(Math.floor((x0 + x1) / 2) + 2, y, 7);
   }
-  b.floors(1, 6, 102, 45, { step: [3, 5], len: [8, 22], gap: [3, 6] });
-  b.connectors();
-  b.furnish({ trees: 6, treeMax: 8 });
+  b.floors(1, 6, 102, 45);
+  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
+  b.furnish({ trees: 8, treeMax: 10 });
   b.connect();
   b.populate({ decor: MEADOW_DECOR, creatures: ['dynia', 'wilkolak'], count: 3 });
   b.item('gowno', ...b.far(), 'gowno1');
+  b.item('galez', ...b.far());
+  b.item('galez', ...b.far());
   L.exits = { left: 'wioska', right: 'staw' };
   L.hills = ['#b5dca0', '#93c886'];
   return b.finish();
 }
 
-// ===== 3. Staw: niecka z wodą, nad nią kładki i drzewa =====
+// ===== 3. Staw: niecka z wodą, nad nią gęste platformy =====
 function staw() {
   const b = builder('staw', 'Staw', 100, 52, 303);
   const { L, fill, put } = b;
@@ -600,7 +598,7 @@ function staw() {
   fill(72, S, 80, 49, '#');            // prawy brzeg
   fill(26, S + 6, 71, 49, '#');        // dno
   fill(26, S, 71, S + 5, '~');
-  b.reserve(16, S - 3, 82, 51);
+  b.reserve(16, S - 1, 82, 51);
   for (const x of [32, 33, 41, 42, 50, 58, 59, 65]) put(x, S - 1, 'p');
   b.plat(26, 29, S - 1, '=');          // pomosty
   b.plat(68, 71, S - 1, '=');
@@ -618,9 +616,9 @@ function staw() {
   const floor = [30, S + 6];
   for (const p of [[20, S], [76, S], [27, S - 1], [69, S - 1], [32, S - 1], [41, S - 1], [50, S - 1], [58, S - 1], [65, S - 1]]) L.links.push([floor, p]);
   // Nad stawem
-  b.floors(1, 6, 98, 49, { step: [3, 5], len: [10, 24], gap: [3, 6], tile: ['o', '='] });
-  b.connectors();
-  b.furnish({ houses: 2, trees: 5 });
+  b.floors(1, 6, 98, 49, { tile: ['o', '='] });
+  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
+  b.furnish({ houses: 3, trees: 8 });
   b.connect();
   b.populate({ decor: POND_DECOR, creatures: ['wedkarz'], count: 1 });
   b.item('kamien', ...b.far());
@@ -629,39 +627,37 @@ function staw() {
   return b.finish();
 }
 
-// ===== 4. Las: olbrzymie drzewa, kładki między koronami =====
+// ===== 4. Las: olbrzymie drzewa w tle, kładki i gęste platformy =====
 function las() {
   const b = builder('las', 'Las', 84, 76, 404);
-  const { L, fill } = b;
+  const { L, bfill, bput } = b;
   b.frame({ left: 64, right: 40 });
-  // Olbrzymie drzewa: pień przez całą wysokość, co kilka wierszy piętro liści
+  // Olbrzymie drzewa w tle: wyspa ziemi u korzeni, pień przez całą wysokość, co kilka wierszy kępa liści
   const giant = (x, root, top) => {
     b.island(x - 4, x + 4, root, 3);
-    for (let y = top + 2; y < root; y++) b.put(x, y, 'I');
-    fill(x - 3, top, x + 3, top, 'L');
-    fill(x - 4, top + 1, x + 4, top + 1, 'L');
+    for (let y = top + 2; y < root; y++) bput(x, y, 'I');
+    bfill(x - 3, top, x + 3, top, 'L');
+    bfill(x - 4, top + 1, x + 4, top + 1, 'L');
     for (let y = top + 9, k = 0; y < root - 5; y += 8, k++) {
       const half = 3 + (k % 2);
-      fill(x - half, y, x + half, y, 'L');
+      bfill(x - half, y, x + half, y, 'L');
     }
-    b.reserve(x - 1, top - 3, x + 1, root + 3);
-    b.reserve(x - 5, top - 3, x + 5, top + 2);
   };
   giant(14, 70, 26);
   giant(34, 62, 14);
   giant(54, 72, 8);
   giant(72, 56, 22);
-  b.bridge(18, 30, 43);
-  b.bridge(38, 50, 33);
-  b.bridge(58, 68, 47);
+  b.bridge(18, 30, 42);
+  b.bridge(38, 50, 32);
+  b.bridge(58, 68, 46);
   // Porzucony obóz wysoko po lewej, przy nim lina z hakiem
   b.island(3, 14, 10, 2);
   b.decor('⛺', 6, 9, 34, 2);
   b.decor('🔥', 11, 9, 20, 2);
   b.item('lina', 9, 9, 'lina');
-  b.floors(1, 6, 82, 72, { step: [3, 5], len: [8, 20], gap: [3, 5], tile: ['o', 'o', '='] });
-  b.connectors();
-  b.furnish({ trees: 6 });
+  b.floors(1, 6, 82, 72, { tile: ['o', 'o', '='] });
+  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
+  b.furnish({ trees: 8, treeMax: 12 });
   b.connect();
   b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 3 });
   b.item('gowno', ...b.far(), 'gowno3');
@@ -681,7 +677,7 @@ function klif() {
   const TOP = 14;                          // szczyt klifu
   fill(38, TOP, 58, TOP + 2, '#');
   fill(38, TOP + 3, 58, 63, 'B');
-  b.reserve(36, TOP - 4, 59, 63);
+  b.reserve(36, TOP - 1, 59, 63);
   // Wystające ze ściany klifu skalne półki
   for (const y of [22, 30, 38, 46, 54]) fill(34 + (y % 16 === 6 ? 1 : 0), y, 37, y, 's');
   // Skała z przejściem w prawo — zasłoniętym fałszywą skałą
@@ -693,10 +689,10 @@ function klif() {
   L.mapRow = TOP;
   b.need(L.digSpot.tx, L.digSpot.ty);
   // Ściana skalna: skalne występy i ziemne półki, nierówno
-  b.floors(1, 6, 36, 60, { step: [3, 5], len: [6, 16], gap: [3, 5], tile: ['s', 's', 'o'] });
-  b.floors(38, 6, 50, TOP - 4, { step: [3, 4], len: [4, 8], gap: [3, 4] });
-  b.connectors();
-  b.furnish({ trees: 3, treeMax: 6 });
+  b.floors(1, 6, 36, 60, { tile: ['s', 's', 'o'] });
+  b.floors(38, 6, 50, TOP - 2);
+  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
+  b.furnish({ trees: 4, treeMax: 8 });
   b.connect();
   b.populate({ decor: CLIFF_DECOR, decorChance: 1 });
   // Skalna ściana w tle (bez kolizji), z nierówną lewą krawędzią

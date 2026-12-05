@@ -162,148 +162,161 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       if (!L.back[ty][tx - 1]) { c.fillStyle = '#7a7067'; c.fillRect(px, py, 4, TILE); }
       if (!L.back[ty - 1]?.[tx]) { c.fillStyle = '#7a7067'; c.fillRect(px, py, TILE, 4); }
     }
-    for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) {
-      const ch = L.grid[ty][tx], px = tx * TILE, py = ty * TILE, h = hash(tx + L.w * 7, ty);
-      const above = tileAtIn(L, tx, ty - 1);
-      switch (ch) {
-        case '#':
-          dirt(c, px, py, TILE, TILE, !SOLID.has(above) && !SLOPES.has(above) && above !== '%');
-          if (h < 0.3) { c.fillStyle = '#6a4628'; c.fillRect(px + h * 60, py + 14 + h * 20, 4, 3); }
-          break;
-        case '%':
-          dirt(c, px, py, TILE, TILE, false);
-          break;
-        case 'B': case 'W':
-          c.fillStyle = '#6e7480';
-          c.fillRect(px, py, TILE, TILE);
-          c.strokeStyle = '#596070';
-          c.lineWidth = 2;
-          c.strokeRect(px + 1, py + 1, 15, 14);
-          c.strokeRect(px + 16, py + 1, 15, 14);
-          c.strokeRect(px + 8, py + 17, 16, 14);
-          break;
-        case '/': case '\\': {
-          // Drewniane schody: stopnie na skośnej belce
-          const up = ch === '/';
-          c.strokeStyle = '#6b4423';
-          c.lineWidth = 5;
-          c.beginPath();
-          c.moveTo(px, up ? py + TILE + 4 : py + 4);
-          c.lineTo(px + TILE, up ? py + 4 : py + TILE + 4);
-          c.stroke();
-          for (let k = 0; k < 2; k++) {
-            const sx = px + k * 16, sy = up ? py + TILE - (k + 1) * 16 : py + k * 16;
-            c.fillStyle = '#a0713f';
-            c.fillRect(sx, sy, 16, 5);
-            c.fillStyle = '#8a5f33';
-            c.fillRect(up ? sx + 13 : sx, sy, 3, 16);
-          }
-          break;
-        }
-        case 'o': {
-          // Krótka półka ziemi: trawa na wierzchu, zaokrąglony spód z korzonkami
-          const left = tileAtIn(L, tx - 1, ty) !== 'o', right = tileAtIn(L, tx + 1, ty) !== 'o';
-          c.fillStyle = '#7a5230';
-          c.beginPath();
-          c.roundRect(px, py + 2, TILE, 14, [0, 0, right ? 8 : 0, left ? 8 : 0]);
-          c.fill();
-          c.fillStyle = '#5da34e';
-          c.beginPath();
-          c.roundRect(px, py, TILE, 6, [left ? 3 : 0, right ? 3 : 0, 0, 0]);
-          c.fill();
-          c.fillStyle = '#5a3d25';
-          if (h < 0.5) c.fillRect(px + 6 + h * 30, py + 16, 2, 5);
-          break;
-        }
-        case 's': {
-          // Skalny występ: szara płyta z nierównym spodem
-          const left = tileAtIn(L, tx - 1, ty) !== 's', right = tileAtIn(L, tx + 1, ty) !== 's';
-          c.fillStyle = '#7d838f';
-          c.beginPath();
-          c.roundRect(px, py, TILE, 12 + h * 8, [left ? 4 : 0, right ? 4 : 0, right ? 10 : 0, left ? 10 : 0]);
-          c.fill();
-          c.fillStyle = '#9aa0ab';
-          c.fillRect(px, py, TILE, 4);
-          c.fillStyle = '#5f6571';
-          c.fillRect(px + 6 + h * 14, py + 8, 6, 2);
-          break;
-        }
-        case '=':
-          c.fillStyle = '#9c6b3c';
-          c.fillRect(px, py, TILE, 8);
-          c.fillStyle = '#6b4423';
-          c.fillRect(px, py + 6, TILE, 2);
-          c.fillRect(px + 4, py + 8, 3, 6);
-          c.fillRect(px + 25, py + 8, 3, 6);
-          break;
-        case 'p':
-          c.fillStyle = '#3f9b4a';
-          c.beginPath();
-          c.ellipse(px + 16, py + 28, 16, 5, 0, 0.3, Math.PI * 2);
-          c.lineTo(px + 16, py + 28);
-          c.fill();
-          break;
-        case 'L':
-          c.fillStyle = h < 0.5 ? '#2e7d32' : '#388e3c';
-          for (let k = 0; k < 4; k++) {
+    // Warstwa kafelków; sąsiedzi (krawędzie półek, kolor ścian) brani z tej samej warstwy
+    const drawLayer = grid => {
+      const at = (x, y) => (y < 0 ? 'B' : y >= L.h ? ' ' : grid[y][Math.max(0, Math.min(L.w - 1, x))]);
+      for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) {
+        const ch = grid[ty][tx], px = tx * TILE, py = ty * TILE, h = hash(tx + L.w * 7, ty);
+        const above = at(tx, ty - 1);
+        switch (ch) {
+          case '#':
+            dirt(c, px, py, TILE, TILE, !SOLID.has(above) && !SLOPES.has(above) && above !== '%');
+            if (h < 0.3) { c.fillStyle = '#6a4628'; c.fillRect(px + h * 60, py + 14 + h * 20, 4, 3); }
+            break;
+          case '%':
+            dirt(c, px, py, TILE, TILE, false);
+            break;
+          case 'B': case 'W':
+            c.fillStyle = '#6e7480';
+            c.fillRect(px, py, TILE, TILE);
+            c.strokeStyle = '#596070';
+            c.lineWidth = 2;
+            c.strokeRect(px + 1, py + 1, 15, 14);
+            c.strokeRect(px + 16, py + 1, 15, 14);
+            c.strokeRect(px + 8, py + 17, 16, 14);
+            break;
+          case '/': case '\\': {
+            // Drewniane schody: stopnie na skośnej belce
+            const up = ch === '/';
+            c.strokeStyle = '#6b4423';
+            c.lineWidth = 5;
             c.beginPath();
-            c.arc(px + 8 + (k % 2) * 16, py + 8 + Math.floor(k / 2) * 16, 11, 0, Math.PI * 2);
+            c.moveTo(px, up ? py + TILE + 4 : py + 4);
+            c.lineTo(px + TILE, up ? py + 4 : py + TILE + 4);
+            c.stroke();
+            for (let k = 0; k < 2; k++) {
+              const sx = px + k * 16, sy = up ? py + TILE - (k + 1) * 16 : py + k * 16;
+              c.fillStyle = '#a0713f';
+              c.fillRect(sx, sy, 16, 5);
+              c.fillStyle = '#8a5f33';
+              c.fillRect(up ? sx + 13 : sx, sy, 3, 16);
+            }
+            break;
+          }
+          case 'o': {
+            // Krótka półka ziemi: trawa na wierzchu, zaokrąglony spód z korzonkami
+            const left = at(tx - 1, ty) !== 'o', right = at(tx + 1, ty) !== 'o';
+            c.fillStyle = '#7a5230';
+            c.beginPath();
+            c.roundRect(px, py + 2, TILE, 14, [0, 0, right ? 8 : 0, left ? 8 : 0]);
             c.fill();
+            c.fillStyle = '#5da34e';
+            c.beginPath();
+            c.roundRect(px, py, TILE, 6, [left ? 3 : 0, right ? 3 : 0, 0, 0]);
+            c.fill();
+            c.fillStyle = '#5a3d25';
+            if (h < 0.5) c.fillRect(px + 6 + h * 30, py + 16, 2, 5);
+            break;
           }
-          break;
-        case 'I':
-          c.fillStyle = '#6d4c2f';
-          c.fillRect(px + 10, py, 12, TILE);
-          c.fillStyle = '#5a3d25';
-          c.fillRect(px + 14, py + 6 + h * 16, 3, 8);
-          break;
-        case 'H':
-          // Drabina w szybie przez ziemię: ziemia za nią
-          if (SOLID.has(tileAtIn(L, tx - 1, ty)) || SOLID.has(tileAtIn(L, tx + 1, ty))) dirt(c, px, py, TILE, TILE, false);
-          c.fillStyle = '#a0713f';
-          c.fillRect(px + 5, py, 4, TILE);
-          c.fillRect(px + 23, py, 4, TILE);
-          for (let k = 4; k < TILE; k += 9) c.fillRect(px + 5, py + k, 22, 3);
-          break;
-        case 'w': case 'v': case 'u': case 'n': case 'd': {
-          // Kolor ściany bierzemy z sąsiedniej ściany (okno i drzwi nie mają własnego)
-          let wc = ch;
-          for (let k = 1; k < 6 && (wc === 'n' || wc === 'd'); k++) wc = [tileAtIn(L, tx - k, ty), tileAtIn(L, tx + k, ty)].find(t => 'wvu'.includes(t) && t !== ' ') || wc;
-          c.fillStyle = { v: '#c9dbe8', u: '#efc9c0' }[wc] || '#e8d9b5';
-          c.fillRect(px, py, TILE, TILE);
-          c.fillStyle = 'rgba(0,0,0,0.08)';
-          for (let k = 7; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 1);
-          c.fillStyle = '#8d6e4a';
-          c.fillRect(px, py + TILE - 3, TILE, 3);
-          if (ch === 'd') { c.fillStyle = '#6b4423'; c.fillRect(px + 4, py + (above === 'd' ? 4 : 0), 24, TILE); }
-          if (ch === 'n') {
+          case 's': {
+            // Skalny występ: szara płyta z nierównym spodem
+            const left = at(tx - 1, ty) !== 's', right = at(tx + 1, ty) !== 's';
+            c.fillStyle = '#7d838f';
+            c.beginPath();
+            c.roundRect(px, py, TILE, 12 + h * 8, [left ? 4 : 0, right ? 4 : 0, right ? 10 : 0, left ? 10 : 0]);
+            c.fill();
+            c.fillStyle = '#9aa0ab';
+            c.fillRect(px, py, TILE, 4);
+            c.fillStyle = '#5f6571';
+            c.fillRect(px + 6 + h * 14, py + 8, 6, 2);
+            break;
+          }
+          case '=':
+            c.fillStyle = '#9c6b3c';
+            c.fillRect(px, py, TILE, 8);
             c.fillStyle = '#6b4423';
-            c.fillRect(px + 6, py + 6, 20, 18);
-            c.fillStyle = h < 0.5 ? '#fff3b0' : '#9fd3f0';
-            c.fillRect(px + 8, py + 8, 7, 6); c.fillRect(px + 17, py + 8, 7, 6);
-            c.fillRect(px + 8, py + 16, 7, 6); c.fillRect(px + 17, py + 16, 7, 6);
+            c.fillRect(px, py + 6, TILE, 2);
+            c.fillRect(px + 4, py + 8, 3, 6);
+            c.fillRect(px + 25, py + 8, 3, 6);
+            break;
+          case 'p':
+            c.fillStyle = '#3f9b4a';
+            c.beginPath();
+            c.ellipse(px + 16, py + 28, 16, 5, 0, 0.3, Math.PI * 2);
+            c.lineTo(px + 16, py + 28);
+            c.fill();
+            break;
+          case 'L':
+            c.fillStyle = h < 0.5 ? '#2e7d32' : '#388e3c';
+            for (let k = 0; k < 4; k++) {
+              c.beginPath();
+              c.arc(px + 8 + (k % 2) * 16, py + 8 + Math.floor(k / 2) * 16, 11, 0, Math.PI * 2);
+              c.fill();
+            }
+            break;
+          case 'I':
+            c.fillStyle = '#6d4c2f';
+            c.fillRect(px + 10, py, 12, TILE);
+            c.fillStyle = '#5a3d25';
+            c.fillRect(px + 14, py + 6 + h * 16, 3, 8);
+            break;
+          case 'H':
+            // Drabina w szybie przez ziemię: ziemia za nią
+            if (SOLID.has(at(tx - 1, ty)) || SOLID.has(at(tx + 1, ty))) dirt(c, px, py, TILE, TILE, false);
+            c.fillStyle = '#a0713f';
+            c.fillRect(px + 5, py, 4, TILE);
+            c.fillRect(px + 23, py, 4, TILE);
+            for (let k = 4; k < TILE; k += 9) c.fillRect(px + 5, py + k, 22, 3);
+            break;
+          case 'w': case 'v': case 'u': case 'n': case 'd': {
+            // Kolor ściany bierzemy z sąsiedniej ściany (okno i drzwi nie mają własnego)
+            let wc = ch;
+            for (let k = 1; k < 6 && (wc === 'n' || wc === 'd'); k++) wc = [at(tx - k, ty), at(tx + k, ty)].find(t => 'wvu'.includes(t) && t !== ' ') || wc;
+            c.fillStyle = { v: '#c9dbe8', u: '#efc9c0' }[wc] || '#e8d9b5';
+            c.fillRect(px, py, TILE, TILE);
+            c.fillStyle = 'rgba(0,0,0,0.08)';
+            for (let k = 7; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 1);
+            c.fillStyle = '#8d6e4a';
+            c.fillRect(px, py + TILE - 3, TILE, 3);
+            if (ch === 'd') { c.fillStyle = '#6b4423'; c.fillRect(px + 4, py + (above === 'd' ? 4 : 0), 24, TILE); }
+            if (ch === 'n') {
+              c.fillStyle = '#6b4423';
+              c.fillRect(px + 6, py + 6, 20, 18);
+              c.fillStyle = h < 0.5 ? '#fff3b0' : '#9fd3f0';
+              c.fillRect(px + 8, py + 8, 7, 6); c.fillRect(px + 17, py + 8, 7, 6);
+              c.fillRect(px + 8, py + 16, 7, 6); c.fillRect(px + 17, py + 16, 7, 6);
+            }
+            break;
           }
-          break;
+          case 'K': case 'R':
+            c.fillStyle = '#5d6b7a';
+            c.fillRect(px, py, TILE, TILE);
+            c.fillStyle = '#4b5764';
+            for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
+            break;
+          case '^': case 'r': case '1': case '2':
+            c.fillStyle = '#a33d2f';
+            c.fillRect(px, py, TILE, TILE);
+            c.fillStyle = '#8c3226';
+            for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
+            if (ch === '1') emoji(c, '⛪', px + 16, py + 6, 30);
+            if (ch === '2') emoji(c, '🏪', px + 16, py + 6, 30);
+            break;
+          case '*':
+            emoji(c, ['🌼', '🌸', '🌷'][Math.floor(h * 3)], px + 16, py + 24, 16);
+            break;
         }
-        case 'K': case 'R':
-          c.fillStyle = '#5d6b7a';
-          c.fillRect(px, py, TILE, TILE);
-          c.fillStyle = '#4b5764';
-          for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
-          break;
-        case '^': case 'r': case '1': case '2':
-          c.fillStyle = '#a33d2f';
-          c.fillRect(px, py, TILE, TILE);
-          c.fillStyle = '#8c3226';
-          for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
-          if (ch === '1') emoji(c, '⛪', px + 16, py + 6, 30);
-          if (ch === '2') emoji(c, '🏪', px + 16, py + 6, 30);
-          break;
-        case '*':
-          emoji(c, ['🌼', '🌸', '🌷'][Math.floor(h * 3)], px + 16, py + 24, 16);
-          break;
       }
+    };
+    // Tło: domy i drzewa (bez kolizji), lekko przygaszone, żeby było widać, że są z tyłu
+    if (L.bg) {
+      drawLayer(L.bg);
+      c.globalCompositeOperation = 'source-atop';
+      c.fillStyle = 'rgba(205,228,240,0.35)';
+      c.fillRect(0, 0, cv.width, cv.height);
+      c.globalCompositeOperation = 'source-over';
     }
+    drawLayer(L.grid);
     for (const d of L.decor) emoji(c, d.icon, d.tx * TILE + 16, (d.ty + 1) * TILE - d.size / 2 + d.dy, d.size);
     if (L.oak) emoji(c, '🌳', L.oak.tx * TILE + 16, (L.oak.ty + 1) * TILE - 56, 120);
     L.cache = cv;
@@ -330,7 +343,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       ending: 'Siedzicie przy ognisku na skraju przepaści, mops chrapie, a czarodziejskie istoty tańczą do przesteru.',
     },
     gossip: [
-      'Na drzewo wchodzi się po pniu, dziecko. W koronach to i gałęzie leżą.',
+      'Gałęzie to szukaj wysoko, dziecko. Na dole wszystko już wyzbierane.',
       'Jak znajdziesz gdzieś linę z hakiem, to rzucaj w skały albo w gałęzie i się bujaj. Ja w twoim wieku tak do sklepu chodziłam.',
     ],
     // Mapa pokazuje szczyt klifu i przepaść obok siebie, wyrównane do poziomu trasy

@@ -21,10 +21,13 @@ Trzy filary: **player – communication – appeal**.
 - Widok z boku ma od razu kilka plansz (5–6), a nie jedną.
 - Świat w widoku z boku ma być naprawdę dwuwymiarowy: chodzi się w lewo i w prawo, ale też w górę i w dół. Plansze są wysokie i szerokie.
 - Nie ma jednego „podłoża” na dole planszy. Świat to wiele platform rozrzuconych w pionie i w poziomie, trochę jak konstrukcje w Teeworlds.
-- Platformy są dość długie i jest ich dużo.
-- Układ jak na szkicu autora (map.bmp): długie platformy jedna nad drugą, w odstępach kilku kafelków, mocno na siebie nachodzące. Między nimi przechodzi się małym kosztem: drabiną, schodami albo krótkim skokiem.
+- Platformy są dość długie i jest ich bardzo dużo.
+- Układ jak na szkicu autora (map.bmp): długie platformy jedna nad drugą, mocno na siebie nachodzące. Między nimi przechodzi się małym kosztem: drabiną, schodami albo krótkim skokiem.
 - Po schodach wchodzi się na wyższą platformę. Idąc po dolnej platformie z drugiej strony schodów, po prostu się pod nimi przechodzi.
-- Platformy nie są puste: stoją na nich domy, drzewa, postacie i drobne rzeczy.
+- Odstęp między platformami to najwyżej 1,5–2 wysokości gracza.
+- Na planszach nie ma pustych, nudnych przestrzeni.
+- Domy i drzewa w widoku z boku są tylko dekoracją w tle. Nie da się po nich chodzić ani wspinać i nie zabierają miejsca platformom.
+- Platformy nie są puste: są na nich postacie i drobne rzeczy, a za nimi widać domy i drzewa.
 - Każda plansza ma własny charakter i wygląd, nie jeden szablon dla wszystkich (np. tarasy wioski, latające wyspy łąki, staw, olbrzymie drzewa w lesie, wspinaczka po klifie).
 - Hak z liną działa dopiero wtedy, gdy gracz znajdzie przedmiot „lina”.
 - Linę można znaleźć także w widoku z góry, ale tam nie da się z niej strzelać hakiem. Działa tylko w widoku z boku.
