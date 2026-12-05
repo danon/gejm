@@ -1,0 +1,61 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: #1d1f24; color: #eee; font: 14px/1.4 system-ui, "Segoe UI", sans-serif;
+}
+#app { display: flex; gap: 12px; }
+#left { display: flex; flex-direction: column; gap: 8px; }
+canvas#game { display: block; border: 3px solid #3a3f4a; border-radius: 6px; image-rendering: pixelated; }
+#log {
+  width: 800px; height: 118px; overflow: hidden; padding: 6px 10px;
+  background: #2a2d35; border-radius: 6px; font-size: 13px; color: #cfd3dc;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+#log div:last-child { color: #fff; }
+
+#panel { width: 260px; background: #2a2d35; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+#panel h1 { margin: 0; font-size: 18px; color: #ffd54f; }
+#panel h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #8a90a0; }
+#gold { font-size: 20px; font-weight: bold; color: #ffd54f; }
+#quests { margin: 0; padding-left: 16px; font-size: 13px; }
+#quests li { margin-bottom: 6px; }
+#quests li.done { color: #7f8695; text-decoration: line-through; }
+#inventory { display: flex; flex-wrap: wrap; gap: 6px; }
+.slot {
+  position: relative; width: 44px; height: 44px; padding: 0;
+  background: #1d1f24; border: 1px solid #444a57; border-radius: 6px; cursor: pointer;
+}
+.slot:hover { border-color: #ffd54f; }
+.slot .icon { font-size: 24px; }
+.slot .icon.small { font-size: 14px; }
+.slot .cnt { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: #fff; font-weight: bold; }
+.buttons { display: flex; flex-direction: column; gap: 6px; }
+.help { font-size: 12px; color: #9aa0ad; margin-top: auto; }
+
+button {
+  font: inherit; color: #eee; background: #3a3f4a; border: 1px solid #555c6b;
+  border-radius: 5px; padding: 6px 10px; cursor: pointer; text-align: left;
+}
+button:hover:not(:disabled) { background: #4a5160; border-color: #ffd54f; }
+button:disabled { opacity: 0.4; cursor: default; }
+
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; }
+#modal[hidden] { display: none; }
+#modal .box { background: #2a2d35; border: 2px solid #ffd54f; border-radius: 10px; padding: 18px; max-width: 640px; }
+#modal h2 { margin: 0 0 12px; color: #ffd54f; }
+.dialog { display: flex; gap: 16px; }
+.dialog .portrait { font-size: 64px; line-height: 1; }
+.dialog .speaker { font-weight: bold; color: #ffd54f; margin-bottom: 6px; }
+.dialog .text { margin-bottom: 12px; }
+.options { display: flex; flex-direction: column; gap: 6px; }
+.options.row { flex-direction: row; justify-content: center; }
+.recipe { display: grid; grid-template-columns: 200px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #3a3f4a; }
+.recipe .note { font-size: 12px; color: #9aa0ad; }
+.recipe .ok { color: #9ccc65; }
+.recipe .missing { color: #ef9a9a; }
+.hint { font-size: 12px; color: #9aa0ad; margin: 10px 0 0; }
+.frog { text-align: center; }
+.frog img { display: block; width: 400px; max-width: 100%; border-radius: 6px; margin: 0 auto 14px; }
+.frog button { min-width: 90px; text-align: center; font-size: 16px; }
+.ending { text-align: center; }
+#mapview { display: block; border-radius: 6px; border: 2px solid #8d6e63; }
