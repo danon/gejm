@@ -51,16 +51,38 @@ describe('ekwipunek', () => {
   it('HUD pokazuje złoto, ekwipunek i przycisk mapy dopiero z całą mapą', () => {
     const { game } = newGame();
     game.updateHud();
-    expect(document.getElementById('inventory')!.hidden).toBe(true);   // pusty pasek przedmiotów jest schowany
+    expect(document.getElementById('inventory')!.textContent).toBe('pusto');
     game.addItem('kamien');
     game.updateHud();
     expect(document.getElementById('gold')!.textContent).toBe('50g');
     expect(document.querySelectorAll('#inventory .slot')).toHaveLength(1);
-    expect(document.getElementById('inventory')!.hidden).toBe(false);
+    expect(document.querySelector('#inventory .slot')!.textContent).toContain('Kamień');
     expect(document.getElementById('btn-map')!.hidden).toBe(true);
     game.addItem('mapa1'); game.addItem('mapa2');
     game.updateHud();
     expect(document.getElementById('btn-map')!.hidden).toBe(false);
+  });
+});
+
+describe('panel z ekwipunkiem', () => {
+  it('przycisk otwiera i chowa panel; ✕ też go chowa', () => {
+    const { game } = newGame();
+    const eq = document.getElementById('eq')!, btn = document.getElementById('btn-inventory')!;
+    expect(eq.hidden).toBe(true);
+    btn.click();
+    expect(eq.hidden).toBe(false);
+    btn.click();
+    expect(eq.hidden).toBe(true);
+    game.toggleInventory();
+    document.querySelector<HTMLButtonElement>('#eq .close')!.click();
+    expect(eq.hidden).toBe(true);
+  });
+  it('kliknięcie przedmiotu pokazuje jego opis', () => {
+    const { game } = newGame();
+    game.addItem('patyk');
+    game.updateHud();
+    document.querySelector<HTMLButtonElement>('#inventory .slot')!.click();
+    expect(document.querySelector('#modal .text')!.textContent).toContain('Taki se.');
   });
 });
 

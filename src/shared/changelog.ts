@@ -4,6 +4,16 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 19:49', title: 'Ekwipunek w panelu, okna od stałej wysokości',
+    items: [
+      'Ekwipunek nie wisi już na dole planszy. Przycisk „🎒 Ekwipunek” (albo [I]) otwiera panel z prawej; chowa go ten sam przycisk albo ✕.',
+      'Okna zaczynają się zawsze na tej samej wysokości: przeklikaj rozmowę na kilka stron i sklep — górna krawędź ma stać w miejscu, rusza się tylko dolna.',
+      'Na niskim ekranie (telefon poziomo) długie okno, np. sklep, podjeżdża w górę tylko na tyle, żeby się zmieścić.',
+      'Telefon: okno z żabą i hundo mieści się w całości, razem z przyciskami Tak/Nie.',
+      'Okna są nad energią, dymkami i ekwipunkiem (wcześniej te nakładki prześwitywały przez okno rozmowy).',
+    ],
+  },
+  {
     date: '2026-12-05 19:42', title: 'Bez panelu bocznego',
     items: [
       'Panel boczny zniknął. Przyciski (Zadania, Rzemiosło, Mapa, Zmień widok, Pomoc) są w górnym pasku obok złota; na telefonie same ikony.',

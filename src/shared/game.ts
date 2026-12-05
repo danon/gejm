@@ -45,6 +45,7 @@ export type GameCore = ReturnType<typeof createCore>;
 export type Game = GameCore & Story & {
   updateHud(): void;
   openQuests(): void;
+  toggleInventory(open?: boolean): void;
   start(helpText: string): void;
 };
 
@@ -363,13 +364,12 @@ export function createGame(world: World): Game {
   const mapBtn = byId('btn-map');
   function renderHud(): void {
     goldEl.textContent = `${S.gold}g`;
-    // Ekwipunek: pasek przedmiotów na planszy; pusty — schowany
+    // Ekwipunek: lista przedmiotów w wysuwanym panelu
     const ids = Object.keys(S.inv) as ItemId[];
-    invEl.hidden = ids.length === 0;
-    invEl.innerHTML = ids.map(id =>
-      `<button class="slot" data-id="${id}" title="${esc(ITEMS[id].name)}">
-         <span class="icon">${itemIcon(id)}</span>
-         <span class="cnt">${S.inv[id]}</span></button>`).join('');
+    invEl.innerHTML = ids.length === 0 ? '<i>pusto</i>' : ids.map(id =>
+      `<button class="slot" data-id="${id}" title="${esc(ITEMS[id].desc)}">
+         <span class="icon">${itemIcon(id)}</span><span class="name">${esc(ITEMS[id].name)}</span>
+         <span class="cnt">×${S.inv[id]}</span></button>`).join('');
     invEl.querySelectorAll<HTMLButtonElement>('.slot').forEach(b => {
       b.onclick = () => { if (!S.modal) showItem(b.dataset.id as ItemId); };
     });
@@ -386,6 +386,16 @@ export function createGame(world: World): Game {
       e => { if (e.key === 'Escape') core.closeModal(); }, { close: true });
   }
 
+  // Panel z ekwipunkiem: otwiera i chowa go przycisk „Ekwipunek” (albo [I]); można też ✕ w panelu
+  const eqEl = byId('eq'), eqBtn = byId('btn-inventory');
+  function toggleInventory(open: boolean = eqEl.hidden !== false): void {
+    eqEl.hidden = !open;
+    eqBtn.classList.toggle('on', open);
+    eqBtn.setAttribute('aria-pressed', String(open));
+  }
+  eqBtn.onclick = () => { toggleInventory(); eqBtn.blur(); };
+  qs(eqEl, '.close').onclick = () => toggleInventory(false);
+
   byId('btn-quests').onclick = () => { if (!S.modal) openQuests(); };
   byId('btn-craft').onclick = () => { if (!S.modal) openCrafting(); };
   mapBtn.onclick = () => { if (!S.modal) openMap(); };
@@ -394,6 +404,7 @@ export function createGame(world: World): Game {
     ...core,
     ...story,
     openQuests,
+    toggleInventory,
     updateHud() {
       if (S.hudDirty) renderHud();
       energyEl.style.width = `${Math.round(stamina.value * 100)}%`;

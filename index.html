@@ -14,6 +14,7 @@
     <header id="topbar">
       <span class="gold"><span class="gold-icon">💰</span><span id="gold"></span></span>
       <nav class="buttons">
+        <button id="btn-inventory" aria-pressed="false">🎒<span class="lbl">Ekwipunek</span></button>
         <button id="btn-quests">📜<span class="lbl">Zadania</span></button>
         <button id="btn-craft">🔨<span class="lbl">Rzemiosło</span></button>
         <button id="btn-map" hidden>🗺️<span class="lbl">Mapa</span></button>
@@ -25,7 +26,10 @@
     <div id="board">
       <canvas id="game" width="800" height="576"></canvas>
       <div id="energy" title="Energia"><span class="icon">🏃</span><div class="bar"><div class="fill"></div></div></div>
-      <div id="inventory" hidden></div>
+      <aside id="eq" hidden>
+        <header><h2>🎒 Ekwipunek</h2><button class="close" aria-label="Schowaj ekwipunek">✕</button></header>
+        <div id="inventory"></div>
+      </aside>
       <div id="toasts" aria-live="polite"></div>
     </div>
   </div>

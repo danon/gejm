@@ -40,9 +40,16 @@ button {
 button:hover:not(:disabled) { background: #4a5160; border-color: #ffd54f; }
 button:disabled { opacity: 0.4; cursor: default; }
 
-#modal { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; }
+/* Okna zaczynają się zawsze na tej samej wysokości (--modal-top), więc gdy rośnie albo maleje treść
+   (kolejna strona rozmowy, więcej opcji), przesuwa się tylko dolna krawędź. Górna idzie w górę dopiero wtedy,
+   gdy okno nie mieściłoby się na ekranie: odstęp nad oknem (::before) się kurczy, aż do zera. */
+#modal { --modal-top: 15vh; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,0.55);
+  display: flex; flex-direction: column; align-items: center; padding: 8px; }
+#modal::before { content: ''; flex: 0 1 var(--modal-top); min-height: 0; }
+#modal::after { content: ''; flex: 1 1 0; }
 #modal[hidden] { display: none; }
-#modal .box { position: relative; background: #2a2d35; border: 2px solid #ffd54f; border-radius: 10px; padding: 18px; max-width: 640px; }
+#modal .box { position: relative; flex: none; max-height: 100%; overflow-y: auto;
+  background: #2a2d35; border: 2px solid #ffd54f; border-radius: 10px; padding: 18px; max-width: 640px; }
 #modal .box > .close { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; padding: 0; text-align: center; font-size: 16px; }
 #mapview { max-width: 100%; height: auto; }
 #modal h2 { margin: 0 0 12px; color: #ffd54f; }
@@ -75,7 +82,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .recipe .missing { color: #ef9a9a; }
 .hint { font-size: 12px; color: #9aa0ad; margin: 10px 0 0; }
 .frog { text-align: center; }
-.frog img { display: block; width: 400px; max-width: 100%; border-radius: 6px; margin: 0 auto 14px; }
+.frog img { display: block; width: auto; height: auto; max-width: min(400px, 100%); border-radius: 6px; margin: 0 auto 14px;
+  max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); }   /* obrazek + przyciski mieszczą się na ekranie */
+#modal .box:has(.frog) { width: auto; }
 .frog button { min-width: 90px; text-align: center; font-size: 16px; }
 .ending { text-align: center; }
 #mapview { display: block; border-radius: 6px; border: 2px solid #8d6e63; }
@@ -90,16 +99,24 @@ button:disabled { opacity: 0.4; cursor: default; }
 #energy .fill { height: 100%; width: 100%; background: #9ccc65; transition: background 0.2s; }
 #energy .fill.tired { background: #ef9a9a; }
 
-/* Ekwipunek: pasek przedmiotów na dole planszy */
-#inventory { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 4px; padding: 4px;
-  background: rgba(29,31,36,0.75); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; z-index: 4; }
-#inventory[hidden] { display: none; }
-#board:has(#inventory:not([hidden])) #toasts { bottom: 66px; }   /* dymki nad paskiem przedmiotów */
-.slot { position: relative; width: 44px; height: 44px; padding: 0; text-align: center;
+/* Ekwipunek: panel wysuwany z prawej strony planszy (przycisk „Ekwipunek” albo [I]) */
+#eq { position: absolute; top: 3px; right: 3px; bottom: 3px; width: 220px; display: flex; flex-direction: column;
+  background: rgba(36,39,46,0.94); border-left: 1px solid #3a3f4a; border-radius: 0 4px 4px 0; z-index: 4;
+  animation: eq-in 0.2s ease-out; }
+#eq[hidden] { display: none; }
+#eq header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 6px 12px; }
+#eq h2 { margin: 0; font-size: 14px; color: #ffd54f; }
+#eq .close { width: 30px; height: 30px; padding: 0; text-align: center; }
+#inventory { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 0 8px 8px; color: #9aa0ad; }
+.slot { display: flex; align-items: center; gap: 8px; width: 100%; padding: 4px 8px; text-align: left;
   background: #1d1f24; border: 1px solid #444a57; border-radius: 6px; cursor: pointer; }
 .slot:hover { border-color: #ffd54f; }
-.slot .icon { font-size: 24px; }
-.slot .cnt { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: #fff; font-weight: bold; }
+.slot .icon { font-size: 22px; width: 28px; text-align: center; }
+.slot .name { flex: 1; font-size: 13px; color: #e6eaf3; }
+.slot .cnt { font-size: 12px; color: #ffd54f; font-weight: bold; }
+#topbar #btn-inventory.on { background: #4a5160; border-color: #ffd54f; }
+#board:has(#eq:not([hidden])) #energy { right: 236px; }   /* energia obok otwartego ekwipunku */
+@keyframes eq-in { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 
 /* Lista zadań i lista zmian (okna) */
 .quests { margin: 0; padding-left: 18px; }
@@ -144,8 +161,7 @@ body[data-mode="topdown"] #touch .jump, body[data-mode="topdown"] #touch .hook {
   canvas#game { width: 100%; height: auto; }
   .toast { font-size: 12px; padding: 5px 10px; }
   #topbar .buttons button { min-height: 40px; }
-  #modal { align-items: flex-end; padding: 8px; }
-  #modal .box, #modal .box:has(.dialog), #modal .box:has(#mapview) { width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; margin: 0 auto; }
+  #modal .box, #modal .box:has(.dialog), #modal .box:has(#mapview) { width: 100%; max-width: 640px; }
   .dialog { gap: 10px; }
   .dialog .portrait { font-size: 40px; }
   .options button { min-height: 44px; }
@@ -167,10 +183,9 @@ body.touch #topbar .buttons button { font-size: 18px; padding: 2px 10px; }
   body.touch #topbar .buttons button { min-height: 32px; }
   body.touch canvas#game { height: auto; margin: 0;
     width: min(100vw - 8px, (100vh - 48px) * 800 / 576); width: min(100vw - 8px, (100dvh - 48px) * 800 / 576); }
-  body.touch .slot { width: 38px; height: 38px; }
-  body.touch .slot .icon { font-size: 20px; }
-  body.touch #board:has(#inventory:not([hidden])) #toasts { bottom: auto; }
-  body.touch #modal .box { max-height: calc(100dvh - 16px); }
+  body.touch #eq { width: 180px; }
+  body.touch #board:has(#eq:not([hidden])) #energy { right: 194px; }
+  body.touch .slot { min-height: 36px; }
   body.touch .options button { min-height: 38px; }
   body.touch #touch { position: fixed; inset: auto 0 10px 0; flex-direction: row-reverse;
     padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); pointer-events: none; z-index: 5; }

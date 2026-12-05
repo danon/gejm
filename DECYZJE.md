@@ -56,7 +56,10 @@ Trzy filary: **player – communication – appeal**.
 - Naraz widać najwyżej 3 dymki.
 - Na telefonie dymki są u góry planszy, żeby nie zasłaniały gałki.
 - Nazwa gry „Gejm” nie jest pokazywana na ekranie. Złoto widać zawsze w górnym pasku.
-- Nie ma panelu bocznego. Energia jest nakładką na planszy, ekwipunek to pasek przedmiotów na planszy, a rzemiosło, pomoc, zadania i zmiana widoku to przyciski w górnym pasku.
+- Nie ma stałego panelu bocznego. Energia jest nakładką na planszy, a rzemiosło, pomoc, zadania i zmiana widoku to przyciski w górnym pasku.
+- Ekwipunek nie jest pokazywany na dole planszy. Przycisk „Ekwipunek” w górnym pasku otwiera boczny panel z ekwipunkiem, który można schować.
+- Okna (rozmowy, sklep itd.) zaczynają się zawsze na tej samej wysokości od góry. Gdy zmienia się wysokość okna, przesuwa się tylko dolna krawędź. Górna przesuwa się w górę tylko wtedy, gdy okno nie zmieściłoby się na ekranie.
+- Na telefonie okno z żabą i hundo mieści się na ekranie w całości, razem z przyciskami.
 - Na telefonie gałka jest w prawym dolnym rogu, a przyciski (akcja, bieg, skok, hak) po lewej.
 - Na telefonie dymek z opisem postaci (imię, rodzaj, czy można pogadać) pokazuje się sam, gdy stoisz przy postaci — bo nie da się najechać na nią myszą.
 - Okno pomocy jest małe i opisuje tylko sterowanie w aktualnym widoku (bez sekcji „Zawsze”).

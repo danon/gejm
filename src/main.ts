@@ -76,6 +76,7 @@ window.addEventListener('keydown', e => {
   if (!e.repeat && e.code === 'Tab') return switchMode();
   if (!e.repeat && e.code === 'KeyC') return game.openCrafting();
   if (!e.repeat && e.code === 'KeyM') return game.openMap();
+  if (!e.repeat && e.code === 'KeyI') return game.toggleInventory();
   if (!e.repeat && e.code === 'KeyH') return openHelp();
   active.keyDown(e);
 });
