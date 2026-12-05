@@ -1,0 +1,452 @@
+// Wersja z góry: swobodne chodzenie (360°) po mapie z kafelków.
+// Fabuła, przedmioty i postacie są wspólne (src/shared).
+
+import { createGame } from '../shared/game.js';
+import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
+import { ITEMS } from '../shared/items.js';
+import { Sprites } from '../shared/sprites.js';
+import { pick } from '../shared/util.js';
+import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld } from './world.js';
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const VIEW_W = canvas.width;
+const VIEW_H = canvas.height;
+const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+const PLAYER_SPEED = 4.5;   // kafelki na sekundę
+const PLAYER_R = 0.3;       // promień ciała (w kafelkach)
+const NPC_R = 0.35;
+const CREATURE_R = 0.3;
+const TALK_RANGE = 1.4;
+const MAX_GOWNO_ON_MAP = 14;
+const FROG_RANGE = 1.6;     // żaba zaczepia, gdy przechodzisz tak blisko
+const FROG_COOLDOWN = 30;   // ta sama żaba odezwie się znowu po tylu sekundach
+const FROG_GAP = 4;         // przerwa między ofertami różnych żab
+
+const world = buildWorld();
+const player = { x: world.playerStart.x, y: world.playerStart.y, dir: { x: 0, y: 1 }, walking: false, face: 1, phase: 0 };
+let time = 0;
+let frogReadyAt = 3;
+
+// ===== Wejście =====
+const DIRS = {
+  ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
+  ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
+};
+const held = [];
+const mouse = { x: 0, y: 0, down: false };
+const cam = { x: 0, y: 0 };
+
+// ===== Pomocnicze =====
+const idx = (x, y) => y * MAP_W + x;
+const tileAt = (x, y) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) ? T.TREE : world.tiles[idx(x, y)];
+const solidAt = (x, y) => SOLID_TILES.has(tileAt(Math.floor(x), Math.floor(y)));
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const ctype = e => CHARACTER_TYPES[e.type];
+
+// ===== Mapa (cache) =====
+const mapCanvas = document.createElement('canvas');
+mapCanvas.width = MAP_W * TILE;
+mapCanvas.height = MAP_H * TILE;
+const mctx = mapCanvas.getContext('2d');
+
+function hash(x, y) {
+  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function emoji(c, ch, x, y, size) {
+  c.font = `${size}px ${EMOJI_FONT}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(ch, x, y);
+}
+
+function renderMapCache() {
+  const c = mctx;
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const t = world.tiles[idx(x, y)];
+    const px = x * TILE, py = y * TILE, h = hash(x, y);
+    const cx = px + TILE / 2, cy = py + TILE / 2;
+    c.fillStyle = h < 0.5 ? '#5da34e' : '#589c49';
+    if (t === T.PATH) c.fillStyle = h < 0.5 ? '#c9a66b' : '#c4a065';
+    if (t === T.WATER) c.fillStyle = '#3b7dd8';
+    if (t === T.ROOF) c.fillStyle = '#a33d2f';
+    if (t === T.WALL || t === T.DOOR) c.fillStyle = '#e0cfa8';
+    c.fillRect(px, py, TILE, TILE);
+
+    switch (t) {
+      case T.TREE:
+      case T.HIDDEN:
+        emoji(c, h < 0.6 ? '🌲' : '🌳', cx, cy, 28);
+        break;
+      case T.FLOWER:
+        emoji(c, ['🌼', '🌸', '🌷'][Math.floor(h * 3)], cx, cy, 14);
+        break;
+      case T.WATER:
+        c.strokeStyle = 'rgba(255,255,255,0.25)';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(px + 8 + h * 16, py + 10 + h * 12, 5, 0.2, Math.PI - 0.2);
+        c.stroke();
+        break;
+      case T.ROOF:
+        c.fillStyle = '#8c3226';
+        for (let i = 4; i < TILE; i += 8) c.fillRect(px, py + i, TILE, 2);
+        break;
+      case T.DOOR:
+        c.fillStyle = '#6b4423';
+        c.fillRect(px + 8, py + 6, 16, 26);
+        break;
+      case T.CABIN:
+        emoji(c, '🏚️', cx, cy, 30);
+        break;
+      case T.FIRE:
+        emoji(c, '🔥', cx, cy, 24);
+        break;
+    }
+  }
+  // Duże obiekty na wierzchu
+  emoji(c, '🌳', 14 * TILE + 16, 5 * TILE + 12, 46);
+  emoji(c, '⛪', 6 * TILE + 16, 12 * TILE + 16, 30);
+  emoji(c, '🏪', 15 * TILE + 16, 12 * TILE + 16, 30);
+}
+
+// ===== Wspólna gra =====
+const game = createGame({
+  places: {
+    meadow: 'na łące na wschód od wioski',
+    oak: 'na północ od wioski',
+    route: 'ukryta ścieżka na wschód od łąki',
+    revealLog: 'Mapa pokazuje ukrytą ścieżkę przez wschodni las. Drzewa, których tam nie ma...',
+    ending: 'Siedzicie przy ognisku, mops chrapie, a czarodziejskie istoty tańczą do przesteru.',
+  },
+  mapSize: { w: MAP_W * 6, h: MAP_H * 6 },
+  drawMap(mv, w, h) {
+    const sc = w / MAP_W;
+    mv.filter = 'sepia(0.8)';
+    mv.drawImage(mapCanvas, 0, 0, w, h);
+    mv.filter = 'none';
+    mv.strokeStyle = '#b71c1c';
+    mv.lineWidth = 2;
+    mv.setLineDash([4, 3]);
+    mv.beginPath();
+    mv.moveTo(36 * sc, 15.5 * sc);
+    mv.lineTo(40.5 * sc, 15.5 * sc);
+    mv.lineTo(40.5 * sc, 7 * sc);
+    mv.stroke();
+    mv.setLineDash([]);
+    mv.font = 'bold 22px sans-serif';
+    mv.fillStyle = '#b71c1c';
+    mv.textAlign = 'center';
+    mv.textBaseline = 'middle';
+    mv.fillText('X', 43 * sc, 6 * sc);
+    mv.fillStyle = '#1565c0';
+    mv.beginPath();
+    mv.arc(player.x * sc, player.y * sc, 4, 0, Math.PI * 2);
+    mv.fill();
+  },
+  revealPath() {
+    for (const i of world.hidden) world.tiles[i] = T.PATH;
+    renderMapCache();
+  },
+  stepAside(capTen) { capTen.x = 8.3; capTen.y = 16.5; },
+  onModalOpen() { held.length = 0; mouse.down = false; },
+});
+const { S, log } = game;
+
+// ===== Ruch i kolizje =====
+function hitsTiles(x, y, r) {
+  return solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
+}
+// Stojące postacie (NPC) blokują drogę; ruch, który oddala od nich, zawsze jest dozwolony
+function hitsNpc(body, x, y, r) {
+  for (const o of world.entities) {
+    if (o === body || o.kind !== 'npc') continue;
+    const d = Math.hypot(o.x - x, o.y - y);
+    if (d < r + NPC_R && d < dist(o, body)) return true;
+  }
+  return false;
+}
+// Przesuwa ciało o tyle, ile się da (dosuwa do ściany zamiast stawać przed nią)
+function moveBody(body, dx, dy, r, collideNpcs) {
+  const free = (x, y) => !hitsTiles(x, y, r) && !(collideNpcs && hitsNpc(body, x, y, r));
+  let moved = false;
+  for (let i = 0; i < 4 && dx; i++, dx /= 2) {
+    if (free(body.x + dx, body.y)) { body.x += dx; moved = true; break; }
+  }
+  for (let i = 0; i < 4 && dy; i++, dy /= 2) {
+    if (free(body.x, body.y + dy)) { body.y += dy; moved = true; break; }
+  }
+  return moved;
+}
+
+// ===== Cel interakcji =====
+const INTERACTIVE_TILES = new Set([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER]);
+
+function findTarget() {
+  const ds = { x: world.digSpot.x + 0.5, y: world.digSpot.y + 0.5 };
+  if (game.canDig() && dist(player, ds) < 1.3) return { type: 'dig', x: ds.x, y: ds.y };
+
+  let best = null, bestScore = Infinity;
+  for (const e of world.entities) {
+    if (e.kind === 'frog') continue; // żaba sama zaczepia, z nią się nie rozmawia
+    const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
+    if (d > TALK_RANGE) continue;
+    const facing = d < 0.01 ? 1 : (dx * player.dir.x + dy * player.dir.y) / d;
+    if (facing < -0.2) continue;
+    const score = d - facing * 0.5;
+    if (score < bestScore) { bestScore = score; best = e; }
+  }
+  if (best) return { type: 'entity', e: best, x: best.x, y: best.y };
+
+  const tx = Math.floor(player.x + player.dir.x * 0.75), ty = Math.floor(player.y + player.dir.y * 0.75);
+  const t = tileAt(tx, ty);
+  if (INTERACTIVE_TILES.has(t)) return { type: 'tile', t, tx, ty, x: tx + 0.5, y: ty + 0.5 };
+  return null;
+}
+
+// ===== Rysowanie =====
+function nameTag(text, x, y, color) {
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+function render() {
+  cam.x = Math.round(Math.max(0, Math.min(player.x * TILE - VIEW_W / 2, MAP_W * TILE - VIEW_W)));
+  cam.y = Math.round(Math.max(0, Math.min(player.y * TILE - VIEW_H / 2, MAP_H * TILE - VIEW_H)));
+
+  ctx.drawImage(mapCanvas, cam.x, cam.y, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H);
+  ctx.save();
+  ctx.translate(-cam.x, -cam.y);
+
+  // Znak X
+  if (game.canDig()) {
+    const { x, y } = world.digSpot;
+    emoji(ctx, '❌', x * TILE + 16, y * TILE + 16, 20 + Math.sin(time * 4) * 2);
+  }
+
+  // Przedmioty na ziemi
+  for (const [k, id] of world.items) {
+    const [x, y] = k.split(',').map(Number);
+    emoji(ctx, ITEMS[id].icon, x * TILE + 16, y * TILE + 18, id === 'gowno' ? 18 : 16);
+  }
+
+  // Postacie (sortowane po y)
+  const drawables = [...world.entities, player].sort((a, b) => a.y - b.y);
+  for (const e of drawables) {
+    const cx = e.x * TILE;
+    const cy = e.y * TILE;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + 12, 10, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const look = e === player ? LOOKS.player : e.kind === 'frog' ? LOOKS.frog : e.kind === 'creature' ? LOOKS[e.type] : LOOKS[e.id];
+    if (e.kind === 'npc') {
+      // Stojące postacie odwracają się w stronę gracza
+      if (Math.abs(player.x - e.x) > 0.2 && dist(player, e) < 4) e.face = Math.sign(player.x - e.x);
+    }
+    Sprites.draw(ctx, look, cx, cy, {
+      time, phase: e.phase || 0, walking: !!e.walking,
+      face: e.face || 1, side: !!e.side, back: !!e.back,
+    });
+    if (e.kind === 'creature') {
+      const t = ctype(e);
+      if (t.rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', cx + 12, cy - 16, 12);
+      nameTag(t.name, cx, cy - 24, t.rodzaj === MAGICAL ? '#d1b3ff' : '#cfd3dc');
+    } else if (e.kind === 'npc') {
+      nameTag(game.nameOf(e), cx, cy - 24, '#fff');
+    }
+  }
+
+  // Podpowiedź interakcji
+  const target = !game.isBusy() && findTarget();
+  if (target) {
+    const px = target.x * TILE, py = target.y * TILE - 38;
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(px - 7, py - 7, 14, 14);
+    ctx.fillStyle = '#ffd54f';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('E', px, py);
+  }
+  ctx.restore();
+}
+
+// ===== Żaby: same ofiarują hundo, gdy przechodzisz obok =====
+function checkFrogs() {
+  if (time < frogReadyAt) return;
+  for (const f of world.entities) {
+    if (f.kind !== 'frog' || time < f.readyAt || dist(f, player) > FROG_RANGE) continue;
+    f.readyAt = time + FROG_COOLDOWN;
+    frogReadyAt = time + FROG_GAP;
+    game.offerHundo();
+    return;
+  }
+}
+
+// ===== Interakcje ze światem =====
+const EMPTY_TREE = ['Same liście.', 'Nic tu nie ma.', 'Wiewiórka patrzy na ciebie z wyrzutem.', 'To drzewo nie ma dla ciebie gałęzi.'];
+
+function interact() {
+  const target = findTarget();
+  if (!target) return;
+  if (target.type === 'dig') return game.dig();
+  if (target.type === 'entity') return game.talkTo(target.e);
+  const i = idx(target.tx, target.ty);
+  switch (target.t) {
+    case T.TREE:
+      if (world.branchTrees.has(i)) {
+        world.branchTrees.delete(i);
+        game.addItem('galez');
+        log('Grzebiesz w koronie drzewa i znajdujesz gałęź.');
+      } else log(pick(EMPTY_TREE));
+      break;
+    case T.HIDDEN: log('Te drzewa wyglądają dziwnie... jakby ktoś je tu namalował.'); break;
+    case T.OAK: log('Stary Dąb. Pamięta czasy, kiedy grunge był nowy.'); break;
+    case T.WATER: log('Woda. Mokra.'); break;
+    case T.DOOR: log('Zamknięte. Na drzwiach kartka: „Zaraz wracam”.'); break;
+    case T.CABIN: log('Chatka. Ze środka dochodzi cichy przester.'); break;
+    case T.FIRE: log('Ognisko. Ciepłe i grunge’owe.'); break;
+  }
+}
+
+function pickUpItems() {
+  const k = Math.floor(player.x) + ',' + Math.floor(player.y);
+  const it = world.items.get(k);
+  if (!it) return;
+  world.items.delete(k);
+  game.pickUp(it);
+}
+
+// ===== Aktualizacja =====
+// Ustawia, w którą stronę patrzy postać, na podstawie kierunku ruchu
+function setFacing(e, vx, vy) {
+  if (Math.abs(vx) > 0.15) e.face = Math.sign(vx);
+  e.side = Math.abs(vx) > Math.abs(vy);
+  e.back = vy < -0.6;
+}
+
+function updatePlayer(dt) {
+  let vx = 0, vy = 0;
+  for (const c of held) { vx += DIRS[c][0]; vy += DIRS[c][1]; }
+  if (!vx && !vy && mouse.down) {
+    // Przytrzymany przycisk myszy: idź w stronę kursora, w dowolnym kierunku
+    vx = (cam.x + mouse.x) / TILE - player.x;
+    vy = (cam.y + mouse.y) / TILE - player.y;
+    if (Math.hypot(vx, vy) < 0.2) vx = vy = 0;
+  }
+  const len = Math.hypot(vx, vy);
+  player.walking = len > 0;
+  if (!len) return;
+  vx /= len; vy /= len;
+  player.dir = { x: vx, y: vy };
+  setFacing(player, vx, vy);
+  moveBody(player, vx * PLAYER_SPEED * dt, vy * PLAYER_SPEED * dt, PLAYER_R, true);
+  pickUpItems();
+  checkFrogs();
+}
+
+const randomPointIn = r => ({ x: r.x0 + 0.5 + Math.random() * (r.x1 - r.x0), y: r.y0 + 0.5 + Math.random() * (r.y1 - r.y0) });
+
+function followPlayer(e, dt) {
+  const d = dist(e, player);
+  e.walking = d > 1.1;
+  if (d > 8) { e.x = player.x - player.dir.x; e.y = player.y - player.dir.y; return; }
+  if (!e.walking) return;
+  const step = Math.min(d - 1.1, 5 * dt);
+  setFacing(e, player.x - e.x, player.y - e.y);
+  e.x += (player.x - e.x) / d * step;
+  e.y += (player.y - e.y) / d * step;
+}
+
+function dropGowno(e) {
+  const tx = Math.floor(e.x), ty = Math.floor(e.y), k = tx + ',' + ty;
+  const onMap = [...world.items.values()].filter(v => v === 'gowno').length;
+  if (world.items.has(k) || solidAt(e.x, e.y) || onMap >= MAX_GOWNO_ON_MAP) return;
+  world.items.set(k, 'gowno');
+  if (dist(e, player) <= 10) game.noticeDrop(e);
+}
+
+function updateCreature(e, dt) {
+  if (e.type === 'mops' && S.mopsFollowing) return followPlayer(e, dt);
+  const t = ctype(e);
+  if (t.rodzaj === MAGICAL) {
+    e.poop -= dt;
+    if (e.poop <= 0) { e.poop = 7 + Math.random() * 9; dropGowno(e); }
+  }
+  e.walking = false;
+  if (e.wait > 0) { e.wait -= dt; return; }
+  if (!e.target) e.target = randomPointIn(AREAS[t.home]);
+  const dx = e.target.x - e.x, dy = e.target.y - e.y, d = Math.hypot(dx, dy);
+  if (d < 0.1) { e.target = null; e.wait = 0.8 + Math.random() * 2; return; }
+  const step = Math.min(d, t.speed * dt);
+  setFacing(e, dx, dy);
+  if (moveBody(e, dx / d * step, dy / d * step, CREATURE_R, false)) e.walking = true;
+  else { e.target = null; e.wait = 0.4; }
+}
+
+function update(dt) {
+  time += dt;
+  if (game.isBusy()) return;
+  updatePlayer(dt);
+  for (const e of world.entities) if (e.kind === 'creature') updateCreature(e, dt);
+}
+
+// ===== Klawiatura i mysz =====
+window.addEventListener('keydown', e => {
+  if (DIRS[e.code] || e.code === 'Space') e.preventDefault();
+  if (game.isBusy()) { if (!e.repeat) game.onKey(e); return; }
+  if (DIRS[e.code]) { if (!held.includes(e.code)) held.push(e.code); return; }
+  if (e.repeat) return;
+  if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') interact();
+  else if (e.code === 'KeyC') game.openCrafting();
+  else if (e.code === 'KeyM') game.openMap();
+});
+window.addEventListener('keyup', e => {
+  const i = held.indexOf(e.code);
+  if (i >= 0) held.splice(i, 1);
+});
+const setMouse = e => {
+  const r = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - r.left) * (VIEW_W / r.width);
+  mouse.y = (e.clientY - r.top) * (VIEW_H / r.height);
+};
+canvas.addEventListener('mousedown', e => { if (e.button === 0 && !game.isBusy()) { setMouse(e); mouse.down = true; } });
+window.addEventListener('mousemove', setMouse);
+window.addEventListener('mouseup', () => { mouse.down = false; });
+window.addEventListener('blur', () => { held.length = 0; mouse.down = false; });
+
+// ===== Pętla =====
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  update(dt);
+  render();
+  game.updateHud();
+  requestAnimationFrame(frame);
+}
+
+// Konsola deweloperska (F12): debug.game.addItem('gowno', 2), debug.tp(15, 7), debug.S.gold = 500
+window.debug = {
+  game, S, player, world, interact,
+  tp(x, y) { player.x = x + 0.5; player.y = y + 0.5; },
+  face(dx, dy) { const l = Math.hypot(dx, dy) || 1; player.dir = { x: dx / l, y: dy / l }; },
+  step: dt => update(dt),
+  modalButtons: () => [...document.querySelectorAll('#modal button')].map(b => b.textContent.trim()),
+  click: label => [...document.querySelectorAll('#modal button')].find(b => b.textContent.includes(label)).click(),
+};
+
+renderMapCache();
+game.start('Sterowanie: WASD/strzałki (też po skosie) albo przytrzymaj mysz — ruch, E/Spacja — interakcja, C — rzemiosło, M — mapa.');
+requestAnimationFrame(frame);

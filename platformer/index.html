@@ -2,8 +2,8 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <title>Mapa do Kurta — platformówka (prototyp)</title>
-  <link rel="stylesheet" href="../game/style.css">
+  <title>Mapa do Kurta — platformówka</title>
+  <link rel="stylesheet" href="../src/shared/style.css">
   <style>
     canvas#game { cursor: crosshair; image-rendering: auto; }
     #modal .box:has(#mapview) { max-width: 680px; }
@@ -33,10 +33,10 @@
         E — rozmowa / kopanie<br>
         1–9 — wybór opcji, Esc — zamknij
       </section>
+      <a class="switch" href="../topdown/">↔ Wersja z góry</a>
     </aside>
   </div>
   <div id="modal" hidden></div>
-  <script src="js/content.js"></script>
-  <script src="js/game.js"></script>
+  <script type="module" src="../src/platformer/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,250 @@
+// Wspólny rdzeń gry: stan, ekwipunek, dziennik, okna, rzemiosło, żaba, mapa i fabuła.
+// Wersje gry (z góry, platformówka) dostarczają tylko świat: ruch, rysowanie i miejsca.
+
+import { ITEMS, RECIPES } from './items.js';
+import { NPCS, CHARACTER_TYPES } from './characters.js';
+import { createStory } from './story.js';
+import { esc } from './util.js';
+
+const TOAD_URL = new URL('./img/toad.webp', import.meta.url).href;
+
+
+/**
+ * world — to, co dostarcza konkretna wersja gry:
+ *   places:     { meadow, oak, route, revealLog, ending } — opisy miejsc w tekstach
+ *   gossip:     dodatkowe kwestie babki Haliny (opcjonalne)
+ *   mapSize:    { w, h } — rozmiar podglądu mapy
+ *   drawMap(ctx, w, h) — rysuje podgląd mapy do Kurta
+ *   revealPath()       — otwiera ukryte przejście po przeczytaniu mapy
+ *   stepAside(capTen)  — Cap Ten robi krok w bok
+ *   onModalOpen()      — np. puszcza wciśnięte klawisze
+ */
+export function createGame(world) {
+  const S = {
+    gold: 0,
+    inv: {},
+    quests: { main: 0, pokora: 0 },
+    rumor: false,          // gracz usłyszał plotkę o mapie
+    capTenMet: false,
+    menelAsked: false,
+    dug: false,
+    mapRead: false,
+    mopsFollowing: false,
+    kurtKnown: false,
+    halinaLine: 0,
+    hundosTaken: 0,
+    gzgMade: 0,
+    firstGowno: true,
+    modal: null,
+    hudDirty: true,
+  };
+
+  // ===== Ekwipunek =====
+  const count = id => S.inv[id] || 0;
+  const has = (id, n = 1) => count(id) >= n;
+  function addItem(id, n = 1) { S.inv[id] = count(id) + n; S.hudDirty = true; }
+  function takeItem(id, n = 1) { S.inv[id] = count(id) - n; if (S.inv[id] <= 0) delete S.inv[id]; S.hudDirty = true; }
+  function addGold(n) { S.gold += n; S.hudDirty = true; }
+  function setMain(n) { S.quests.main = n; S.hudDirty = true; }
+
+  // ===== Dziennik =====
+  const logEl = document.getElementById('log');
+  const logLines = [];
+  function log(msg) {
+    logLines.push(msg);
+    if (logLines.length > 6) logLines.shift();
+    logEl.innerHTML = logLines.map(l => `<div>${esc(l)}</div>`).join('');
+  }
+
+  // ===== Okna modalne =====
+  const modalEl = document.getElementById('modal');
+  function openModal(html, keyHandler) {
+    modalEl.innerHTML = `<div class="box">${html}</div>`;
+    modalEl.hidden = false;
+    S.modal = { keyHandler };
+    world.onModalOpen?.();
+  }
+  function closeModal() {
+    modalEl.hidden = true;
+    modalEl.innerHTML = '';
+    S.modal = null;
+    S.hudDirty = true;
+  }
+
+  function showDialog(speaker, portrait, text, options = [{ label: 'Dalej' }]) {
+    const opts = options.filter(o => !o.when || o.when());
+    const choose = i => { const o = opts[i]; if (!o) return; closeModal(); if (o.action) o.action(); };
+    openModal(`
+      <div class="dialog">
+        <div class="portrait">${portrait}</div>
+        <div class="body">
+          <div class="speaker">${esc(speaker)}</div>
+          <div class="text">${esc(text).replace(/\n/g, '<br>')}</div>
+          <div class="options">${opts.map((o, i) => `<button data-i="${i}">${i + 1}. ${esc(o.label)}</button>`).join('')}</div>
+        </div>
+      </div>`, e => {
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= opts.length) choose(n - 1);
+      else if ((e.key === 'Enter' || e.code === 'Space' || e.code === 'KeyE') && opts.length === 1) choose(0);
+      else if (e.key === 'Escape') closeModal();
+    });
+    modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => choose(+b.dataset.i); });
+  }
+
+  function showItem(id) {
+    const it = ITEMS[id];
+    const opts = [];
+    if (id === 'mapa') opts.push({ label: 'Obejrzyj mapę', action: openMap });
+    opts.push({ label: 'Zamknij' });
+    showDialog(it.name, it.icon, `${it.desc}\n\nMasz: ${count(id)}`, opts);
+  }
+
+  // ===== Rzemiosło =====
+  function openCrafting() {
+    const rows = RECIPES.map((r, i) => {
+      const ok = Object.entries(r.needs).every(([id, n]) => has(id, n));
+      const needs = Object.entries(r.needs).map(([id, n]) =>
+        `<span class="${has(id, n) ? 'ok' : 'missing'}">${ITEMS[id].icon} ${esc(ITEMS[id].name)} ${count(id)}/${n}</span>`).join(' + ');
+      return `<div class="recipe">
+        <div class="out">${ITEMS[r.out].icon} <b>${esc(ITEMS[r.out].name)}</b><div class="note">${esc(r.note)}</div></div>
+        <div class="needs">${needs}</div>
+        <button data-i="${i}" ${ok ? '' : 'disabled'}>${i + 1}. Zrób</button>
+      </div>`;
+    }).join('');
+    openModal(`<h2>🔨 Rzemiosło</h2>${rows}<p class="hint">[1-${RECIPES.length}] zrób · [C/Esc] zamknij</p>`, e => {
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= RECIPES.length) craft(n - 1);
+      else if (e.key === 'Escape' || e.code === 'KeyC') closeModal();
+    });
+    modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => craft(+b.dataset.i); });
+  }
+
+  function craft(i) {
+    const r = RECIPES[i];
+    if (!Object.entries(r.needs).every(([id, n]) => has(id, n))) return;
+    for (const [id, n] of Object.entries(r.needs)) takeItem(id, n);
+    addItem(r.out);
+    if (r.out === 'gzg') {
+      S.gzgMade++;
+      log('Tworzysz gówno z gównem. Jakość: tragiczna. Dokładnie tak, jak miało być.');
+    } else if (r.out === 'mapa') {
+      log('Połówki pasują. Prawie. Mapa do Kurta jest cała. Przeczytaj ją [M].');
+    } else {
+      log(`Tworzysz: ${ITEMS[r.out].name}.`);
+    }
+    openCrafting();
+  }
+
+  // ===== Mapa do Kurta =====
+  function openMap() {
+    if (!has('mapa')) {
+      log(has('mapa1') ? 'Połowa mapy pokazuje głównie... połowę. Potrzebna druga.' : 'Nie masz żadnej mapy.');
+      return;
+    }
+    if (!S.mapRead) {
+      S.mapRead = true;
+      world.revealPath();
+      if (S.quests.main < 4) setMain(4);
+      log(world.places.revealLog);
+    }
+    const { w, h } = world.mapSize;
+    openModal(`<h2>🗺️ Mapa do Kurta</h2><canvas id="mapview" width="${w}" height="${h}"></canvas>
+      <p class="hint">„On żyje.” — ktoś dopisał ołówkiem. [M/Esc] zamknij</p>`, e => {
+      if (e.key === 'Escape' || e.code === 'KeyM') closeModal();
+    });
+    world.drawMap(document.getElementById('mapview').getContext('2d'), w, h);
+  }
+
+  // ===== Żaba: sama ofiaruje hundo, kiedy przechodzisz obok =====
+  function offerHundo() {
+    const answer = yes => {
+      closeModal();
+      if (yes) {
+        addGold(100);
+        S.hundosTaken++;
+        log('Żaba kiwa głową z aprobatą. +100g');
+      } else {
+        log('Żaba patrzy na ciebie z głębokim rozczarowaniem.');
+      }
+    };
+    openModal(`<div class="frog">
+        <img src="${TOAD_URL}" alt="Toad hands you a hundo. Do you accept?">
+        <div class="options row"><button id="frog-yes">1. Tak</button><button id="frog-no">2. Nie</button></div>
+      </div>`, e => {
+      if (e.key === '1' || e.key === 'Enter' || e.code === 'KeyT') answer(true);
+      else if (e.key === '2' || e.key === 'Escape' || e.code === 'KeyN') answer(false);
+    });
+    document.getElementById('frog-yes').onclick = () => answer(true);
+    document.getElementById('frog-no').onclick = () => answer(false);
+  }
+
+  function showEnding() {
+    openModal(`<div class="ending">
+        <h2>🎸 KONIEC PROTOTYPU 🎸</h2>
+        <p>Kurt żyje. Mapa nie kłamała.<br>${esc(world.places.ending)}</p>
+        <p>Złoto: <b>${S.gold}g</b><br>Przyjęte hundo od żab: <b>${S.hundosTaken}</b><br>Wyprodukowane gówna z gównem: <b>${S.gzgMade}</b></p>
+        <div class="options"><button id="end-ok">Graj dalej</button></div>
+      </div>`, e => { if (e.key === 'Enter' || e.key === 'Escape') closeModal(); });
+    document.getElementById('end-ok').onclick = closeModal;
+  }
+
+  // ===== Podnoszenie i zostawianie przedmiotów =====
+  function pickUp(id) {
+    addItem(id);
+    if (id === 'gowno' && S.firstGowno) {
+      S.firstGowno = false;
+      log('Podnosisz gówno. Gołymi rękami. Szacunek.');
+    } else log(`Podnosisz: ${ITEMS[id].name}.`);
+  }
+  function noticeDrop(e) {
+    log(`${CHARACTER_TYPES[e.type].name} zostawia po sobie... coś. 💩`);
+  }
+
+  // Imię widoczne nad postacią
+  function nameOf(e) {
+    if (e.kind === 'creature') return CHARACTER_TYPES[e.type].name;
+    const n = NPCS[e.id];
+    return n.hiddenName && !S.kurtKnown ? n.hiddenName : n.name;
+  }
+
+  const game = {
+    S, world, count, has, addItem, takeItem, addGold, setMain, log,
+    openModal, closeModal, showDialog, showItem, openCrafting, craft, openMap, offerHundo, showEnding,
+    pickUp, noticeDrop, nameOf,
+    isBusy: () => !!S.modal,
+    onKey: e => S.modal.keyHandler(e),
+  };
+  const story = createStory(game);
+  Object.assign(game, story);
+
+  // ===== HUD =====
+  const goldEl = document.getElementById('gold');
+  const questsEl = document.getElementById('quests');
+  const invEl = document.getElementById('inventory');
+  function renderHud() {
+    goldEl.textContent = `${S.gold}g`;
+    questsEl.innerHTML = story.questTexts().map(q =>
+      `<li class="${q.done ? 'done' : ''}"><b>${esc(q.title)}</b><br>${esc(q.text)}</li>`).join('');
+    const ids = Object.keys(S.inv);
+    invEl.innerHTML = ids.length === 0 ? '<i>pusto</i>' : ids.map(id =>
+      `<button class="slot" data-id="${id}" title="${esc(ITEMS[id].name)}">
+         <span class="icon ${ITEMS[id].icon.length > 2 ? 'small' : ''}">${ITEMS[id].icon}</span>
+         <span class="cnt">${S.inv[id]}</span></button>`).join('');
+    invEl.querySelectorAll('.slot').forEach(b => { b.onclick = () => { if (!S.modal) showItem(b.dataset.id); }; });
+    S.hudDirty = false;
+  }
+  game.updateHud = () => { if (S.hudDirty) renderHud(); };
+
+  document.getElementById('btn-craft').onclick = () => { if (!S.modal) openCrafting(); };
+  document.getElementById('btn-map').onclick = () => { if (!S.modal) openMap(); };
+
+  game.start = helpText => {
+    renderHud();
+    log(helpText);
+    showDialog('Wędrówka', '🎒',
+      'Po długiej drodze docierasz do małej wioski na skraju lasu.\n\nKościół, sklep, staw. Nic ciekawego. Chyba.',
+      [{ label: 'Rozejrzyj się' }]);
+  };
+
+  return game;
+}

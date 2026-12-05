@@ -1,0 +1,120 @@
+// Świat w wersji z góry: kafelki, obszary i rozmieszczenie postaci.
+
+export const TILE = 32;
+export const MAP_W = 48;
+export const MAP_H = 36;
+
+export const T = {
+  GRASS: 0, TREE: 1, WATER: 2, WALL: 3, PATH: 4, FLOWER: 5,
+  OAK: 6, HIDDEN: 7, CABIN: 8, FIRE: 9, ROOF: 10, DOOR: 11,
+};
+export const SOLID_TILES = new Set([T.TREE, T.WATER, T.WALL, T.OAK, T.HIDDEN, T.CABIN, T.FIRE, T.ROOF, T.DOOR]);
+
+// Obszary, po których chodzą postacie (nazwy jak w CHARACTER_TYPES[...].home)
+export const AREAS = {
+  meadow:    { x0: 21, y0: 10, x1: 36, y1: 22 },  // łąka czarodziejskich istot
+  village:   { x0: 3, y0: 16, x1: 20, y1: 22 },   // wioska
+  shopFront: { x0: 12, y0: 15, x1: 19, y1: 17 },  // pod sklepem
+  pond:      { x0: 5, y0: 31, x1: 22, y1: 32 },   // południowy brzeg stawu
+  forest:    { x0: 10, y0: 6, x1: 17, y1: 8 },    // okolice Starego Dębu
+};
+const MEADOW = AREAS.meadow;
+
+const SPAWNS = [
+  ['duch', 24, 12], ['wampir', 30, 14], ['wilkolak', 27, 19], ['poroniec', 33, 20], ['dynia', 25, 16], ['dynia', 34, 12],
+  ['zjeb', 4, 19], ['menel', 17, 16], ['kibol', 12, 20], ['gejmer', 19, 21], ['mops', 7, 19],
+  ['janusz', 5, 21], ['grazyna', 14, 21], ['seba', 12, 18], ['karyna', 16, 20], ['listonosz', 3, 18],
+  ['wedkarz', 12, 31], ['grzybiarz', 12, 7],
+];
+
+// ===== Generator świata =====
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+export function buildWorld(seed = 1994) {
+  const rng = mulberry32(seed);
+  const tiles = new Uint8Array(MAP_W * MAP_H);
+  const inb = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
+  const set = (x, y, t) => { if (inb(x, y)) tiles[y * MAP_W + x] = t; };
+  const rect = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, t); };
+  const scatter = (x, y, w, h, t, p) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (rng() < p) set(i, j, t); };
+
+  scatter(0, 0, MAP_W, MAP_H, T.TREE, 0.06);   // rzadkie drzewa wszędzie
+  scatter(2, 2, 28, 8, T.TREE, 0.3);           // północny las
+  rect(37, 0, MAP_W - 37, MAP_H, T.TREE);      // gęsty las na wschodzie
+  rect(2, 10, 19, 13, T.GRASS);                // wioska
+  rect(MEADOW.x0, MEADOW.y0, MEADOW.x1 - MEADOW.x0 + 1, MEADOW.y1 - MEADOW.y0 + 1, T.GRASS); // łąka
+  scatter(MEADOW.x0, MEADOW.y0, MEADOW.x1 - MEADOW.x0 + 1, MEADOW.y1 - MEADOW.y0 + 1, T.FLOWER, 0.08);
+
+  // Staw
+  rect(4, 22, 22, 12, T.GRASS);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const dx = (x - 14) / 6, dy = (y - 27) / 3.5;
+    if (dx * dx + dy * dy < 1) set(x, y, T.WATER);
+  }
+
+  // Polana ze Starym Dębem
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (dx * dx + dy * dy <= 5) set(14 + dx, 5 + dy, T.GRASS);
+  set(14, 5, T.OAK);
+  const digSpot = { x: 15, y: 6 };
+
+  // Ścieżki
+  for (let y = 7; y <= 23; y++) set(10, y, T.PATH);
+  for (let x = 10; x <= 13; x++) set(x, 7, T.PATH);
+  for (let x = 2; x <= 36; x++) set(x, 17, T.PATH);
+
+  // Kościół (Cap One) i sklep (Zenek)
+  rect(4, 12, 5, 2, T.ROOF); rect(4, 14, 5, 1, T.WALL); set(6, 14, T.DOOR); set(6, 15, T.PATH); set(6, 16, T.PATH);
+  rect(13, 12, 5, 2, T.ROOF); rect(13, 14, 5, 1, T.WALL); set(15, 14, T.DOOR); set(15, 15, T.PATH); set(15, 16, T.PATH);
+
+  // Kryjówka Kurta
+  rect(39, 3, 6, 6, T.GRASS);
+  set(42, 4, T.CABIN);
+  set(41, 6, T.FIRE);
+
+  // Ukryta ścieżka (wygląda jak drzewa, dopóki nie przeczytasz mapy)
+  const hidden = [];
+  for (let x = 37; x <= 40; x++) hidden.push(15 * MAP_W + x);
+  for (let y = 9; y <= 14; y++) hidden.push(y * MAP_W + 40);
+  for (const i of hidden) tiles[i] = T.HIDDEN;
+
+  // Granica świata
+  rect(0, 0, MAP_W, 2, T.TREE); rect(0, MAP_H - 2, MAP_W, 2, T.TREE);
+  rect(0, 0, 2, MAP_H, T.TREE); rect(MAP_W - 2, 0, 2, MAP_H, T.TREE);
+
+  const clearUnder = (x, y) => { if (SOLID_TILES.has(tiles[y * MAP_W + x])) set(x, y, T.GRASS); };
+
+  const npcs = [
+    { kind: 'npc', id: 'capone', x: 6, y: 15 },
+    { kind: 'npc', id: 'capten', x: 6, y: 16 },
+    { kind: 'npc', id: 'zenek', x: 15, y: 15 },
+    { kind: 'npc', id: 'halina', x: 9, y: 21 },
+    { kind: 'npc', id: 'kurt', x: 43, y: 6 },
+  ];
+  const frogs = [[7, 27], [21, 28], [13, 31], [19, 24]].map(([x, y]) => ({ kind: 'frog', x, y, phase: rng() * 6, readyAt: 0 }));
+  const creatures = SPAWNS.map(([type, x, y]) => ({
+    kind: 'creature', type, x, y, wait: rng() * 2, poop: 3 + rng() * 8, phase: rng() * 6, target: null,
+  }));
+  const entities = [...npcs, ...frogs, ...creatures];
+  // Pozycje postaci to środki kafelków; dalej poruszają się swobodnie
+  for (const e of entities) { clearUnder(e.x, e.y); e.x += 0.5; e.y += 0.5; }
+
+  // Przedmioty na ziemi
+  const items = new Map();
+  const place = (x, y, id) => { clearUnder(x, y); items.set(x + ',' + y, id); };
+  for (const [x, y] of [[3, 24], [24, 31], [6, 32], [19, 21], [33, 11], [28, 21]]) place(x, y, 'kamien');
+  place(26, 15, 'gowno');
+  place(31, 18, 'gowno');
+
+  // Część drzew ma gałęzie
+  const branchTrees = new Set();
+  for (let i = 0; i < tiles.length; i++) if (tiles[i] === T.TREE && rng() < 0.3) branchTrees.add(i);
+
+  return { tiles, hidden, digSpot, entities, items, branchTrees, playerStart: { x: 10.5, y: 18.5 } };
+}
