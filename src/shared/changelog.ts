@@ -4,6 +4,12 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 20:01', title: 'Świat nie zamiera w trakcie rozmowy',
+    items: [
+      'Zacznij z kimś rozmowę w wiosce albo na łące: inne postacie chodzą dalej, stoi tylko twój rozmówca. W obu widokach.',
+    ],
+  },
+  {
     date: '2026-12-05 19:59', title: 'Postacie się omijają i stają przy tobie',
     items: [
       'Daj menelowi małpkę: najpierw „Menel oddaje ci drugą połowę mapy”, potem „Połówki pasują”.',

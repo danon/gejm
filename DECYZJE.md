@@ -149,3 +149,4 @@ Trzy filary: **player – communication – appeal**.
 - Chodzące postacie omijają się nawzajem i gracza, nie wchodzą jedna na drugą.
 - Postać staje, gdy gracz jest tak blisko, że może z nią pogadać, i patrzy na niego.
 - Podwójne kliknięcie, gdy stoisz przy postaci, zaczyna rozmowę tak samo jak E.
+- W trakcie rozmowy inne postacie chodzą dalej; stoi tylko gracz i ten, z kim rozmawia.

@@ -57,6 +57,22 @@ describe('postacie w widoku z góry', () => {
   });
 });
 
+describe('w trakcie rozmowy', () => {
+  it('inne postacie chodzą dalej', () => {
+    const { mode, dbg } = setup();
+    const zabka = dbg.world.entities.find(e => e.kind === 'npc' && e.id === 'zabka')!;
+    dbg.player.x = zabka.x; dbg.player.y = zabka.y + 1;
+    dbg.face(0, -1);
+    mode.talkNearby();
+    expect(modalOpen()).toBe(true);
+    const c = dbg.world.entities.find((e): e is CreatureEntity => e.kind === 'creature' && e.type === 'duch')!;
+    c.wait = 0; c.target = { x: c.x + 2, y: c.y + 1 };
+    const before = { x: c.x, y: c.y };
+    run(dbg, 1);
+    expect(Math.hypot(c.x - before.x, c.y - before.y)).toBeGreaterThan(0.5);
+  });
+});
+
 describe('podwójne kliknięcie', () => {
   it('przy postaci zaczyna rozmowę, tak samo jak E', () => {
     const { mode, dbg } = setup();

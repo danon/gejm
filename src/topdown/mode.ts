@@ -527,8 +527,8 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
 
   function update(dt: number) {
     time += dt;
-    if (game.isBusy()) return;
-    updatePlayer(dt);
+    // W trakcie rozmowy stoi tylko gracz (i ten, z kim rozmawia — jest obok); reszta chodzi dalej
+    if (!game.isBusy()) updatePlayer(dt);
     for (const e of world.entities) if (e.kind === 'creature') updateCreature(e, dt);
   }
 

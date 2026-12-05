@@ -987,7 +987,11 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
   function update(dt: number): void {
     time += dt;
     if (frogCooldown > 0) frogCooldown -= dt;
-    if (game.isBusy()) return;
+    // W trakcie rozmowy stoi tylko gracz (i ten, z kim rozmawia — jest obok); reszta chodzi dalej
+    if (game.isBusy()) {
+      for (const e of lv.entities) if (e.kind === 'creature') updateCreature(e, dt);
+      return;
+    }
     acc += dt;
     const inp = readInput();
     while (acc >= PHYS_DT) {
