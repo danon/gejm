@@ -182,12 +182,24 @@ export function createPlatformerMode({ game, canvas, ctx }) {
           c.strokeRect(px + 16, py + 1, 15, 14);
           c.strokeRect(px + 8, py + 17, 16, 14);
           break;
-        case '/': case '\\':
-          for (let k = 0; k < 4; k++) {
-            const hgt = (ch === '/' ? k + 1 : 4 - k) * 8;
-            dirt(c, px + k * 8, py + TILE - hgt, 8, hgt, true);
+        case '/': case '\\': {
+          // Drewniane schody: stopnie na skośnej belce
+          const up = ch === '/';
+          c.strokeStyle = '#6b4423';
+          c.lineWidth = 5;
+          c.beginPath();
+          c.moveTo(px, up ? py + TILE + 4 : py + 4);
+          c.lineTo(px + TILE, up ? py + 4 : py + TILE + 4);
+          c.stroke();
+          for (let k = 0; k < 2; k++) {
+            const sx = px + k * 16, sy = up ? py + TILE - (k + 1) * 16 : py + k * 16;
+            c.fillStyle = '#a0713f';
+            c.fillRect(sx, sy, 16, 5);
+            c.fillStyle = '#8a5f33';
+            c.fillRect(up ? sx + 13 : sx, sy, 3, 16);
           }
           break;
+        }
         case 'o': {
           // Krótka półka ziemi: trawa na wierzchu, zaokrąglony spód z korzonkami
           const left = tileAtIn(L, tx - 1, ty) !== 'o', right = tileAtIn(L, tx + 1, ty) !== 'o';
@@ -478,7 +490,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
         if (solidAt(tx, ty)) top = ty * TILE;
         else if (!P.climbing && P.dropTimer <= 0) {
           const pt = platformTop(tx, ty);
-          if (pt !== null && prevFeet <= pt + 0.01 && feet > pt) top = pt;
+          // Kto szedł (np. schodami), wchodzi na półkę, nawet gdy stopy są kilka pikseli niżej jej krawędzi
+          if (pt !== null && prevFeet <= pt + (P.wasGround ? 6 : 0.01) && feet > pt) top = pt;
         }
         if (top !== null && (land === null || top < land)) land = top;
       }
@@ -503,7 +516,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       if (!SLOPES.has(c)) continue;
       const lx = cx - tx * TILE;
       const s = c === '/' ? (ty + 1) * TILE - lx : ty * TILE + lx;
-      const ok = (feet >= s - 0.01 && feet <= s + 24) || (P.wasGround && feet < s && s - feet <= 24);
+      // Na schody wchodzi się od dołu schodów albo spadając na nie; idąc pod nimi z drugiej strony po prostu się przechodzi
+      const ok = (feet >= s - 0.01 && feet <= s + 10) || (P.wasGround && feet < s && s - feet <= 24);
       if (!ok || overlapsSolid(P.x, s - P.h, P.w, P.h)) continue;
       P.y = s - P.h;
       P.vy = 0;
