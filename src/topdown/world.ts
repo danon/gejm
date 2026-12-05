@@ -1,4 +1,5 @@
 // Świat w wersji z góry: kafelki, obszary i rozmieszczenie postaci.
+import type { ItemId } from '../shared/items';
 
 export const TILE = 32;
 export const MAP_W = 48;
@@ -8,10 +9,13 @@ export const T = {
   GRASS: 0, TREE: 1, WATER: 2, WALL: 3, PATH: 4, FLOWER: 5,
   OAK: 6, HIDDEN: 7, CABIN: 8, FIRE: 9, ROOF: 10, DOOR: 11,
 };
-export const SOLID_TILES = new Set([T.TREE, T.WATER, T.WALL, T.OAK, T.HIDDEN, T.CABIN, T.FIRE, T.ROOF, T.DOOR]);
+export type Tile = (typeof T)[keyof typeof T];
+export const SOLID_TILES = new Set<number>([T.TREE, T.WATER, T.WALL, T.OAK, T.HIDDEN, T.CABIN, T.FIRE, T.ROOF, T.DOOR]);
+
+export interface Area { x0: number; y0: number; x1: number; y1: number }
 
 // Obszary, po których chodzą postacie (nazwy jak w CHARACTER_TYPES[...].home)
-export const AREAS = {
+export const AREAS: Record<string, Area> = {
   meadow:    { x0: 21, y0: 10, x1: 36, y1: 22 },  // łąka czarodziejskich istot
   village:   { x0: 3, y0: 16, x1: 20, y1: 22 },   // wioska
   shopFront: { x0: 12, y0: 15, x1: 19, y1: 17 },  // pod sklepem
@@ -20,9 +24,9 @@ export const AREAS = {
 };
 const MEADOW = AREAS.meadow;
 
-export const GOWNO_SPOTS = [[34, 3], [35, 32], [3, 33], [20, 3]];
+export const GOWNO_SPOTS: [number, number][] = [[34, 3], [35, 32], [3, 33], [20, 3]];
 
-const SPAWNS = [
+const SPAWNS: [string, number, number][] = [
   ['duch', 24, 12], ['wampir', 30, 14], ['wilkolak', 27, 19], ['poroniec', 33, 20], ['dynia', 25, 16], ['dynia', 34, 12],
   ['zjeb', 4, 19], ['menel', 17, 16], ['kibol', 12, 20], ['gejmer', 15, 22], ['mops', 7, 19],
   ['janusz', 5, 21], ['grazyna', 14, 21], ['seba', 12, 18], ['karyna', 16, 20], ['listonosz', 3, 18],
@@ -30,7 +34,7 @@ const SPAWNS = [
 ];
 
 // ===== Generator świata =====
-function mulberry32(a) {
+export function mulberry32(a: number): () => number {
   return function () {
     a |= 0; a = a + 0x6D2B79F5 | 0;
     let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -39,13 +43,43 @@ function mulberry32(a) {
   };
 }
 
-export function buildWorld(seed = 1994) {
+// Ciało w świecie (pozycja w kafelkach, środek) i to, czego potrzeba do rysowania
+export interface Body {
+  x: number; y: number;
+  phase: number;
+  face?: number;          // 1 w prawo, -1 w lewo
+  walking?: boolean;
+  side?: boolean; back?: boolean;
+}
+export interface NpcEntity extends Body { kind: 'npc'; id: string }
+export interface FrogEntity extends Body { kind: 'frog'; readyAt: number; offered?: boolean }
+export interface CreatureEntity extends Body {
+  kind: 'creature'; type: string;
+  wait: number;
+  target: { x: number; y: number } | null;
+}
+export type Entity = NpcEntity | FrogEntity | CreatureEntity;
+export interface GroundItem { id: ItemId; key?: string }
+
+export interface TopdownWorld {
+  tiles: Uint8Array;
+  hidden: number[];                 // ukryta ścieżka (indeksy kafelków)
+  digSpot: { x: number; y: number };
+  entities: Entity[];
+  items: Map<string, GroundItem>;   // 'x,y' → przedmiot
+  branchTrees: Set<number>;         // drzewa z fajnym kijem
+  stickTrees: Set<number>;          // drzewa z patykiem
+  playerStart: { x: number; y: number };
+  revealed?: boolean;               // ukryta ścieżka już odsłonięta
+}
+
+export function buildWorld(seed = 1994): TopdownWorld {
   const rng = mulberry32(seed);
   const tiles = new Uint8Array(MAP_W * MAP_H);
-  const inb = (x, y) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
-  const set = (x, y, t) => { if (inb(x, y)) tiles[y * MAP_W + x] = t; };
-  const rect = (x, y, w, h, t) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, t); };
-  const scatter = (x, y, w, h, t, p) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (rng() < p) set(i, j, t); };
+  const inb = (x: number, y: number) => x >= 0 && y >= 0 && x < MAP_W && y < MAP_H;
+  const set = (x: number, y: number, t: number) => { if (inb(x, y)) tiles[y * MAP_W + x] = t; };
+  const rect = (x: number, y: number, w: number, h: number, t: number) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) set(i, j, t); };
+  const scatter = (x: number, y: number, w: number, h: number, t: number, p: number) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (rng() < p) set(i, j, t); };
 
   scatter(0, 0, MAP_W, MAP_H, T.TREE, 0.06);   // rzadkie drzewa wszędzie
   scatter(2, 2, 28, 8, T.TREE, 0.3);           // północny las
@@ -81,7 +115,7 @@ export function buildWorld(seed = 1994) {
   set(41, 6, T.FIRE);
 
   // Ukryta ścieżka (wygląda jak drzewa, dopóki nie przeczytasz mapy)
-  const hidden = [];
+  const hidden: number[] = [];
   for (let x = 37; x <= 40; x++) hidden.push(15 * MAP_W + x);
   for (let y = 9; y <= 14; y++) hidden.push(y * MAP_W + 40);
   for (const i of hidden) tiles[i] = T.HIDDEN;
@@ -90,30 +124,30 @@ export function buildWorld(seed = 1994) {
   rect(0, 0, MAP_W, 2, T.TREE); rect(0, MAP_H - 2, MAP_W, 2, T.TREE);
   rect(0, 0, 2, MAP_H, T.TREE); rect(MAP_W - 2, 0, 2, MAP_H, T.TREE);
 
-  const clearUnder = (x, y) => { if (SOLID_TILES.has(tiles[y * MAP_W + x])) set(x, y, T.GRASS); };
+  const clearUnder = (x: number, y: number) => { if (SOLID_TILES.has(tiles[y * MAP_W + x])) set(x, y, T.GRASS); };
 
-  const npcs = [
-    { kind: 'npc', id: 'capone', x: 6, y: 15 },
-    { kind: 'npc', id: 'capten', x: 8.3, y: 16.5 },
-    { kind: 'npc', id: 'zabka', x: 15, y: 15 },
-    { kind: 'npc', id: 'foliarz', x: 22, y: 16 },
-    { kind: 'npc', id: 'iluminata', x: 30, y: 9 },
-    { kind: 'npc', id: 'halina', x: 9, y: 21 },
-    { kind: 'npc', id: 'alternatywka', x: 19, y: 20 },
-    { kind: 'npc', id: 'kurt', x: 43, y: 6 },
+  const npcs: NpcEntity[] = [
+    { kind: 'npc', id: 'capone', x: 6, y: 15, phase: 0 },
+    { kind: 'npc', id: 'capten', x: 8.3, y: 16.5, phase: 0 },
+    { kind: 'npc', id: 'zabka', x: 15, y: 15, phase: 0 },
+    { kind: 'npc', id: 'foliarz', x: 22, y: 16, phase: 0 },
+    { kind: 'npc', id: 'iluminata', x: 30, y: 9, phase: 0 },
+    { kind: 'npc', id: 'halina', x: 9, y: 21, phase: 0 },
+    { kind: 'npc', id: 'alternatywka', x: 19, y: 20, phase: 0 },
+    { kind: 'npc', id: 'kurt', x: 43, y: 6, phase: 0 },
   ];
   // Żaby siedzą na uboczu, z dala od wioski i od siebie — nie da się na nie trafić przypadkiem
-  const frogs = [[3, 29], [33, 31], [35, 25], [24, 33]].map(([x, y]) => ({ kind: 'frog', x, y, phase: rng() * 6, readyAt: 0 }));
-  const creatures = SPAWNS.map(([type, x, y]) => ({
+  const frogs = [[3, 29], [33, 31], [35, 25], [24, 33]].map(([x, y]): FrogEntity => ({ kind: 'frog', x, y, phase: rng() * 6, readyAt: 0 }));
+  const creatures = SPAWNS.map(([type, x, y]): CreatureEntity => ({
     kind: 'creature', type, x, y, wait: rng() * 2, phase: rng() * 6, target: null,
   }));
-  const entities = [...npcs, ...frogs, ...creatures];
+  const entities: Entity[] = [...npcs, ...frogs, ...creatures];
   // Pozycje postaci to środki kafelków; dalej poruszają się swobodnie
   for (const e of entities) { clearUnder(e.x, e.y); e.x += 0.5; e.y += 0.5; }
 
   // Przedmioty na ziemi: 'x,y' → { id, key }. key łączy przedmiot z jego odpowiednikiem w platformówce.
-  const items = new Map();
-  const place = (x, y, id, key) => { clearUnder(x, y); items.set(x + ',' + y, { id, key }); };
+  const items = new Map<string, GroundItem>();
+  const place = (x: number, y: number, id: ItemId, key?: string) => { clearUnder(x, y); items.set(x + ',' + y, { id, key }); };
   for (const [x, y] of [[3, 24], [24, 31], [6, 32], [19, 21], [33, 11], [28, 21]]) place(x, y, 'kamien');
   // Gówna leżą na uboczu, w rogach okolicy — z dala od wioski i ścieżek
   GOWNO_SPOTS.forEach(([x, y], i) => place(x, y, 'gowno', `gowno${i + 1}`));
@@ -121,7 +155,7 @@ export function buildWorld(seed = 1994) {
   place(36, 33, 'galez', 'galez');   // jedyna gałąź w grze, w zakamarku przy granicy świata
 
   // W niektórych drzewach siedzi fajny kij, w innych zwykły patyk
-  const branchTrees = new Set(), stickTrees = new Set();
+  const branchTrees = new Set<number>(), stickTrees = new Set<number>();
   for (let i = 0; i < tiles.length; i++) {
     if (tiles[i] !== T.TREE) continue;
     const r = rng();

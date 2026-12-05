@@ -1,6 +1,17 @@
 // Lista zmian pokazywana w panelu bocznym. Jeden wpis = jeden commit, najnowszy na górze.
 // Służy autorowi do zapamiętania, co sprawdzić w grze.
-export const CHANGELOG = [
+export interface ChangelogEntry { date: string; title: string; items: string[] }
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: '2026-12-05 19:19', title: 'Przepisanie na TypeScript, testy',
+    items: [
+      'Cały kod jest teraz w TypeScripcie. Gra powinna działać dokładnie tak samo — przejdź oba widoki i przełącz się kilka razy [Tab].',
+      'Platformówka: sprawdź hak na linie, drabiny, przejścia między planszami i mopsa idącego za tobą.',
+      'Widok z góry: sprawdź podnoszenie przedmiotów, drzewa z kijem/patykiem, żabę z hundo i mapę [M].',
+      'Testy: pnpm test (przechodzą też całe główne zadanie od alternatywki do Kurta Cobaina). Sprawdzanie typów: pnpm typecheck.',
+    ],
+  },
   {
     date: '2026-12-05 19:03', title: 'Wdrażanie na GitHub Pages',
     items: [

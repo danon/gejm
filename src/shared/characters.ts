@@ -5,10 +5,40 @@ export const MAGICAL = 'czarodziejska istota';
 export const HUMAN = 'człowiek';
 export const ANIMAL = 'zwierzę';
 export const AGENT = 'ważny agent';
+export type Rodzaj = typeof MAGICAL | typeof HUMAN | typeof ANIMAL | typeof AGENT;
+
+export interface NpcInfo { name: string; icon: string; rodzaj: Rodzaj; hiddenName?: string }
+
+export type Motion = 'walk' | 'float' | 'hop';
+export interface CharacterType {
+  name: string;
+  icon: string;
+  rodzaj: Rodzaj;
+  motion: Motion;
+  speed: number;       // kafelki na sekundę
+  home: string;        // nazwa obszaru
+  first?: string;      // kwestia przy pierwszej rozmowie
+  lines: string[];
+}
+
+// Wygląd postaci do rysowania (sprites). Wszystkie pola opcjonalne — rysuje się tylko to, co jest.
+export interface Look {
+  kind?: 'ghost' | 'poroniec' | 'pumpkin' | 'dog' | 'frog';
+  head?: 'wolf';
+  skin?: string; fur?: string; snout?: string;
+  hair?: 'short' | 'bun' | 'long' | 'slick' | 'messy' | 'bald'; hairColor?: string; streak?: string;
+  shirt?: string; pants?: string; skirt?: string; robe?: string; cape?: string; apron?: string;
+  collar?: string; buttons?: string; stripes?: string; scarf?: string[]; belly?: boolean;
+  shoes?: string; sandals?: string;
+  hat?: string; hatColor?: string;
+  eyes?: 'cross' | 'glasses'; eyeColor?: string; nose?: 'red'; mouth?: 'fangs' | 'tongue'; lips?: string;
+  mustache?: string; beard?: string; stubble?: string;
+  hold?: string; bagColor?: string;
+}
 
 // Postacie fabularne (stoją w miejscu, mają własne rozmowy)
 // „Cap One” to tylko ksywka; w rozmowach i zadaniach mówi się o nim „kapłan”.
-export const NPCS = {
+export const NPCS: Record<string, NpcInfo> = {
   capone:       { name: 'Cap One', icon: '🧙', rodzaj: HUMAN },
   capten:       { name: 'Cap Ten', icon: '💂', rodzaj: HUMAN },
   zabka:        { name: 'Sprzedawca z Żabki', icon: '🧑', rodzaj: HUMAN },
@@ -20,12 +50,12 @@ export const NPCS = {
 };
 
 // Żaby nie rozmawiają — same zaczepiają gracza
-export const FROG = { name: 'Żaba', rodzaj: ANIMAL };
+export const FROG: { name: string; rodzaj: Rodzaj } = { name: 'Żaba', rodzaj: ANIMAL };
 
 // Postacie, które chodzą po swoim obszarze.
 // speed — kafelki na sekundę; home — nazwa obszaru;
 // motion: walk — chodzi, float — unosi się, hop — skacze
-export const CHARACTER_TYPES = {
+export const CHARACTER_TYPES: Record<string, CharacterType> = {
   duch: { name: 'Duch', icon: '👻', rodzaj: MAGICAL, motion: 'float', speed: 1.2, home: 'meadow', lines: [
     'Duch przenika przez ciebie. Zimno.',
     'Duch pyta, czy nie widziałeś jego drugiej skarpetki.',
@@ -116,7 +146,7 @@ export const CHARACTER_TYPES = {
 
 // ===== Wygląd postaci =====
 // Każda postać ma całe ciało (nogi, ręce, tułów, głowa) i jest w pełni nieprzezroczysta.
-export const LOOKS = {
+export const LOOKS: Record<string, Look> = {
   player:  { skin: '#f1c27d', hair: 'short', hairColor: '#5a3a1e', shirt: '#3b6fd6', pants: '#2d3a55', shoes: '#222' },
   capone:  { skin: '#f1c27d', hair: 'bald', robe: '#1d1d22', collar: '#fff', beard: '#d8d8d8', shoes: '#111',
              hat: 'biretta', hatColor: '#151515' },

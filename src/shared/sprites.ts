@@ -1,29 +1,40 @@
-// Rysowanie postaci (całe ciało, animacje). Wygląd postaci jest w characters.js (LOOKS).
+// Rysowanie postaci (całe ciało, animacje). Wygląd postaci jest w characters.ts (LOOKS).
+import type { Look } from './characters';
+
+type Ctx = CanvasRenderingContext2D;
+// Kolor z wyglądu postaci; brak koloru (undefined) — przeglądarka zostawia poprzedni, jak wcześniej w JS
+type Color = string | undefined;
+
+// Stan animacji: time — czas gry, phase — przesunięcie fazy, face — 1 w prawo / -1 w lewo,
+// side — z profilu, back — tyłem (np. na drabinie)
+export interface Anim { time: number; phase: number; walking: boolean; face: number; side: boolean; back: boolean }
+
 export const Sprites = (() => {
   const OUT = '#1e1812';
   const PI = Math.PI;
 
-  function paint(c, fill, stroke = OUT, lw = 1) {
-    c.fillStyle = fill; c.fill();
+  function paint(c: Ctx, fill: Color, stroke: string | null = OUT, lw = 1) {
+    if (fill !== undefined) c.fillStyle = fill;
+    c.fill();
     if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
   }
-  function circle(c, x, y, r, fill, stroke) { c.beginPath(); c.arc(x, y, r, 0, PI * 2); paint(c, fill, stroke); }
-  function ellipse(c, x, y, rx, ry, fill, stroke, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, PI * 2); paint(c, fill, stroke); }
-  function rrect(c, x, y, w, h, r, fill, stroke) { c.beginPath(); c.roundRect(x, y, w, h, r); paint(c, fill, stroke); }
-  function poly(c, pts, fill, stroke) {
+  function circle(c: Ctx, x: number, y: number, r: number, fill: Color, stroke?: string | null) { c.beginPath(); c.arc(x, y, r, 0, PI * 2); paint(c, fill, stroke); }
+  function ellipse(c: Ctx, x: number, y: number, rx: number, ry: number, fill: Color, stroke?: string | null, rot = 0) { c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, PI * 2); paint(c, fill, stroke); }
+  function rrect(c: Ctx, x: number, y: number, w: number, h: number, r: number, fill: Color, stroke?: string | null) { c.beginPath(); c.roundRect(x, y, w, h, r); paint(c, fill, stroke); }
+  function poly(c: Ctx, pts: number[], fill: Color, stroke?: string | null) {
     c.beginPath(); c.moveTo(pts[0], pts[1]);
     for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
     c.closePath(); paint(c, fill, stroke);
   }
-  function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
-  function limb(c, x1, y1, x2, y2, w, color) {
+  function line(c: Ctx, x1: number, y1: number, x2: number, y2: number) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+  function limb(c: Ctx, x1: number, y1: number, x2: number, y2: number, w: number, color: Color) {
     c.lineCap = 'round';
     c.strokeStyle = OUT; c.lineWidth = w + 1.6; line(c, x1, y1, x2, y2);
-    c.strokeStyle = color; c.lineWidth = w; line(c, x1, y1, x2, y2);
+    if (color !== undefined) c.strokeStyle = color; c.lineWidth = w; line(c, x1, y1, x2, y2);
   }
 
   // ----- Ludzik -----
-  function humanoid(c, L, a) {
+  function humanoid(c: Ctx, L: Look, a: Anim) {
     const cyc = a.time * 11 + a.phase;
     const sw = a.walking ? Math.sin(cyc) : 0;
     const bob = a.walking ? -Math.abs(Math.cos(cyc)) * 1.2 : Math.sin(a.time * 2 + a.phase) * 0.4;
@@ -114,7 +125,7 @@ export const Sprites = (() => {
     else head(c, L, a, -14);
   }
 
-  function hairCap(c, hy, color) {
+  function hairCap(c: Ctx, hy: number, color: Color) {
     c.beginPath();
     c.arc(0, hy, 6.9, PI, 0);
     c.lineTo(6.9, hy - 1);
@@ -123,7 +134,7 @@ export const Sprites = (() => {
     paint(c, color);
   }
 
-  function head(c, L, a, hy) {
+  function head(c: Ctx, L: Look, a: Anim, hy: number) {
     if (L.hair === 'long') rrect(c, -7.5, hy - 4, 15, 13, 4, L.hairColor);
     if (L.hair === 'bun') circle(c, 0, hy - 7, 3, L.hairColor);
     circle(c, 0, hy, 6.5, L.skin);
@@ -175,7 +186,7 @@ export const Sprites = (() => {
     hat(c, L, a, hy, false);
   }
 
-  function hat(c, L, a, hy, back) {
+  function hat(c: Ctx, L: Look, a: Anim, hy: number, back: boolean) {
     switch (L.hat) {
       case 'peaked':
         rrect(c, -6.5, hy - 9.5, 13, 5.5, 2, L.hatColor);
@@ -221,7 +232,7 @@ export const Sprites = (() => {
     }
   }
 
-  function wolfHead(c, L, a, hy) {
+  function wolfHead(c: Ctx, L: Look, a: Anim, hy: number) {
     poly(c, [-6, hy - 3, -5, hy - 11, -1.5, hy - 5], L.fur);
     poly(c, [6, hy - 3, 5, hy - 11, 1.5, hy - 5], L.fur);
     circle(c, 0, hy, 6.7, L.fur);
@@ -234,7 +245,7 @@ export const Sprites = (() => {
   }
 
   // ----- Stworki -----
-  function ghost(c, L, a) {
+  function ghost(c: Ctx, L: Look, a: Anim) {
     c.translate(0, -5 + Math.sin(a.time * 3 + a.phase) * 3);
     c.beginPath();
     c.moveTo(-8, 9);
@@ -255,7 +266,7 @@ export const Sprites = (() => {
     ellipse(c, 1, -4, 1.8, 2.2 + Math.sin(a.time * 2 + a.phase) * 0.6, '#333', null);
   }
 
-  function poroniec(c, L, a) {
+  function poroniec(c: Ctx, L: Look, a: Anim) {
     c.translate(0, -4 + Math.sin(a.time * 2.5 + a.phase) * 2.5);
     const sway = Math.sin(a.time * 4 + a.phase) * 3;
     // Mglisty ogon zamiast nóg
@@ -278,7 +289,7 @@ export const Sprites = (() => {
     c.strokeStyle = '#3a4448'; c.lineWidth = 0.9; line(c, 0, -3.8, 2, -4);
   }
 
-  function pumpkin(c, L, a) {
+  function pumpkin(c: Ctx, L: Look, a: Anim) {
     const s = Math.sin(a.time * 5 + a.phase);
     const air = Math.abs(s) * 10;
     const squash = Math.abs(s) < 0.25 ? 0.88 : 1;
@@ -302,7 +313,7 @@ export const Sprites = (() => {
     limb(c, 9, 0, 12, -3 - s * 2, 1.8, '#3d6b2a');
   }
 
-  function dog(c, L, a) {
+  function dog(c: Ctx, L: Look, a: Anim) {
     const cyc = a.time * 14 + a.phase;
     const sw = a.walking ? Math.sin(cyc) * 2 : 0;
     const body = '#d9b98c', mask = '#2b2420';
@@ -330,7 +341,7 @@ export const Sprites = (() => {
     if (a.walking) ellipse(c, 12.5, 0 + hb, 1, 1.6, '#ff7aa2', null);
   }
 
-  function frog(c, L, a) {
+  function frog(c: Ctx, L: Look, a: Anim) {
     const hop = Math.max(0, Math.sin(a.time * 2 + a.phase) - 0.85) * 40;
     c.translate(0, -hop);
     const g = '#5fae3c', dk = '#3d7a26';
@@ -350,14 +361,14 @@ export const Sprites = (() => {
     c.beginPath(); c.arc(0, 0.5, 4, 0.2, PI - 0.2); c.stroke();
   }
 
-  const KINDS = { ghost, poroniec, pumpkin, dog, frog };
+  const KINDS: Record<NonNullable<Look['kind']>, (c: Ctx, L: Look, a: Anim) => void> = { ghost, poroniec, pumpkin, dog, frog };
 
-  // x, y — środek postaci (stopy ok. 11 px niżej). a: { time, phase, walking, face (1/-1), side, back }
-  function draw(c, look, x, y, a) {
+  // x, y — środek postaci (stopy ok. 11 px niżej)
+  function draw(c: Ctx, look: Look, x: number, y: number, a: Anim) {
     c.save();
     c.translate(x, y);
     if (a.face < 0) c.scale(-1, 1);
-    (KINDS[look.kind] || humanoid)(c, look, a);
+    (look.kind ? KINDS[look.kind] : humanoid)(c, look, a);
     c.restore();
   }
 

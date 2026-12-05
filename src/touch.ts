@@ -2,24 +2,26 @@
 // Dotyk udaje klawiaturę — wysyła te same zdarzenia klawiszy, które obsługuje reszta gry,
 // więc oba widoki działają na telefonie bez osobnej logiki.
 
-const press = code => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code }));
-const capture = (el, id) => { try { el.setPointerCapture(id); } catch { /* wskaźnik już zniknął */ } };
-const release = code => window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code }));
+import { qs } from './shared/util';
+
+const press = (code: string) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code }));
+const capture = (el: Element, id: number) => { try { el.setPointerCapture(id); } catch { /* wskaźnik już zniknął */ } };
+const release = (code: string) => window.dispatchEvent(new KeyboardEvent('keyup', { code, key: code }));
 
 // Czy pokazać sterowanie dotykiem: urządzenie z palcem zamiast myszy albo ?touch w adresie
-export const wantsTouch = () =>
+export const wantsTouch = (): boolean =>
   new URLSearchParams(location.search).has('touch') || matchMedia('(pointer: coarse)').matches;
 
-export function setupTouch(root) {
+export function setupTouch(root: HTMLElement): void {
   root.hidden = false;
   document.body.classList.add('touch');
 
   // ===== Gałka: kierunek → klawisze WASD (po skosie dwa naraz) =====
-  const stick = root.querySelector('.stick'), knob = stick.querySelector('.knob');
-  let stickId = null;
-  const held = new Set();
-  const setDir = (dx, dy) => {
-    const want = new Set();
+  const stick = qs(root, '.stick'), knob = qs(stick, '.knob');
+  let stickId: number | null = null;
+  const held = new Set<string>();
+  const setDir = (dx: number, dy: number) => {
+    const want = new Set<string>();
     if (dx > 0.38) want.add('KeyD');
     if (dx < -0.38) want.add('KeyA');
     if (dy < -0.5) want.add('KeyW');      // w pionie trzeba wyraźniej, żeby bieg w bok nie wchodził na schody
@@ -27,7 +29,7 @@ export function setupTouch(root) {
     for (const c of held) if (!want.has(c)) { held.delete(c); release(c); }
     for (const c of want) if (!held.has(c)) { held.add(c); press(c); }
   };
-  const moveStick = e => {
+  const moveStick = (e: PointerEvent) => {
     const r = stick.getBoundingClientRect(), R = r.width / 2;
     let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
     const len = Math.hypot(dx, dy);
@@ -35,7 +37,7 @@ export function setupTouch(root) {
     knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
     setDir(len < 0.25 ? 0 : dx, len < 0.25 ? 0 : dy);
   };
-  const endStick = e => {
+  const endStick = (e: PointerEvent) => {
     if (e.pointerId !== stickId) return;
     stickId = null;
     knob.style.transform = '';
@@ -52,8 +54,8 @@ export function setupTouch(root) {
   stick.addEventListener('pointercancel', endStick);
 
   // ===== Przyciski: przytrzymanie = wciśnięty klawisz =====
-  for (const btn of root.querySelectorAll('[data-key]')) {
-    const code = btn.dataset.key;
+  for (const btn of root.querySelectorAll<HTMLElement>('[data-key]')) {
+    const code = btn.dataset.key ?? '';
     let down = false;
     const up = () => { if (!down) return; down = false; btn.classList.remove('on'); release(code); };
     btn.addEventListener('pointerdown', e => {

@@ -1,12 +1,21 @@
 // Widok z góry: swobodne chodzenie (360°) po mapie z kafelków.
 // Fabuła, przedmioty, postacie i stan gry są wspólne (src/shared); ten moduł to tylko świat, ruch i rysowanie.
 
-import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
-import { ITEMS } from '../shared/items.js';
-import { Sprites } from '../shared/sprites.js';
-import { pick } from '../shared/util.js';
-import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw.js';
-import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld } from './world.js';
+import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
+import { ITEMS } from '../shared/items';
+import { Sprites } from '../shared/sprites';
+import { pick } from '../shared/util';
+import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
+import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type CreatureEntity, type Entity } from './world';
+import type { Mode, ModeDeps } from '../shared/types';
+
+type Point = { x: number; y: number };
+interface Player extends Body { dir: Point; walking: boolean; face: number }
+// Na co patrzy gracz: miejsce do kopania, postać albo kafelek
+type Target =
+  | { type: 'dig'; x: number; y: number }
+  | { type: 'entity'; e: Entity; x: number; y: number }
+  | { type: 'tile'; t: number; tx: number; ty: number; x: number; y: number };
 
 const PLAYER_SPEED = 4.5;   // kafelki na sekundę
 const SPRINT = 1.7;         // mnożnik prędkości przy biegu [Shift]
@@ -17,37 +26,37 @@ const TALK_RANGE = 1.4;
 const FROG_RANGE = 1.6;     // żaba zaczepia, gdy przechodzisz tak blisko
 const FROG_GAP = 4;         // przerwa między ofertami różnych żab
 
-export function createTopdownMode({ game, canvas, ctx }) {
+export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
   const VIEW_W = canvas.width;
   const VIEW_H = canvas.height;
   const { S, log } = game;
   const world = buildWorld();
-  const player = { x: world.playerStart.x, y: world.playerStart.y, dir: { x: 0, y: 1 }, walking: false, face: 1, phase: 0 };
+  const player: Player = { x: world.playerStart.x, y: world.playerStart.y, dir: { x: 0, y: 1 }, walking: false, face: 1, phase: 0 };
   let time = 0;
   let frogReadyAt = 3;
 
   // ===== Wejście =====
-  const DIRS = {
+  const DIRS: Record<string, [number, number]> = {
     ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
     ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
   };
-  const held = [];
+  const held: string[] = [];
   const mouse = { x: 0, y: 0, down: false, inside: false };
   let sprintHeld = false;
   const cam = { x: 0, y: 0 };
 
   // ===== Pomocnicze =====
-  const idx = (x, y) => y * MAP_W + x;
-  const tileAt = (x, y) => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) ? T.TREE : world.tiles[idx(x, y)];
-  const solidAt = (x, y) => SOLID_TILES.has(tileAt(Math.floor(x), Math.floor(y)));
-  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  const ctype = e => CHARACTER_TYPES[e.type];
+  const idx = (x: number, y: number) => y * MAP_W + x;
+  const tileAt = (x: number, y: number): number => (x < 0 || y < 0 || x >= MAP_W || y >= MAP_H) ? T.TREE : world.tiles[idx(x, y)];
+  const solidAt = (x: number, y: number) => SOLID_TILES.has(tileAt(Math.floor(x), Math.floor(y)));
+  const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+  const ctype = (e: CreatureEntity) => CHARACTER_TYPES[e.type];
 
   // ===== Mapa (cache) =====
   const mapCanvas = document.createElement('canvas');
   mapCanvas.width = MAP_W * TILE;
   mapCanvas.height = MAP_H * TILE;
-  const mctx = mapCanvas.getContext('2d');
+  const mctx = mapCanvas.getContext('2d') as CanvasRenderingContext2D;
 
   function renderMapCache() {
     const c = mctx;
@@ -101,8 +110,8 @@ export function createTopdownMode({ game, canvas, ctx }) {
   }
 
   // ===== Opis widoku dla wspólnej gry =====
-  const mode = {
-    id: 'topdown',
+  const view = {
+    id: 'topdown' as const,
     name: 'Widok z góry',
     canvasClass: 'topdown',
     help: `WASD / strzałki — ruch (też po skosie)<br>
@@ -119,7 +128,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
       ending: 'Siedzicie przy ognisku, mops chrapie, a czarodziejskie istoty tańczą do przesteru.',
     },
     mapSize: { w: MAP_W * 6, h: MAP_H * 6 },
-    drawMap(mv, w, h) {
+    drawMap(mv: CanvasRenderingContext2D, w: number, h: number) {
       const sc = w / MAP_W;
       mv.filter = 'sepia(0.8)';
       mv.drawImage(mapCanvas, 0, 0, w, h);
@@ -153,11 +162,11 @@ export function createTopdownMode({ game, canvas, ctx }) {
   };
 
   // ===== Ruch i kolizje =====
-  function hitsTiles(x, y, r) {
+  function hitsTiles(x: number, y: number, r: number) {
     return solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
   }
   // Stojące postacie (NPC) blokują drogę; ruch, który oddala od nich, zawsze jest dozwolony
-  function hitsNpc(body, x, y, r) {
+  function hitsNpc(body: Body, x: number, y: number, r: number) {
     for (const o of world.entities) {
       if (o === body || o.kind !== 'npc') continue;
       const d = Math.hypot(o.x - x, o.y - y);
@@ -166,8 +175,8 @@ export function createTopdownMode({ game, canvas, ctx }) {
     return false;
   }
   // Przesuwa ciało o tyle, ile się da (dosuwa do ściany zamiast stawać przed nią)
-  function moveBody(body, dx, dy, r, collideNpcs) {
-    const free = (x, y) => !hitsTiles(x, y, r) && !(collideNpcs && hitsNpc(body, x, y, r));
+  function moveBody(body: Body, dx: number, dy: number, r: number, collideNpcs: boolean) {
+    const free = (x: number, y: number) => !hitsTiles(x, y, r) && !(collideNpcs && hitsNpc(body, x, y, r));
     let moved = false;
     for (let i = 0; i < 4 && dx; i++, dx /= 2) {
       if (free(body.x + dx, body.y)) { body.x += dx; moved = true; break; }
@@ -179,13 +188,13 @@ export function createTopdownMode({ game, canvas, ctx }) {
   }
 
   // ===== Cel interakcji =====
-  const INTERACTIVE_TILES = new Set([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER]);
+  const INTERACTIVE_TILES = new Set<number>([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER]);
 
-  function findTarget() {
+  function findTarget(): Target | null {
     const ds = { x: world.digSpot.x + 0.5, y: world.digSpot.y + 0.5 };
     if (game.canDig() && dist(player, ds) < 1.3) return { type: 'dig', x: ds.x, y: ds.y };
 
-    let best = null, bestScore = Infinity;
+    let best: Entity | null = null, bestScore = Infinity;
     for (const e of world.entities) {
       if (e.kind === 'frog') continue; // żaba sama zaczepia, z nią się nie rozmawia
       const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy);
@@ -205,10 +214,10 @@ export function createTopdownMode({ game, canvas, ctx }) {
 
   // ===== Rysowanie =====
   // Postać pod kursorem myszy (do dymka z imieniem i rodzajem)
-  function hoveredCharacter() {
+  function hoveredCharacter(): Entity | null {
     if (!mouse.inside || game.isBusy()) return null;
     const wx = cam.x + mouse.x, wy = cam.y + mouse.y;
-    let best = null, bestD = Infinity;
+    let best: Entity | null = null, bestD = Infinity;
     for (const e of world.entities) {
       const dx = wx - e.x * TILE, dy = wy - (e.y * TILE - 6);
       if (Math.abs(dx) > 13 || dy < -20 || dy > 18) continue;
@@ -239,7 +248,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
     }
 
     // Postacie (sortowane po y)
-    const drawables = [...world.entities, player].sort((a, b) => a.y - b.y);
+    const drawables: (Entity | Player)[] = [...world.entities, player].sort((a, b) => a.y - b.y);
     for (const e of drawables) {
       const cx = e.x * TILE;
       const cy = e.y * TILE;
@@ -248,8 +257,8 @@ export function createTopdownMode({ game, canvas, ctx }) {
       ctx.ellipse(cx, cy + 12, 10, 4, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const look = e === player ? LOOKS.player : e.kind === 'frog' ? LOOKS.frog : e.kind === 'creature' ? LOOKS[e.type] : LOOKS[e.id];
-      if (e.kind === 'npc') {
+      const look = !('kind' in e) ? LOOKS.player : e.kind === 'frog' ? LOOKS.frog : e.kind === 'creature' ? LOOKS[e.type] : LOOKS[e.id];
+      if ('kind' in e && e.kind === 'npc') {
         // Stojące postacie odwracają się w stronę gracza
         if (Math.abs(player.x - e.x) > 0.2 && dist(player, e) < 4) e.face = Math.sign(player.x - e.x);
       }
@@ -257,7 +266,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
         time, phase: e.phase || 0, walking: !!e.walking,
         face: e.face || 1, side: !!e.side, back: !!e.back,
       });
-      if (e.kind === 'creature' && ctype(e).rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', cx + 12, cy - 16, 12);
+      if ('kind' in e && e.kind === 'creature' && ctype(e).rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', cx + 12, cy - 16, 12);
     }
 
     // Podpowiedź interakcji
@@ -276,7 +285,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
     // Dymek: kto to jest i czy da się z nim pogadać
     const hov = hoveredCharacter();
     if (hov) {
-      const inRange = target && target.type === 'entity' && target.e === hov;
+      const inRange = !!target && target.type === 'entity' && target.e === hov;
       tooltip(ctx, hov.x * TILE, hov.y * TILE - 30, game.describeLines(hov, inRange));
     }
     ctx.restore();
@@ -332,13 +341,13 @@ export function createTopdownMode({ game, canvas, ctx }) {
 
   // ===== Aktualizacja =====
   // Ustawia, w którą stronę patrzy postać, na podstawie kierunku ruchu
-  function setFacing(e, vx, vy) {
+  function setFacing(e: Body, vx: number, vy: number) {
     if (Math.abs(vx) > 0.15) e.face = Math.sign(vx);
     e.side = Math.abs(vx) > Math.abs(vy);
     e.back = vy < -0.6;
   }
 
-  function updatePlayer(dt) {
+  function updatePlayer(dt: number) {
     let vx = 0, vy = 0;
     for (const c of held) { vx += DIRS[c][0]; vy += DIRS[c][1]; }
     if (!vx && !vy && mouse.down) {
@@ -359,9 +368,9 @@ export function createTopdownMode({ game, canvas, ctx }) {
     checkFrogs();
   }
 
-  const randomPointIn = r => ({ x: r.x0 + 0.5 + Math.random() * (r.x1 - r.x0), y: r.y0 + 0.5 + Math.random() * (r.y1 - r.y0) });
+  const randomPointIn = (r: { x0: number; y0: number; x1: number; y1: number }): Point => ({ x: r.x0 + 0.5 + Math.random() * (r.x1 - r.x0), y: r.y0 + 0.5 + Math.random() * (r.y1 - r.y0) });
 
-  function followPlayer(e, dt) {
+  function followPlayer(e: Body, dt: number) {
     const d = dist(e, player);
     e.walking = d > 1.1;
     if (d > 8) { e.x = player.x - player.dir.x; e.y = player.y - player.dir.y; return; }
@@ -372,11 +381,11 @@ export function createTopdownMode({ game, canvas, ctx }) {
     e.y += (player.y - e.y) / d * step;
   }
 
-  function updateCreature(e, dt) {
+  function updateCreature(e: CreatureEntity, dt: number) {
     if (e.type === 'mops' && S.mopsFollowing) return followPlayer(e, dt);
     if (e.type === 'mops' && S.mopsWithKurt) {
       // Mops zostaje u Kurta Cobaina
-      const kurt = world.entities.find(k => k.id === 'kurt');
+      const kurt = world.entities.find(k => k.kind === 'npc' && k.id === 'kurt')!;
       e.x = kurt.x + 0.9; e.y = kurt.y + 0.4; e.walking = false;
       return;
     }
@@ -392,7 +401,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
     else { e.target = null; e.wait = 0.4; }
   }
 
-  function update(dt) {
+  function update(dt: number) {
     time += dt;
     if (game.isBusy()) return;
     updatePlayer(dt);
@@ -402,26 +411,26 @@ export function createTopdownMode({ game, canvas, ctx }) {
   // ===== Klawiatura i mysz (zdarzenia przekazuje wspólna powłoka gry) =====
   const SHIFT = new Set(['ShiftLeft', 'ShiftRight']);
   function releaseInput() { held.length = 0; mouse.down = false; sprintHeld = false; }
-  const setMouse = e => {
+  const setMouse = (e: MouseEvent) => {
     const r = canvas.getBoundingClientRect();
     mouse.x = (e.clientX - r.left) * (VIEW_W / r.width);
     mouse.y = (e.clientY - r.top) * (VIEW_H / r.height);
   };
 
-  Object.assign(mode, {
-    keyDown(e) {
+  const mode: Mode = Object.assign(view, {
+    keyDown(e: KeyboardEvent) {
       if (SHIFT.has(e.code)) sprintHeld = true;
       if (DIRS[e.code]) { e.preventDefault(); if (!held.includes(e.code)) held.push(e.code); return; }
       if (e.repeat) return;
       if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); interact(); }
     },
-    keyUp(e) {
+    keyUp(e: KeyboardEvent) {
       if (SHIFT.has(e.code)) sprintHeld = false;
       const i = held.indexOf(e.code);
       if (i >= 0) held.splice(i, 1);
     },
-    mouseDown(e) { if (e.button === 0) { setMouse(e); mouse.down = true; } },
-    mouseMove(e) { setMouse(e); mouse.inside = true; },
+    mouseDown(e: MouseEvent) { if (e.button === 0) { setMouse(e); mouse.down = true; } },
+    mouseMove(e: MouseEvent) { setMouse(e); mouse.inside = true; },
     mouseLeave() { mouse.inside = false; },
     mouseUp() { mouse.down = false; },
     releaseInput,
@@ -435,8 +444,8 @@ export function createTopdownMode({ game, canvas, ctx }) {
     // Konsola deweloperska (F12): debug.topdown.tp(15, 7)
     debug: {
       player, world, interact, update,
-      tp(x, y) { player.x = x + 0.5; player.y = y + 0.5; },
-      face(dx, dy) { const l = Math.hypot(dx, dy) || 1; player.dir = { x: dx / l, y: dy / l }; },
+      tp(x: number, y: number) { player.x = x + 0.5; player.y = y + 0.5; },
+      face(dx: number, dy: number) { const l = Math.hypot(dx, dy) || 1; player.dir = { x: dx / l, y: dy / l }; },
     },
   });
 

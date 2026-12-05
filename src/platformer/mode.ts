@@ -2,11 +2,41 @@
 // Kilka plansz połączonych krawędziami. Fabuła, przedmioty, postacie i stan gry są wspólne (src/shared);
 // ten moduł to tylko świat, ruch i rysowanie.
 
-import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
-import { ITEMS } from '../shared/items.js';
-import { Sprites } from '../shared/sprites.js';
-import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw.js';
-import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels.js';
+import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
+import { ITEMS } from '../shared/items';
+import { Sprites } from '../shared/sprites';
+import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
+import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels';
+import type { Level, EntitySpec, Grid, Side } from './levels';
+import type { ItemId } from '../shared/items';
+import type { Mode, ModeDeps, World } from '../shared/types';
+
+// ===== Typy =====
+// Wspólne dla wszystkich postaci na planszy (pozycja w pikselach)
+interface EntityBase { x: number; feet: number; phase: number; face: number }
+export type NpcEntity = Extract<EntitySpec, { kind: 'npc' }> & EntityBase;
+export type FrogEntity = Extract<EntitySpec, { kind: 'frog' }> & EntityBase & { offered?: boolean };
+export type CreatureEntity = Extract<EntitySpec, { kind: 'creature' }> & EntityBase & {
+  baseFeet: number; ground: number; range: [number, number]; dir: number; turn: number;
+  hop: number; air: boolean; vx: number; vy: number;
+};
+export type Entity = NpcEntity | CreatureEntity | FrogEntity;
+export interface LevelItem { id: ItemId; key?: string; x: number; feet: number }
+// Plansza przygotowana do gry: postacie i przedmioty w pikselach, narysowane kafelki w cache
+export interface PlayLevel extends Omit<Level, 'entities' | 'items'> {
+  entities: Entity[];
+  items: LevelItem[];
+  cache: HTMLCanvasElement | null;
+}
+export interface Input { left: boolean; right: boolean; up: boolean; down: boolean; sprint: boolean }
+export interface Player {
+  x: number; y: number; w: number; h: number; vx: number; vy: number; facing: number;
+  onGround: boolean; wasGround: boolean; climbing: boolean; inWater: boolean; onSlope: boolean;
+  coyote: number; jumpBuf: number; dropRow: number | null; lastSafe: { x: number; y: number } | null;
+}
+export interface Hook { state: 'fly' | 'attached'; x: number; y: number; dx: number; dy: number; traveled: number; len: number }
+// Część widoku zbudowana na początku (reszta dochodzi przez Object.assign, gdy są już funkcje wejścia)
+type ModeBase = Pick<Mode, 'id' | 'name' | 'canvasClass' | 'help' | keyof World>;
 
 const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem sprite'a
 
@@ -37,20 +67,20 @@ const BONK_V = 140;       // prędkość w dół po uderzeniu głową w platform
 const FROG_CHANCE = 0.5;
 const FROG_COOLDOWN = 25;
 
-export function createPlatformerMode({ game, canvas, ctx }) {
+export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
   const VIEW_W = canvas.width;
   const VIEW_H = canvas.height;
   const { S, log } = game;
   let time = 0;
   let frogCooldown = 5;
   let nearFrog = false;
-  let banner = null; // { text, until }
+  let banner: { text: string; until: number } | null = null;
   let noRopeLogAt = -99;
 
   // ===== Poziomy =====
   // Zasięg (w kafelkach) platformy, na której stoi postać — żeby nie schodziła w przepaść
-  function supportRange(L, tx, row) {
-    const standable = x => {
+  function supportRange(L: Pick<Level, 'grid' | 'w'>, tx: number, row: number): [number, number] {
+    const standable = (x: number): boolean => {
       const c = L.grid[row]?.[x], above = L.grid[row - 1]?.[x];
       return (SOLID.has(c) || ONE_WAY.has(c)) && !SOLID.has(above);
     };
@@ -60,45 +90,45 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     while (b < L.w - 1 && standable(b + 1)) b++;
     return [a, b];
   }
-  function prepareLevel(L) {
-    L.entities = L.entities.map(e => {
+  function prepareLevel(L: Level): PlayLevel {
+    const entities = L.entities.map((e): Entity => {
       const x = e.tx * TILE + 16;
-      const feet = e.feet ?? (e.ty + 1) * TILE;
+      const feet = (e.kind === 'frog' ? e.feet : undefined) ?? (e.ty + 1) * TILE;   // własne stopy ma tylko żaba
       const o = { ...e, x, feet, phase: Math.random() * 6, face: 1 };
-      if (e.kind === 'creature') {
-        Object.assign(o, {
+      if (o.kind === 'creature') {
+        return Object.assign(o, {
           baseFeet: feet, ground: feet, range: supportRange(L, e.tx, e.ty + 1), dir: 0, turn: Math.random() * 2,
           hop: Math.random(), air: false, vx: 0, vy: 0,
         });
       }
       return o;
     });
-    L.items = L.items.map(i => ({ id: i.id, key: i.key, x: i.tx * TILE + 16, feet: (i.ty + 1) * TILE }));
-    L.cache = null;
-    return L;
+    const items = L.items.map((i): LevelItem => ({ id: i.id, key: i.key, x: i.tx * TILE + 16, feet: (i.ty + 1) * TILE }));
+    // Ten sam obiekt planszy, uzupełniony o pola widoku
+    return Object.assign(L, { entities, items, cache: null });
   }
   const levels = Object.fromEntries(LEVELS.map(make => { const L = prepareLevel(make()); return [L.id, L]; }));
   let lv = levels[FIRST_LEVEL];
 
   // ===== Kafelki =====
-  const ftile = v => Math.floor(v / TILE);
+  const ftile = (v: number): number => Math.floor(v / TILE);
   // Poza bokami poziomu ciągnie się ostatnia kolumna (żeby dało się wyjść krawędzią)
-  const tileAtIn = (L, tx, ty) => {
+  const tileAtIn = (L: Pick<Level, 'grid' | 'w' | 'h'>, tx: number, ty: number): string => {
     if (ty < 0) return 'B';
     if (ty >= L.h) return ' ';
     return L.grid[ty][Math.max(0, Math.min(L.w - 1, tx))];
   };
-  const tileAt = (tx, ty) => tileAtIn(lv, tx, ty);
-  const solidAt = (tx, ty) => SOLID.has(tileAt(tx, ty));
-  const climbAt = (tx, ty) => CLIMB.has(tileAt(tx, ty));
+  const tileAt = (tx: number, ty: number): string => tileAtIn(lv, tx, ty);
+  const solidAt = (tx: number, ty: number): boolean => SOLID.has(tileAt(tx, ty));
+  const climbAt = (tx: number, ty: number): boolean => CLIMB.has(tileAt(tx, ty));
   // Górna krawędź platformy przenikalnej od dołu (kładka, liście, szczyt drabiny) albo null
-  function platformTop(tx, ty) {
+  function platformTop(tx: number, ty: number): number | null {
     const c = tileAt(tx, ty);
     if (ONE_WAY.has(c)) return ty * TILE + (c === 'p' ? PAD_FEET_OFFSET : 0);
     if (CLIMB.has(c) && !climbAt(tx, ty - 1)) return ty * TILE;
     return null;
   }
-  function overlapsSolid(x, y, w, h) {
+  function overlapsSolid(x: number, y: number, w: number, h: number): boolean {
     for (let ty = ftile(y); ty <= ftile(y + h - 0.001); ty++)
       for (let tx = ftile(x); tx <= ftile(x + w - 0.001); tx++)
         if (solidAt(tx, ty)) return true;
@@ -106,13 +136,13 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   }
 
   // ===== Gracz =====
-  const P = {
+  const P: Player = {
     x: 0, y: 0, w: 20, h: 28, vx: 0, vy: 0, facing: 1,
     onGround: false, wasGround: false, climbing: false, inWater: false, onSlope: false,
     coyote: 0, jumpBuf: 0, dropRow: null, lastSafe: null,
   };
-  let hook = null; // { state: 'fly'|'attached', x, y, dx, dy, traveled, len }
-  function placePlayer(tx, ty) {
+  let hook: Hook | null = null;
+  function placePlayer(tx: number, ty: number): void {
     P.x = tx * TILE + 16 - P.w / 2;
     P.y = (ty + 1) * TILE - P.h;
     P.vx = P.vy = 0;
@@ -127,9 +157,9 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   const pfeet = () => P.y + P.h;
 
   // ===== Wejście =====
-  const keys = new Set();
-  let forcedInput = null; // do testów
-  const readInput = () => forcedInput || {
+  const keys = new Set<string>();
+  let forcedInput: Input | null = null; // do testów
+  const readInput = (): Input => forcedInput || {
     left: keys.has('ArrowLeft') || keys.has('KeyA'),
     right: keys.has('ArrowRight') || keys.has('KeyD'),
     up: keys.has('ArrowUp') || keys.has('KeyW'),
@@ -138,21 +168,21 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   };
   const mouse = { x: 0, y: 0, inside: false };
   const cam = { x: 0, y: 0 };
-  const approach = (v, target, d) => v < target ? Math.min(v + d, target) : Math.max(v - d, target);
+  const approach = (v: number, target: number, d: number): number => v < target ? Math.min(v + d, target) : Math.max(v - d, target);
 
   // ===== Rysowanie poziomu (cache) =====
-  function dirt(c, x, y, w, h, grass) {
+  function dirt(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, grass: boolean): void {
     c.fillStyle = '#7a5230';
     c.fillRect(x, y, w, h);
     if (grass) { c.fillStyle = '#5da34e'; c.fillRect(x, y, w, 6); }
   }
 
-  function levelCache(L) {
+  function levelCache(L: PlayLevel): HTMLCanvasElement {
     if (L.cache) return L.cache;
     const cv = document.createElement('canvas');
     cv.width = L.w * TILE;
     cv.height = L.h * TILE;
-    const c = cv.getContext('2d');
+    const c = cv.getContext('2d')!;   // nowy canvas zawsze daje kontekst 2d
     // Tło: skalna ściana za półkami (np. na klifie)
     if (L.back) for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) {
       if (!L.back[ty][tx]) continue;
@@ -166,8 +196,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       if (!L.back[ty - 1]?.[tx]) { c.fillStyle = '#7a7067'; c.fillRect(px, py, TILE, 4); }
     }
     // Warstwa kafelków; sąsiedzi (krawędzie półek, kolor ścian) brani z tej samej warstwy
-    const drawLayer = grid => {
-      const at = (x, y) => (y < 0 ? 'B' : y >= L.h ? ' ' : grid[y][Math.max(0, Math.min(L.w - 1, x))]);
+    const drawLayer = (grid: Grid): void => {
+      const at = (x: number, y: number): string => (y < 0 ? 'B' : y >= L.h ? ' ' : grid[y][Math.max(0, Math.min(L.w - 1, x))]);
       for (let ty = 0; ty < L.h; ty++) for (let tx = 0; tx < L.w; tx++) {
         const ch = grid[ty][tx], px = tx * TILE, py = ty * TILE, h = hash(tx + L.w * 7, ty);
         const above = at(tx, ty - 1);
@@ -273,9 +303,9 @@ export function createPlatformerMode({ game, canvas, ctx }) {
             break;
           case 'w': case 'v': case 'u': case 'z': case 'n': case 'd': {
             // Kolor ściany bierzemy z sąsiedniej ściany (okno i drzwi nie mają własnego)
-            let wc = ch;
+            let wc: string = ch;
             for (let k = 1; k < 6 && (wc === 'n' || wc === 'd'); k++) wc = [at(tx - k, ty), at(tx + k, ty)].find(t => 'wvuz'.includes(t) && t !== ' ') || wc;
-            c.fillStyle = { v: '#c9dbe8', u: '#efc9c0', z: '#dff0e0' }[wc] || '#e8d9b5';
+            c.fillStyle = (<Record<string, string>>{ v: '#c9dbe8', u: '#efc9c0', z: '#dff0e0' })[wc] || '#e8d9b5';
             c.fillRect(px, py, TILE, TILE);
             c.fillStyle = 'rgba(0,0,0,0.08)';
             for (let k = 7; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 1);
@@ -335,7 +365,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
   // ===== Opis widoku dla wspólnej gry =====
   const MAP_ROWS = 30;      // ile wierszy klifu (od góry) widać na mapie
-  const mode = {
+  const mode: ModeBase = {
     id: 'platformer',
     name: 'Widok z boku',
     canvasClass: 'platformer',
@@ -360,8 +390,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     // Mapa pokazuje szczyt klifu i przepaść obok siebie, wyrównane do poziomu trasy
     mapSize: { w: 640, h: Math.round(640 * MAP_ROWS / (levels.klif.w + levels.przepasc.w)) },
     drawMap(mv, W, H) {
-      const k = levels.klif, p = levels.przepasc, kurt = p.entities.find(e => e.id === 'kurt');
-      const offY = (k.mapRow - p.mapRow) * TILE, kw = k.w * TILE;
+      const k = levels.klif, p = levels.przepasc, kurt = p.entities.find(e => e.kind === 'npc' && e.id === 'kurt')!;
+      const offY = (k.mapRow! - p.mapRow!) * TILE, kw = k.w * TILE;
       const sc = W / ((k.w + p.w) * TILE);
       mv.fillStyle = '#e9dcb8';
       mv.fillRect(0, 0, W, H);
@@ -369,12 +399,12 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       mv.drawImage(levelCache(k), 0, 0, kw, MAP_ROWS * TILE, 0, 0, kw * sc, H);
       mv.drawImage(levelCache(p), kw * sc, offY * sc, p.w * TILE * sc, p.h * TILE * sc);
       mv.filter = 'none';
-      const rowY = (k.digSpot.ty + 0.5) * TILE * sc;
+      const rowY = (k.digSpot!.ty + 0.5) * TILE * sc;
       mv.strokeStyle = '#b71c1c';
       mv.lineWidth = 2;
       mv.setLineDash([4, 3]);
       mv.beginPath();
-      mv.moveTo((k.digSpot.tx * TILE + 16) * sc, rowY);
+      mv.moveTo((k.digSpot!.tx * TILE + 16) * sc, rowY);
       mv.lineTo((kw + 5 * TILE) * sc, rowY);
       mv.quadraticCurveTo((kw + 15 * TILE) * sc, (offY + 14 * TILE) * sc, (kw + 24 * TILE) * sc, rowY);
       mv.lineTo((kw + kurt.x) * sc, rowY);
@@ -404,17 +434,17 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   };
 
   // ===== Przejścia między poziomami =====
-  function goToLevel(id, side) {
+  function goToLevel(id: string, side: Side): void {
     const from = lv;
     lv = levels[id];
-    const ty = lv.entry[side];
+    const ty = lv.entry[side]!;   // plansza z wyjściem ma drzwi po drugiej stronie
     const keepVx = P.vx;
     placePlayer(side === 'left' ? 0 : lv.w - 1, ty);
     P.x = side === 'left' ? 2 : lv.w * TILE - P.w - 2;
     P.vx = keepVx;
     P.lastSafe = { x: P.x, y: P.y };
     // Mops idzie za graczem na kolejny poziom
-    const mops = from.entities.find(e => e.type === 'mops');
+    const mops = from.entities.find(e => e.kind === 'creature' && e.type === 'mops');
     if (mops && S.mopsFollowing) {
       from.entities.splice(from.entities.indexOf(mops), 1);
       lv.entities.push(mops);
@@ -441,7 +471,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     if (time - noRopeLogAt > 4) { noRopeLogAt = time; log('Nie masz czym rzucić. Przydałaby się lina z hakiem.'); }
     return false;
   }
-  function fireHook(wx, wy) {
+  function fireHook(wx: number, wy: number): void {
     if (hook) { hook = null; return; }
     if (!canHook()) return;
     const dx = wx - pcx(), dy = wy - pcy(), d = Math.hypot(dx, dy);
@@ -452,7 +482,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     if (mouse.inside) fireHook(mouse.x + cam.x, mouse.y + cam.y);
     else fireHook(pcx() + P.facing * 60, pcy() - 100);
   }
-  function stepHook(dt) {
+  function stepHook(dt: number): void {
     if (!hook || hook.state !== 'fly') return;
     let dist = HOOK_SPEED * dt;
     while (dist > 0) {
@@ -471,7 +501,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       if (hook.traveled > ROPE_MAX || ty < 0) { hook = null; return; }
     }
   }
-  function constrainRope() {
+  function constrainRope(): void {
+    if (!hook) return;
     const dx = pcx() - hook.x, dy = pcy() - hook.y, d = Math.hypot(dx, dy);
     if (d <= hook.len || d === 0) return;
     const nx = dx / d, ny = dy / d;
@@ -482,7 +513,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   }
 
   // ===== Ruch z kolizjami =====
-  function moveX(dx) {
+  function moveX(dx: number): void {
     if (!dx) return;
     P.x += dx;
     const tx = dx > 0 ? ftile(P.x + P.w - 0.001) : ftile(P.x);
@@ -499,16 +530,16 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       return;
     }
   }
-  function moveY(dy) {
+  function moveY(dy: number): void {
     if (!dy) return;
     const prevFeet = pfeet();
     P.y += dy;
     const x0 = ftile(P.x), x1 = ftile(P.x + P.w - 0.001);
     if (dy > 0) {
       const feet = pfeet(), ty = ftile(feet - 0.001);
-      let land = null;
+      let land: number | null = null;
       for (let tx = x0; tx <= x1; tx++) {
-        let top = null;
+        let top: number | null = null;
         if (solidAt(tx, ty)) top = ty * TILE;
         else if (!P.climbing && ty !== P.dropRow) {   // zeskok: pomijamy tylko półkę, z której się zeskoczyło
           const pt = platformTop(tx, ty);
@@ -545,7 +576,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   }
   // Schody działają jak pochylnia: stopy „przyklejają się” do powierzchni.
   // Od dołu wchodzi się na nie tylko z W (inaczej przechodzi się obok); z góry i spadając — zawsze.
-  function snapSlope(inp, wasSlope) {
+  function snapSlope(inp: Input, wasSlope: boolean): boolean {
     const cx = pcx(), tx = ftile(cx), feet = pfeet();
     for (let ty = ftile(feet - 24); ty <= ftile(feet + 24); ty++) {
       const c = tileAt(tx, ty);
@@ -585,7 +616,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     if (!overlapsSolid(nx, P.y, P.w, P.h)) P.x = nx;
   }
 
-  function stepPlayer(dt, inp) {
+  function stepPlayer(dt: number, inp: Input): void {
     const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     if (dir) P.facing = dir;
     P.jumpBuf = Math.max(0, P.jumpBuf - dt);
@@ -661,14 +692,14 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     if (P.onGround && !P.inWater) P.lastSafe = { x: P.x, y: P.y };
     if (P.y > lv.h * TILE + 64) {
       hook = null;
-      P.x = P.lastSafe.x; P.y = P.lastSafe.y; P.vx = P.vy = 0;
+      P.x = P.lastSafe!.x; P.y = P.lastSafe!.y; P.vx = P.vy = 0;   // ustawione już w placePlayer
       log('Auć. Spróbuj jeszcze raz.');
     }
     checkExits();
   }
 
   // ===== Postacie =====
-  function followPlayer(e, dt) {
+  function followPlayer(e: CreatureEntity, dt: number): void {
     const tx = pcx() - P.facing * 28;
     if (Math.abs(tx - e.x) > 400) e.x = tx;
     const dx = tx - e.x;
@@ -677,11 +708,11 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     e.x = approach(e.x, tx, 260 * dt);
     e.feet = approach(e.feet, pfeet(), 400 * dt);
   }
-  function updateCreature(e, dt) {
+  function updateCreature(e: CreatureEntity, dt: number): void {
     if (e.type === 'mops' && S.mopsFollowing) return followPlayer(e, dt);
     if (e.type === 'mops' && S.mopsWithKurt) {
       // Mops zostaje u Kurta Cobaina
-      const kurt = lv.entities.find(k => k.id === 'kurt');
+      const kurt = lv.entities.find(k => k.kind === 'npc' && k.id === 'kurt');
       if (kurt) { e.x = kurt.x + 26; e.feet = kurt.feet; e.dir = 0; e.face = -1; }
       return;
     }
@@ -733,7 +764,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   // Żaba sama ofiaruje hundo, kiedy przechodzisz obok
   function checkFrogs() {
     // Każda żaba ofiaruje hundo tylko raz
-    const frog = lv.entities.find(e => e.kind === 'frog' && !e.offered && Math.abs(e.x - pcx()) < FROG_RANGE && Math.abs(e.feet - pfeet()) < FROG_RANGE);
+    const frog = lv.entities.find((e): e is FrogEntity => e.kind === 'frog' && !e.offered && Math.abs(e.x - pcx()) < FROG_RANGE && Math.abs(e.feet - pfeet()) < FROG_RANGE);
     if (frog && !nearFrog && frogCooldown <= 0 && Math.random() < FROG_CHANCE) {
       frogCooldown = FROG_COOLDOWN;
       frog.offered = true;
@@ -749,7 +780,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     g.addColorStop(1, lv.sky[1]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    const layers = [[0.15, lv.hills[0], 340, 120], [0.3, lv.hills[1], 400, 90]];
+    const layers: [number, string, number, number][] = [[0.15, lv.hills[0], 340, 120], [0.3, lv.hills[1], 400, 90]];
     for (const [par, color, base, amp] of layers) {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -767,7 +798,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   function hoveredCharacter() {
     if (!mouse.inside || game.isBusy()) return null;
     const wx = cam.x + mouse.x, wy = cam.y + mouse.y;
-    let best = null, bestD = Infinity;
+    let best: Entity | null = null, bestD = Infinity;
     for (const e of lv.entities) {
       const dx = wx - e.x, dy = wy - (e.feet - SPRITE_FEET - 6);
       if (Math.abs(dx) > 13 || dy < -20 || dy > 18) continue;
@@ -778,7 +809,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   }
 
   function nearestInteractable() {
-    let best = null, bestD = 44;
+    let best: Entity | null = null, bestD = 44;
     for (const e of lv.entities) {
       if (e.kind === 'frog') continue;
       const d = Math.max(Math.abs(e.x - pcx()), Math.abs((e.feet - 14) - pcy()));
@@ -791,7 +822,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     return d && game.canDig() && Math.abs(d.tx * TILE + 16 - pcx()) < 40 && Math.abs((d.ty + 1) * TILE - pfeet()) < 24;
   };
 
-  function drawCharacter(e) {
+  function drawCharacter(e: Entity): void {
     const walking = e.kind === 'creature' && CHARACTER_TYPES[e.type].motion === 'walk' && e.dir !== 0;
     const look = e.kind === 'frog' ? LOOKS.frog : e.kind === 'creature' ? LOOKS[e.type] : LOOKS[e.id];
     if (e.kind === 'npc' && Math.abs(pcx() - e.x) > 6 && Math.abs(pcx() - e.x) < 160) e.face = Math.sign(pcx() - e.x);
@@ -853,7 +884,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
     // Podpowiedź [E]
     const near = nearestInteractable();
-    const hintAt = near ? { x: near.x, y: near.feet - 56 } : nearDigSpot() ? { x: lv.digSpot.tx * TILE + 16, y: (lv.digSpot.ty + 1) * TILE - 40 } : null;
+    const hintAt = near ? { x: near.x, y: near.feet - 56 } : nearDigSpot() ? { x: lv.digSpot!.tx * TILE + 16, y: (lv.digSpot!.ty + 1) * TILE - 40 } : null;
     if (hintAt && !game.isBusy()) {
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
       ctx.fillRect(hintAt.x - 8, hintAt.y - 8, 16, 16);
@@ -926,7 +957,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
   // ===== Pętla =====
   let acc = 0;
-  function update(dt) {
+  function update(dt: number): void {
     time += dt;
     if (frogCooldown > 0) frogCooldown -= dt;
     if (game.isBusy()) return;
@@ -945,7 +976,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   // ===== Klawiatura i mysz (zdarzenia przekazuje wspólna powłoka gry) =====
   const JUMP_KEYS = new Set(['Space', 'KeyZ']);
   const GAME_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
-  const setMouse = e => {
+  const setMouse = (e: PointerEvent | MouseEvent): void => {
     const r = canvas.getBoundingClientRect();
     mouse.x = (e.clientX - r.left) * (canvas.width / r.width);
     mouse.y = (e.clientY - r.top) * (canvas.height / r.height);
@@ -955,7 +986,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   // Mops idzie za graczem; po powrocie do tego widoku dołącza do gracza na bieżącej planszy
   function bringMops() {
     for (const L of Object.values(levels)) {
-      const i = L.entities.findIndex(e => e.type === 'mops');
+      const i = L.entities.findIndex(e => e.kind === 'creature' && e.type === 'mops');
       if (i < 0 || L === lv) continue;
       const [mops] = L.entities.splice(i, 1);
       lv.entities.push(mops);
@@ -966,15 +997,15 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
   // Mops został u Kurta Cobaina (np. w widoku z góry) — przenieś go na planszę Kurta
   function mopsToKurt() {
-    const home = Object.values(levels).find(L => L.entities.some(e => e.id === 'kurt'));
+    const home = Object.values(levels).find(L => L.entities.some(e => e.kind === 'npc' && e.id === 'kurt'))!;
     for (const L of Object.values(levels)) {
-      const i = L.entities.findIndex(e => e.type === 'mops');
+      const i = L.entities.findIndex(e => e.kind === 'creature' && e.type === 'mops');
       if (i < 0 || L === home) continue;
       home.entities.push(...L.entities.splice(i, 1));
     }
   }
 
-  Object.assign(mode, {
+  const platformer: Mode = Object.assign<ModeBase, Omit<Mode, keyof ModeBase>>(mode, {
     keyDown(e) {
       if (GAME_KEYS.has(e.code)) e.preventDefault();
       keys.add(e.code);
@@ -1011,10 +1042,10 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       P, levels, interact, fireHook, release: releaseJump,
       get lv() { return lv; },
       get hook() { return hook; },
-      tp(tx, ty) { placePlayer(tx, ty); },
-      go(id, tx, ty) { lv = levels[id]; placePlayer(tx, ty); },
+      tp(tx: number, ty: number) { placePlayer(tx, ty); },
+      go(id: string, tx: number, ty: number) { lv = levels[id]; placePlayer(tx, ty); },
       // Symulacja fizyki bez renderowania: sim(1.5, { right: true }, { jump: true })
-      sim(seconds, inp = {}, { jump = false } = {}) {
+      sim(seconds: number, inp: Partial<Input> = {}, { jump = false }: { jump?: boolean } = {}) {
         forcedInput = { left: false, right: false, up: false, down: false, sprint: false, ...inp };
         if (jump) pressJump();
         for (let t = 0; t < seconds; t += PHYS_DT) { stepHook(PHYS_DT); stepPlayer(PHYS_DT, forcedInput); pickupItems(); }
@@ -1024,6 +1055,6 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     },
   });
 
-  placePlayer(lv.playerStart.tx, lv.playerStart.ty);
-  return mode;
+  placePlayer(lv.playerStart!.tx, lv.playerStart!.ty);   // pierwsza plansza ma start
+  return platformer;
 }

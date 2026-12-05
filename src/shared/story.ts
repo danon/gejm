@@ -5,25 +5,38 @@
 //   4 — droga do Kurta                               5 — mops Kurta
 //   6 — koniec
 
-import {ITEMS, SHOP} from './items.js';
-import {NPCS, CHARACTER_TYPES} from './characters.js';
+import {ITEMS, SHOP, type ItemId} from './items';
+import {NPCS, CHARACTER_TYPES} from './characters';
+import type {GameCore} from './game';
+import type {DialogOption, EntityRef, Places, QuestText} from './types';
 
-export function createStory(game) {
+type Say = (text: string, opts?: DialogOption[]) => void;
+
+export interface Story {
+  questTexts(): QuestText[];
+  talkTo(e: EntityRef): void;
+  dig(): void;
+  canDig(): boolean;
+}
+
+// Kwestie postaci idą zawsze w tej samej kolejności, od pierwszej, i zapętlają się.
+// lineIdx — licznik kwestii dla każdej postaci (część stanu gry)
+export function nextLine(lineIdx: Record<string, number>, key: string, lines: readonly string[]): string {
+  const i = lineIdx[key] ?? 0;
+  lineIdx[key] = i + 1;
+  return lines[i % lines.length];
+}
+
+export function createStory(game: GameCore): Story {
   const {S, has, count, addItem, takeItem, addGold, setMain, log, showDialog} = game;
   // Opisy miejsc zależą od aktualnego widoku (z góry / z boku), więc czytamy je za każdym razem
-  const places = new Proxy({}, {get: (_, k) => game.world.places[k]});
-  const sayAs = id => (text, opts) => showDialog(game.nameOf({kind: 'npc', id}), NPCS[id].icon, text, opts);
-
-  // Kwestie postaci idą zawsze w tej samej kolejności, od pierwszej, i zapętlają się
-  const inOrder = (key, lines) => {
-    const i = S.lineIdx[key] ?? 0;
-    S.lineIdx[key] = i + 1;
-    return lines[i % lines.length];
-  };
+  const places = new Proxy({} as Places, {get: (_, k) => game.world.places[k as keyof Places]});
+  const sayAs = (id: string): Say => (text, opts) => showDialog(game.nameOf({kind: 'npc', id}), NPCS[id].icon, text, opts);
+  const inOrder = (key: string, lines: readonly string[]) => nextLine(S.lineIdx, key, lines);
 
   // ===== Zadania (panel boczny) =====
   // „Cap One” pada tylko jako ksywka nad postacią; w tekstach to „kapłan”. O mapie wie foliarz.
-  function mainQuestText() {
+  function mainQuestText(): string {
     switch (S.quests.main) {
       case 0:
         if (S.rumor) return 'Alternatywka z ławki sprzedała ci pogłoskę z Reddita: gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina. Foliarz podobno wie więcej.';
@@ -46,8 +59,8 @@ export function createStory(game) {
     }
   }
 
-  function questTexts() {
-    const q = S.quests, out = [];
+  function questTexts(): QuestText[] {
+    const q = S.quests, out: QuestText[] = [];
     out.push({title: 'Pogłoska', text: mainQuestText(), done: q.main >= 6});
     if (q.prezent >= 1) {
       out.push({
@@ -74,7 +87,7 @@ export function createStory(game) {
           {label: 'Co za scam. Oddawaj linę.', action: () => say('(Patrzy na ciebie bez wyrazu.)', [{label: 'Żal.', end: true}])},
         ]);
       };
-      const giveRope = {label: 'Daj linę', act: true, when: () => has('lina'), action: rumor};
+      const giveRope: DialogOption = {label: 'Daj linę', act: true, when: () => has('lina'), action: rumor};
       const offer = () => {
         S.altRope = true;
         S.hudDirty = true;
@@ -215,15 +228,15 @@ export function createStory(game) {
   // ===== Żabka (sklep) =====
   function talkZabka() {
     const say = sayAs('zabka');
-    const back = {label: 'Wróć', action: talkZabka};
-    const buy = (id, price) => {
+    const back: DialogOption = {label: 'Wróć', action: talkZabka};
+    const buy = (id: ItemId, price: number) => {
       if (S.gold < price) return say('Za darmo to w kościele.', [back]);
       addGold(-price);
       addItem(id);
       log(`Kupujesz: ${ITEMS[id].name} (-${price}g).`);
       talkZabka();
     };
-    const sell = (id, price) => {
+    const sell = (id: ItemId, price: number) => {
       takeItem(id);
       addGold(price);
       log(`Sprzedajesz: ${ITEMS[id].name} (+${price}g).`);
@@ -243,7 +256,7 @@ export function createStory(game) {
 
   // ===== Menel — ma drugą połowę mapy =====
   function talkMenel() {
-    const say = (text, opts) => showDialog('Menel', CHARACTER_TYPES.menel.icon, text, opts);
+    const say: Say = (text, opts) => showDialog('Menel', CHARACTER_TYPES.menel.icon, text, opts);
     if (S.quests.main === 3 && !has('mapa2') && !has('mapa')) {
       if (has('malpka')) {
         return say('O... to jest to, o czym myślę?', [
@@ -284,7 +297,7 @@ export function createStory(game) {
   // ===== Wampir =====
   function talkWampir() {
     const t = CHARACTER_TYPES.wampir;
-    const say = (text, opts) => showDialog(t.name, t.icon, text, opts);
+    const say: Say = (text, opts) => showDialog(t.name, t.icon, text, opts);
     say(inOrder('wampir', [
       '(Wampir mruży oczy. Słońce mu nie służy.)',
       '(Wampir patrzy na ciebie spod grzywki. Długo.)',
@@ -298,7 +311,7 @@ export function createStory(game) {
   // ===== Kurt =====
   function talkKurt() {
     const q = S.quests;
-    const say = (text, opts) => sayAs('kurt')(text, opts);
+    const say = sayAs('kurt');
     if (q.main >= 6) return say('Cicho sza, pamiętasz? 🎸');
 
     const finale = () => say('Dobra. Zagram ci coś. Ale nikomu ani słowa, umowa?', [{
@@ -358,13 +371,14 @@ export function createStory(game) {
   const canDig = () => S.quests.main >= 2 && !S.dug;
 
   // ===== Rozmowa z dowolną postacią =====
-  const NPC_TALK = {
+  const NPC_TALK: Record<string, () => void> = {
     capone: talkCapOne, capten: talkCapTen, zabka: talkZabka, halina: talkHalina, alternatywka: talkAlternatywka, kurt: talkKurt,
     foliarz: talkFoliarz, iluminata: talkIluminata,
   };
 
-  function talkTo(e) {
-    if (e.kind === 'npc') return NPC_TALK[e.id](e);
+  function talkTo(e: EntityRef): void {
+    if (e.kind === 'npc') return NPC_TALK[e.id]();
+    if (e.kind === 'frog') return;
     if (e.type === 'menel') return talkMenel();
     if (e.type === 'mops') return talkMops();
     if (e.type === 'wampir') return talkWampir();

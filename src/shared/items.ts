@@ -32,6 +32,13 @@ const STICK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <path d="M40 20 L46 15" stroke="#c99a66" stroke-width="1.5" stroke-linecap="round"/>
 </svg>`;
 
+export interface Item {
+  name: string;
+  icon: string;          // emoji
+  img?: string;          // własny obrazek zamiast emoji (data URL)
+  desc: string;
+}
+
 export const ITEMS = {
   galez:   { name: 'Gałęź', icon: '🌿', desc: 'Sucha, prosta gałęź. Przyda się do rzemiosła.' },
   gowno:   { name: 'Gówno', icon: '💩', desc: 'Pozostałość po czarodziejskiej istocie. Lekko się mieni. Lekko śmierdzi.' },
@@ -49,15 +56,26 @@ export const ITEMS = {
   lina:    { name: 'Lina z hakiem', icon: '➰', desc: 'Porządna lina z hakiem na końcu. Rzucasz, zaczepiasz, bujasz się.' },
   malpka:  { name: 'Małpka', icon: '🍶', desc: 'Małpka z Żabki. Na jeden raz.' },
   mapa:    { name: 'Mapa do Kurta Cobaina', icon: '🗺️', desc: 'Pożółkła mapa, sklejona z dwóch połówek. W rogu ktoś napisał: „on żyje”.' },
-};
+} satisfies Record<string, Item>;
 
-export const RECIPES = [
+export type ItemId = keyof typeof ITEMS;
+
+export interface Recipe {
+  out: ItemId;
+  needs: Partial<Record<ItemId, number>>;
+  note: string;
+}
+
+export interface ShopOffer { item: ItemId; price: number }
+
+
+export const RECIPES: Recipe[] = [
   { out: 'gzg',     needs: { gowno: 2 },           note: 'Jedno na drugim. Klasyka gatunku.' },
   { out: 'lopata',  needs: { kij: 1, kamien: 1 },  note: 'Kij + kamień = łopata. Tak działa fizyka.' },
   { out: 'rozdzka', needs: { kij: 1, gzg: 1 },     note: 'Zaawansowane rzemiosło.' },
 ];
 
-export const SHOP = {
+export const SHOP: { buy: ShopOffer[]; sell: ShopOffer[] } = {
   buy:  [{ item: 'lopata', price: 100 }, { item: 'kamien', price: 15 }, { item: 'malpka', price: 50 }],
   sell: [],
 };
