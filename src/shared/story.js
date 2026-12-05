@@ -73,7 +73,7 @@ export function createStory(game) {
       const offer = () => {
         S.altRope = true;
         S.hudDirty = true;
-        say('Ew, nie.\n\nAle jak mi przyniesiesz linę, na której mogę się powiesić, to sprzedam ci pogłoskę.', [
+        say('Fuj! Nie.\n\nAle jak mi przyniesiesz linę, na której mogę się powiesić, to sprzedam ci pogłoskę.', [
           giveRope,
           { label: 'Zobaczę, co się da zrobić.' },
         ]);
@@ -89,7 +89,7 @@ export function createStory(game) {
             { label: 'Aha. To nie przeszkadzam.' },
           ]),
         },
-        { label: 'Nic, nic.', action: () => say('(Nawet nie zdjęła słuchawek.)') },
+        { label: 'Nic, nic.' },
       ]);
     }
     if (q.main >= 6) return say('Wyglądasz, jakbyś coś wiedział. ...Nie, nie mów. Nie chcę wiedzieć.');
@@ -141,7 +141,7 @@ export function createStory(game) {
     const q = S.quests;
     const say = sayAs('foliarz');
     if (q.main === 0) {
-      const where = `Czarodziejskie istoty to i owo po sobie zostawiają. Tylko wstydliwe są, przy ludziach tego nie robią. Poszukaj ${places.gowno}.\n\nDwa gówna, jedno na drugim [C — rzemiosło]. Podkład i polewa. Ma wyglądać porządnie.`;
+      const where = `Gówna po prostu leżą. Poszukaj ${places.gowno}.\n\nDwa gówna, jedno na drugim [C — rzemiosło]. Podkład i polewa. Ma wyglądać porządnie.`;
       return say('(Drapie się po ramieniu, tam gdzie inni mają szczepionkę.)\n\nNie szczepiłem się. Dlatego jeszcze myślę samodzielnie.\n\nCzego?', [{
         label: 'Mówią, że wiesz coś o mapie do Kurta Cobaina.', when: () => S.rumor,
         action: () => say('Ciszej... Mało kto o tym wie i niech tak zostanie.\n\nLegendy i anegdoty mówią, że Kurt Cobain żyje. A mapa istnieje. Wiem, gdzie jest.', [{

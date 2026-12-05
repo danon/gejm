@@ -4,6 +4,7 @@
 // Postęp, przedmioty i rozmowy są wspólne; każdy widok pamięta tylko swoje położenie gracza.
 
 import { createGame } from './shared/game.js';
+import { CHANGELOG } from './shared/changelog.js';
 import { createTopdownMode } from './topdown/mode.js';
 import { createPlatformerMode } from './platformer/mode.js';
 
@@ -11,6 +12,14 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const switchBtn = document.getElementById('btn-switch');
 const helpBtn = document.getElementById('btn-help');
+
+// Lista zmian (jeden wpis = jeden commit) — do zapamiętania, co sprawdzić
+{
+  const esc = s => s.replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+  document.getElementById('changelog').innerHTML = CHANGELOG.map(e => `
+    <div class="entry"><div class="when">${esc(e.date)}</div><div class="what">${esc(e.title)}</div>
+    <ul>${e.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+}
 
 let active = null;
 // Wspólna gra pyta „świat” o miejsca, mapę itd. — odpowiada aktualny widok

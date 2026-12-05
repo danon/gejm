@@ -18,6 +18,12 @@ canvas#game.platformer { cursor: crosshair; image-rendering: auto; }
 #panel { width: 260px; background: #2a2d35; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 #panel h1 { margin: 0; font-size: 18px; color: #ffd54f; }
 #panel h2 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #8a90a0; }
+#changelog { max-height: 170px; overflow-y: auto; font-size: 11px; line-height: 1.35; color: #b8bdc8;
+  background: #23262d; border: 1px solid #3a3f4a; border-radius: 4px; padding: 6px 8px; }
+#changelog .entry + .entry { margin-top: 8px; padding-top: 6px; border-top: 1px solid #3a3f4a; }
+#changelog .when { color: #8a90a0; font-size: 10px; }
+#changelog .what { color: #e6eaf3; font-weight: bold; }
+#changelog ul { margin: 2px 0 0; padding-left: 14px; }
 #gold { font-size: 20px; font-weight: bold; color: #ffd54f; }
 #quests { margin: 0; padding-left: 16px; font-size: 13px; }
 #quests li { margin-bottom: 6px; }

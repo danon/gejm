@@ -1,0 +1,129 @@
+// Lista zmian pokazywana w panelu bocznym. Jeden wpis = jeden commit, najnowszy na górze.
+// Służy autorowi do zapamiętania, co sprawdzić w grze.
+export const CHANGELOG = [
+  {
+    date: '2026-12-05 18:55', title: 'Lista zmian, alternatywka, gówna, jedno hundo',
+    items: [
+      'W panelu bocznym jest małe okno „Zmiany”: każdy commit to osobny wpis z listą tego, co sprawdzić.',
+      'Alternatywka: „Nic, nic.” od razu kończy rozmowę.',
+      'Alternatywka: „Fuj! Nie.” zamiast „Ew, nie.”.',
+      'Foliarz o gównach: „Gówna po prostu leżą. Poszukaj…”.',
+      'Hundo od żaby tylko raz w grze: po przyjęciu żadna żaba już nie oferuje (sprawdź w obu widokach).',
+    ],
+  },
+  {
+    date: '2026-12-05 18:38', title: 'Gejmer, opcje bez kursywy',
+    items: [
+      'Gejmer przy pierwszej rozmowie: „Grafika jest słaba.” Nie mówi, o jaką grę chodzi.',
+      'Opcje-czynności („Daj…”, „Oddaj…”) nie są już kursywą.',
+    ],
+  },
+  {
+    date: '2026-12-05 18:37', title: 'Żabka jako sklep, rozmowy tylko przyciskami',
+    items: [
+      'Klik w okno rozmowy nic nie robi. Dalej / koniec tylko przyciskiem.',
+      'Żabka: zielony budynek z szyldem w obu widokach, w środku „Sprzedawca z Żabki”.',
+      'Po wykopaniu połowy mapy zamiast „OK” jest odpowiedź „Ktoś tu był przede mną.”.',
+      'Opcja „Gówno z gównem?” u foliarza bez wielokropka na początku.',
+      'Kurt Cobain: nie ma opcji „Mam mapę!”. Jest „Lubię »Smells Like Teen Spirit«” i jego odpowiedź.',
+    ],
+  },
+  {
+    date: '2026-12-05 18:30', title: 'Foliarz: powitanie i prezent',
+    items: [
+      'Powitanie foliarza na trzech stronach: didaskalia, „Nie szczepiłem się…”, po „Dalej” — „Czego?”.',
+      'Foliarz: „Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.”',
+    ],
+  },
+  {
+    date: '2026-12-05 18:27', title: 'Wygląd rozmów, scam z liną',
+    items: [
+      'Opcja kończąca rozmowę nie jest czerwona (szara, przerywana ramka).',
+      'Didaskalia bez kursywy.',
+      'Opis alternatywki na ławce na dwóch stronach.',
+      'Po pogłosce: „Co za scam. Oddawaj linę.” → patrzy bez wyrazu → „Żal.” kończy.',
+      'Nie ma opcji „Na Reddicie. No to pewne.”.',
+    ],
+  },
+  {
+    date: '2026-12-05 18:25', title: 'Foliarz, iluminata, Żabka, kije, kolejność kwestii',
+    items: [
+      'Foliarz (ważny agent) ma wątek o mapie i prezencie. Kapłan ma już tylko krótkie kwestie.',
+      'Iluminata (ważny agent) na uboczu: z góry na północy, z boku na łące.',
+      'Odpowiedź o frytkach zamieniona na „Jasne. A Doda zrobiła cycki na ul. Płaskiej.”.',
+      'Sklep Żabka zamiast Zenka. Menel chce małpkę z Żabki („Mapa? Może małpka?”).',
+      'Z drzew: „Fajny kij” albo „Patyk” („Taki se.”). Jedna gałąź w całej grze, schowana.',
+      'Rzemiosło: przyciski „Zrób” bez numerów.',
+      'Sklep: towary jako osobne opcje, cena w kolorze złota.',
+      'Mops zostaje z Kurtem Cobainem.',
+      'Kwestie postaci w stałej kolejności (grzybiarz zaczyna od „Gdzie rosną?”).',
+    ],
+  },
+  {
+    date: '2026-12-05 18:09', title: 'Podłoże i blokujące platformy',
+    items: [
+      'Na dole każdej planszy z boku jest ziemia, nie da się spaść.',
+      'Od dołu głowa odbija się od platform. W górę: drabiny, schody, skoki z boku.',
+      'Kamienne ściany blokują niektóre przejścia.',
+      'Schody: W przy podnóżu, żeby wejść. Bez W przechodzisz obok.',
+      'Połówki mapy łączą się same. Żaby na uboczu, każda daje hundo raz.',
+    ],
+  },
+  {
+    date: '2026-12-05 17:55', title: 'Zadanie „Pogłoska”, rozmowy, rzemiosło',
+    items: [
+      'Okno rozmowy ma stałą szerokość. Opcje kończące są oznaczone.',
+      'Główne zadanie nazywa się „Pogłoska”. Kurt Cobain zawsze z nazwiskiem.',
+      'Pogłoska alternatywki pochodzi z Reddita.',
+      'Cap Ten nie pilnuje wejścia do kapłana.',
+      'Rzemiosło: osobne miejsce na każdą potrzebną rzecz.',
+    ],
+  },
+  {
+    date: '2026-12-05 17:50', title: 'Tytuł „Gejm”, pomoc, mapa',
+    items: [
+      'Gra nazywa się „Gejm”.',
+      'Sterowanie schowane w „Pomoc” [H].',
+      'Przycisk mapy widać dopiero, gdy ją masz. Nowy obrazek kamienia.',
+    ],
+  },
+  {
+    date: '2026-12-05 17:43', title: 'Rozmowy akapitami, nowa pogłoska',
+    items: [
+      'Rozmowa pokazuje jeden akapit naraz.',
+      'Nowa rozmowa z alternatywką (lina za pogłoskę). Wampir ma na imię Edward.',
+      'Plansze z boku da się przejść bez haka.',
+    ],
+  },
+  {
+    date: '2026-12-05 17:33', title: 'Gęstsze platformy, osobne buildy',
+    items: ['Więcej platform w widoku z boku.', 'Każdy build w osobnym folderze dist/rc.<czas>/.'],
+  },
+  {
+    date: '2026-12-05 17:20', title: 'Długie platformy warstwami',
+    items: ['Plansze z boku zbudowane z długich, nachodzących na siebie platform.'],
+  },
+  {
+    date: '2026-12-05 16:37', title: 'Jedna gra, dwa widoki',
+    items: [
+      'Widok z góry i z boku w jednej grze (przełączanie Tab / przycisk).',
+      'Wspólne zadania, przedmioty, złoto i rozmowy.',
+    ],
+  },
+  {
+    date: '2026-12-05 16:19', title: 'Wstęp, zadanie z gównem, poruszanie',
+    items: [
+      'Pogłoskę rzuca alternatywka. Gówno z gównem jako prezent urodzinowy.',
+      'Mniej gówien, na uboczu. Sprint z paskiem energii.',
+      'Najechanie na postać pokazuje imię i rodzaj.',
+    ],
+  },
+  {
+    date: '2026-12-05 15:43', title: 'Wersja platformowa',
+    items: ['Pierwsza wersja widoku z boku.'],
+  },
+  {
+    date: '2026-12-05 15:22', title: 'Pierwszy prototyp',
+    items: ['Pierwsza grywalna wersja gry z widokiem z góry.'],
+  },
+];

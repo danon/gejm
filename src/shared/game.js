@@ -203,6 +203,7 @@ export function createGame(world) {
 
   // ===== Żaba: sama ofiaruje hundo, kiedy przechodzisz obok =====
   function offerHundo() {
+    if (S.hundosTaken > 0) return;   // hundo od żaby jest tylko raz w całej grze
     const answer = yes => {
       closeModal();
       if (yes) {

@@ -90,7 +90,7 @@ Trzy filary: **player – communication – appeal**.
 - Z żabą nie wchodzi się w interakcję. Żaba sama ofiaruje hundo, kiedy przechodzisz obok niej.
 - Nikt w grze nie mówi graczowi o żabach. Gracz ma się na nie natknąć sam.
 - Żaby siedzą dalej, na uboczu, żeby nie dało się ich łatwo znaleźć.
-- Każda żaba ofiaruje hundo tylko raz.
+- Każda żaba ofiaruje hundo tylko raz. Hundo od żaby można dostać tylko raz w całej grze: po przyjęciu żadna żaba już go nie oferuje.
 
 ## Zadanie „Pogłoska” (mapa do Kurta Cobaina)
 - Zadanie prowadzące do Kurta Cobaina ma być dłuższe.
@@ -102,14 +102,16 @@ Trzy filary: **player – communication – appeal**.
 - Menel na pytanie o mapę odpowiada „Mapa? Może małpka?” i chce za połowę mapy małpkę z Żabki.
 - Plotkę o mapie rzuca ktoś, kto słucha muzyki: alternatywka (edgy, w słuchawkach). Nie babka Halina.
 - Alternatywka nie mówi o mapie od razu ani nie powołuje się na żadnego dziadka. Gracz pyta, co tu robi. Ona odpowiada, że tu najwyżej można posłuchać muzyki, ale kibole i tak słuchają prosto z telefonu.
-- Gracz może zaproponować: „To możemy się całować, jak chcesz”. Ona: „Ew, nie”. Ale jak gracz przyniesie jej linę, na której może się powiesić, to sprzeda mu pogłoskę.
+- Gracz może zaproponować: „To możemy się całować, jak chcesz”. Ona: „Fuj! Nie”. Ale jak gracz przyniesie jej linę, na której może się powiesić, to sprzeda mu pogłoskę.
 - Dopiero za linę mówi: „Na Reddicie mówią, że gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina”. Mówi to tak, jakby sama w to nie wierzyła, bo wie, że to kit.
 - Lina zostaje u alternatywki. Gracz jej nie odzyskuje.
+- Opcja „Nic, nic.” u alternatywki od razu kończy rozmowę.
 - Gracz nie mówi Kurtowi Cobainowi „Mam mapę!” (Kurt Cobain nie mógł wiedzieć, że połowa mapy została pod dębem). Zamiast tego może powiedzieć: „Lubię »Smells Like Teen Spirit«”. Kurt Cobain: „Jezu, kolejny. Nienawidziłem tego gówna. Zrobiliśmy to na odwal się”.
 - Po pogłosce gracz może powiedzieć: „Co za scam. Oddawaj linę”. Alternatywka nic nie mówi, tylko patrzy bez wyrazu. Gracz odpowiada „Żal” i rozmowa się kończy.
 - Opis alternatywki na ławce jest w dwóch częściach: najpierw, że siedzi w słuchawkach, a po kliknięciu „Dalej”, że muzykę słychać aż tutaj.
 
 ## Gówno z gównem
+- Foliarz nie tłumaczy, skąd są gówna. Mówi tylko, że po prostu leżą.
 - Gówna ma być mało. Gracz nie trafia na nie przypadkiem: leżą rozrzucone gdzieś dalej, na uboczu.
 - Gówno z gównem wygląda jak coś przyrządzonego: dwie warstwy, jak podkład i polewa.
 - Zadanie na gówno z gównem: foliarz potrzebuje prezentu na urodziny „takiego chuja z pracy”, który na jego urodziny dał mu grzebień (foliarz uchyla czapkę, a pod nią łysina). Gracz pyta, co on mu da. Foliarz: „Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi”.
