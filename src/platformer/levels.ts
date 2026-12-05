@@ -99,6 +99,7 @@ export interface Builder {
   need(tx: number, ty: number): void;
   decor(icon: string, tx: number, ty: number, size: number, dy?: number): void;
   reserve(x0: number, y0: number, x1: number, y1: number): void;
+  keepOpen(x0: number, y0: number, x1: number, y1: number): void;
   frame(opts?: { left?: number | null; right?: number | null }): void;
   start(tx: number, ty: number): void;
   plat(x0: number, x1: number, y: number, c?: string): Run;
@@ -315,6 +316,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
   const g: Grid = Array.from({ length: h }, () => Array(w).fill(' '));
   const bg: Grid = Array.from({ length: h }, () => Array(w).fill(' '));   // tło: domy i drzewa, bez kolizji
   const reserved: boolean[][] = Array.from({ length: h }, () => Array(w).fill(false));
+  const open: boolean[][] = Array.from({ length: h }, () => Array(w).fill(false));   // bez półek i bez drabin
   const rng = mulberry32(seed);
   const L: Level = {
     id, name, w, h, grid: g, bg, entities: [], items: [], decor: [], areas: {}, exits: {}, entry: {}, links: [],
@@ -338,7 +340,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
     || roots.some(([x, y]) => y === s.y && x >= s.x0 && x <= s.x1);
   const erasable = (s: Run): boolean => !isReq(s) && g[s.y].slice(s.x0, s.x1 + 1).every(c => ERASABLE.has(c));
   // Miejsce na półce wiersza y (stopy) wolne od postaci i przedmiotów w promieniu gap kafelków, nie na drabinie
-  const spotFree = (x: number, y: number, gap: number): boolean => !CLIMB.has(g[y][x]) && !SOLID.has(g[y - 1]?.[x])
+  const spotFree = (x: number, y: number, gap: number): boolean => !CLIMB.has(g[y][x]) && !CLIMB.has(g[y - 1]?.[x]) && !SOLID.has(g[y - 1]?.[x])
     && ![...L.entities, ...L.items].some(e => e.ty + 1 === y && Math.abs(e.tx - x) < gap);
   // Ile kafelków ma kawałek półki, po którym postać będzie chodzić (jak supportRange w mode.ts)
   const walkRange = (x: number, y: number): number => {
@@ -363,6 +365,8 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
     need(tx, ty) { required.push([tx, ty + 1]); },
     decor: (icon, tx, ty, size, dy = 0) => L.decor.push({ icon, tx, ty, size, dy }),
     reserve,
+    // Miejsce, przez które nie biegnie ani półka, ani drabina (np. korona Starego Dębu)
+    keepOpen(x0, y0, x1, y1) { reserve(x0, y0, x1, y1); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inb(x, y)) open[y][x] = true; },
 
     // Ściany boczne ze skały i „drzwi” do sąsiednich plansz (floor — wiersz, na którym się stoi w drzwiach)
     frame({ left = null, right = null } = {}) {
@@ -452,7 +456,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
         return { list, at };
       };
       const ups = runs(isPlat), downs = runs(isFloor);
-      const nearH = (x: number, y0: number, y1: number): boolean => { for (let y = y0; y <= y1; y++) if (g[y][x - 1] === 'H' || g[y][x + 1] === 'H' || g[y][x] !== ' ' && y > y0) return true; return false; };
+      const nearH = (x: number, y0: number, y1: number): boolean => { for (let y = y0; y <= y1; y++) if (g[y][x - 1] === 'H' || g[y][x + 1] === 'H' || (g[y][x] !== ' ' || open[y][x]) && y > y0) return true; return false; };
       for (const U of ups.list) {
         // Najbliższa platforma pod każdą kolumną górnej
         const under = new Map<Run, number[]>();
@@ -601,6 +605,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
               let ok = true;
               for (let y = top.y; y < bottom.y; y++) {
                 if (y > top.y && g[y][x] !== ' ' && g[y][x] !== '#') { ok = false; break; }
+                if (y > top.y && open[y][x]) { ok = false; break; }   // np. miejsce nad Starym Dębem
                 if (g[y][x - 1] === 'H' || g[y][x + 1] === 'H') { ok = false; break; }   // bez drabin obok siebie
               }
               if (ok && (!best || bottom.y - top.y < best.len)) best = { x, y0: top.y, y1: bottom.y - 1, len: bottom.y - top.y };
@@ -751,7 +756,7 @@ function wioska() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ houses: 4, trees: 3 });
   b.connect();
-  b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb'], count: 30, every: 6 });
+  b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb'], count: 44, every: 6 });
   b.item('kamien', ...b.far());
   b.item('kij', ...b.far());
   L.exits = { right: 'laka' };
@@ -785,7 +790,7 @@ function laka() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 3, treeMax: 8 });
   b.connect();
-  b.populate({ decor: MEADOW_DECOR, creatures: ['dynia', 'wilkolak', 'wampir'], count: 24, every: 6 });
+  b.populate({ decor: MEADOW_DECOR, creatures: ['dynia', 'wilkolak', 'wampir'], count: 34, every: 6 });
   b.item('gowno', ...b.far(), 'gowno1');
   b.item('kij', ...b.far());
   b.item('patyk', ...b.far());
@@ -827,7 +832,7 @@ function staw() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ houses: 2, trees: 3 });
   b.connect();
-  b.populate({ decor: POND_DECOR, creatures: ['wedkarz', 'wedkarz', 'seba', 'karyna', 'janusz'], count: 20, every: 6 });
+  b.populate({ decor: POND_DECOR, creatures: ['wedkarz', 'wedkarz', 'seba', 'karyna', 'janusz'], count: 28, every: 6 });
   b.item('kamien', ...b.far());
   // Żaby siedzą na uboczu, z dala od siebie — nie da się na nie trafić przypadkiem
   b.frog(...b.far());
@@ -871,7 +876,7 @@ function las() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 3, treeMax: 8 });
   b.connect();
-  b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 8, every: 7 });
+  b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 14, every: 7 });
   b.item('gowno', ...b.far(), 'gowno3');
   b.item('gowno', ...b.far(), 'gowno4');
   b.item('galez', ...b.far(), 'galez');   // jedyna gałąź w grze
@@ -906,6 +911,7 @@ function klif() {
   L.digSpot = { tx: C + 9, ty: TOP - 1 };
   L.mapRow = TOP;
   b.need(L.digSpot.tx, L.digSpot.ty);
+  b.keepOpen(C, TOP - 5, C + 8, TOP - 1);   // nad Starym Dębem bez półek (korona ma ok. 4 kafelki)
   // Ściana skalna: skalne występy i ziemne półki, nierówno
   b.ground();
   b.floors(1, 6, C - 2, 26, { tile: ['s', 's', 'o'] });

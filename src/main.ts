@@ -71,6 +71,7 @@ function setMode(id: Mode['id']) {
   document.body.dataset.mode = active.id;   // przyciski dotykowe zależą od widoku
   qs(switchBtn, '.lbl').textContent = other().name;
   fitCanvas();
+  game.setView(active.id);
   active.activate();
 }
 function switchMode() {

@@ -4,6 +4,15 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 20:35', title: 'Ciasne piętra w widoku z boku',
+    items: [
+      'Widok z boku: półki są dużo bliżej siebie (piętro to 1,5–2 wysokości ludka), poziomy mniejsze, a postacie stoją co kilka kroków.',
+      'Skok jest niższy: przeskoczysz dziurę w półce, ale na piętro wyżej tylko drabiną albo schodami.',
+      'Przepaść: lina z hakiem dalej przenosi na drugą stronę.',
+      'Widok z góry: po znalezieniu liny komunikat nie mówi o bujaniu (w widoku z boku mówi).',
+    ],
+  },
+  {
     date: '2026-12-05 20:24', title: 'Halina na środku wioski, szersze furtki',
     items: [
       'Babka Halina stoi na placu na środku wioski, z pytajnikiem nad głową. Zagadaj do niej — pytajnik znika. W widoku z boku też.',

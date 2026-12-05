@@ -64,10 +64,21 @@ describe('plansze platformówki', () => {
   it('skok nic nie skraca: z osiągalnej półki nie da się wskoczyć wyżej ani przeskoczyć na sąsiednią', () => {
     // piętra są dalej, niż sięga skok
     expect(jumpGap(ROW)).toBe(-1);
-    // a sprawdzanie łapie typowy przeskok: półka 2 wiersze wyżej, 3 kolumny obok
-    const rows = ['            ', '            ', '       oooo ', '            ', 'oooo        ', '            '];
+    // w rzędzie przeskoczy się najwyżej 7 kafelków — szersze przerwy zostają, węższe generator zamyka kładką
+    expect(jumpGap(0)).toBe(7);
+    // a sprawdzanie łapie typowy przeskok: półka wiersz wyżej, 3 kolumny obok
+    const rows = ['            ', '            ', '       oooo ', 'oooo        ', '            '];
     const tiny = { grid: rows.map(r => [...r]), w: 12, h: rows.length };
-    expect(jumpShortcuts(tiny).map(([a, b]) => `${a.y}→${b.y}`)).toEqual(['4→2']);
+    expect(jumpShortcuts(tiny).map(([a, b]) => `${a.y}→${b.y}`)).toEqual(['3→2']);
+  });
+
+  it('plansze są ciasne: piętra co ROW kafelków, a w wiosce, na łące i nad stawem postać co kilka kafelków półki', () => {
+    expect(ROW).toBe(3);
+    for (const id of ['wioska', 'laka', 'staw']) {
+      const L = byId.get(id)!;
+      const shelf = L.graph!.segs.filter(s => s.y > 2).reduce((n, s) => n + s.x1 - s.x0 + 1, 0);
+      expect(shelf / L.entities.length, id).toBeLessThanOrEqual(9);
+    }
     for (const L of levels) expect(L.graph?.hops, L.id).toEqual([]);
   });
 

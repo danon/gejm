@@ -146,6 +146,16 @@ describe('podnoszenie', () => {
     expect(game.has('lina')).toBe(true);
     expect(game.S.taken.has('lina')).toBe(true);
   });
+  it('lina z hakiem: o bujaniu mówi tylko widok z boku', () => {
+    const { game } = newGame();
+    game.pickUp('lina', 'lina');
+    expect(toastTexts().join(' ')).toContain('Znajdujesz linę z hakiem.');
+    expect(toastTexts().join(' ')).not.toMatch(/buja/);
+    const side = newGame().game;
+    side.setView('platformer');
+    side.pickUp('lina', 'lina');
+    expect(toastTexts().join(' ')).toMatch(/bujać/);
+  });
   it('pierwsze gówno ma osobny komunikat', () => {
     const { game } = newGame();
     game.pickUp('gowno', 'gowno1');

@@ -291,6 +291,9 @@ function createCore(world: World) {
 
   // ===== Podnoszenie przedmiotów =====
   // key — wspólny klucz przedmiotu leżącego w świecie; ten sam przedmiot jest w obu widokach
+  // Który widok jest na ekranie (część komunikatów dotyczy tylko jednego z nich)
+  let view: 'topdown' | 'platformer' = 'topdown';
+
   function pickUp(id: ItemId, key?: string): void {
     if (key) S.taken.add(key);
     addItem(id);
@@ -302,7 +305,8 @@ function createCore(world: World) {
     } else if (id === 'patyk') {
       log('Znajdujesz patyk.');
     } else if (id === 'lina') {
-      log('Znajdujesz linę z hakiem. Z boku można się na niej bujać [klik / F].');
+      // O bujaniu mówi tylko widok z boku — z góry lina się do tego nie nadaje
+      log(view === 'platformer' ? 'Znajdujesz linę z hakiem. Można się na niej bujać [klik / F].' : 'Znajdujesz linę z hakiem.');
     } else log(`Podnosisz: ${ITEMS[id].name}.`);
   }
 
@@ -348,6 +352,7 @@ function createCore(world: World) {
     S, world, count, has, addItem, takeItem, addGold, setMain, log,
     openModal, closeModal, showDialog, showItem, openCrafting, craft, openMap, offerHundo, showEnding,
     pickUp, nameOf, describe, describeLines, sprint, stamina,
+    setView(id: 'topdown' | 'platformer'): void { view = id; },   // który widok jest teraz na ekranie
     isBusy: (): boolean => !!S.modal,
     onKey: (e: KeyboardEvent): void => S.modal?.keyHandler(e),
   };
