@@ -12,17 +12,18 @@
 //  'o' półka ziemi, 's' skalny występ, '=' kładka — staje się na nich, od dołu blokują (głowa się odbija),
 //  S + skok — zeskok w dół;  'p' liść lilii (przenikalny od dołu),  '~' woda
 //  'H' drabina        '/' '\' schody        '*' kwiat (bez kolizji)
-// Znaki tła (L.bg — bez kolizji): 'w' 'v' 'u' ściany domów, 'n' okno, 'd' drzwi, '^' / 'K' dach czerwony / szary,
-//  'r' / 'R' szczyt dachu, '1' / '2' znak kościoła / sklepu, 'I' pień, 'L' liście
+// Znaki tła (L.bg — bez kolizji): 'w' 'v' 'u' 'z' ściany domów (z — zielona Żabka), 'n' okno, 'd' drzwi,
+//  '^' / 'K' / 'G' dach czerwony / szary / zielony, 'r' / 'R' / 'g' szczyt dachu, '1' / '2' znak kościoła / Żabki,
+//  'I' pień, 'L' liście
 // L.back — opcjonalna maska tła (skalna ściana za półkami), bez kolizji
 
 export const TILE = 32;
 export const SOLID = new Set(['#', 'B', 'W']);
-export const ONE_WAY = new Set(['o', 's', '=', 'p', 'L', 'r', 'R', '1', '2']);
+export const ONE_WAY = new Set(['o', 's', '=', 'p', 'L', 'r', 'R', 'g', '1', '2']);
 export const CLIMB = new Set(['H', 'I']);
 export const SLOPES = new Set(['/', '\\']);
-export const HOOKABLE = new Set(['#', 'B', 'W', 'L', '=', 'o', 's', 'r', 'R', '1', '2']);
-export const WALLS = new Set(['w', 'v', 'u', 'n', 'd']);
+export const HOOKABLE = new Set(['#', 'B', 'W', 'L', '=', 'o', 's', 'r', 'R', 'g', '1', '2']);
+export const WALLS = new Set(['w', 'v', 'u', 'z', 'n', 'd']);
 export const PAD_FEET_OFFSET = 26; // stopy na liściu lilii (od góry kafelka)
 // Platformy, w które od dołu uderza się głową (lilia na wodzie nie — wypływa się spod niej)
 export const CEILING = new Set(['o', 's', '=']);
@@ -277,8 +278,8 @@ function builder(id, name, w, h, seed) {
       }
       const dx = door ?? x0 + Math.floor(wid / 2);
       bfill(dx, floor - 2, dx, floor - 1, 'd');
-      bfill(x0 - 1, floor - hgt - 1, x1 + 1, floor - hgt - 1, roof === 'red' ? '^' : 'K');
-      bfill(x0, floor - hgt - 2, x1, floor - hgt - 2, roof === 'red' ? 'r' : 'R');
+      bfill(x0 - 1, floor - hgt - 1, x1 + 1, floor - hgt - 1, { red: '^', grey: 'K', green: 'G' }[roof]);
+      bfill(x0, floor - hgt - 2, x1, floor - hgt - 2, { red: 'r', grey: 'R', green: 'g' }[roof]);
       if (sign) bput(x0 + Math.floor(wid / 2), floor - hgt - 2, sign);
       return { x0, x1, floor, roof: floor - hgt - 2, door: dx };
     },
@@ -596,7 +597,7 @@ function wioska() {
   b.creature('mops', 13, 49);
   // Żabka
   b.plat(30, 44, 42, '=');
-  b.house(32, 42, 9, 4, { door: 35, sign: '2', wall: 'v', roof: 'grey' });
+  b.house(32, 42, 9, 4, { door: 35, sign: '2', wall: 'z', roof: 'green' });
   b.npc('zabka', 38, 41);
   b.creature('menel', 43, 41);
   b.decor('🛒', 31, 41, 24, 2);

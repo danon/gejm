@@ -52,7 +52,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dialog .speaker { font-weight: bold; color: #ffd54f; margin-bottom: 6px; }
 .dialog .text { margin-bottom: 12px; }
 .dialog .text .stage { color: #9aa0ab; }
-.dialog.paged { cursor: pointer; }
 #modal .box:has(.dialog) { width: 640px; }
 .dialog .body { flex: 1; }
 .options button.end { display: flex; justify-content: space-between; align-items: center;

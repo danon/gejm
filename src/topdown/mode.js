@@ -5,7 +5,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
 import { pick } from '../shared/util.js';
-import { emoji, hash, tooltip, itemSprite } from '../shared/draw.js';
+import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw.js';
 import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld } from './world.js';
 
 const PLAYER_SPEED = 4.5;   // kafelki na sekundę
@@ -58,8 +58,9 @@ export function createTopdownMode({ game, canvas, ctx }) {
       c.fillStyle = h < 0.5 ? '#5da34e' : '#589c49';
       if (t === T.PATH) c.fillStyle = h < 0.5 ? '#c9a66b' : '#c4a065';
       if (t === T.WATER) c.fillStyle = '#3b7dd8';
-      if (t === T.ROOF) c.fillStyle = '#a33d2f';
-      if (t === T.WALL || t === T.DOOR) c.fillStyle = '#e0cfa8';
+      const shop = x >= 13 && x <= 17 && y >= 12 && y <= 14;   // Żabka jest zielona
+      if (t === T.ROOF) c.fillStyle = shop ? '#2e9a45' : '#a33d2f';
+      if (t === T.WALL || t === T.DOOR) c.fillStyle = shop ? '#dff0e0' : '#e0cfa8';
       c.fillRect(px, py, TILE, TILE);
 
       switch (t) {
@@ -78,7 +79,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
           c.stroke();
           break;
         case T.ROOF:
-          c.fillStyle = '#8c3226';
+          c.fillStyle = shop ? '#237a36' : '#8c3226';
           for (let i = 4; i < TILE; i += 8) c.fillRect(px, py + i, TILE, 2);
           break;
         case T.DOOR:
@@ -96,7 +97,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
     // Duże obiekty na wierzchu
     emoji(c, '🌳', 14 * TILE + 16, 5 * TILE + 12, 46);
     emoji(c, '⛪', 6 * TILE + 16, 12 * TILE + 16, 30);
-    emoji(c, '🏪', 15 * TILE + 16, 12 * TILE + 16, 30);
+    zabkaSign(c, 15 * TILE + 16, 12 * TILE + 26, 120);
   }
 
   // ===== Opis widoku dla wspólnej gry =====

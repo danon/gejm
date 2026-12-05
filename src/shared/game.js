@@ -106,7 +106,7 @@ export function createGame(world) {
   };
 
   // Rozmowa pokazuje jeden akapit (część tekstu między pustymi liniami) na raz.
-  // Kolejny akapit po kliknięciu; wybór odpowiedzi dopiero przy ostatnim.
+  // Kolejny akapit po kliknięciu „Dalej”; wybór odpowiedzi dopiero przy ostatnim.
   // Opcja bez akcji (albo z end: true) kończy rozmowę i jest tak oznaczona
   function showDialog(speaker, portrait, text, options = [{ label: 'OK' }]) {
     const pages = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
@@ -134,7 +134,7 @@ export function createGame(world) {
         else if (go && opts.length === 1) choose(0);
       });
       if (last) modalEl.querySelectorAll('button[data-i]').forEach(b => { b.onclick = () => choose(+b.dataset.i); });
-      else modalEl.querySelector('.dialog').onclick = next;   // klik w dowolne miejsce rozmowy
+      else modalEl.querySelector('button.next').onclick = next;   // dalej tylko przyciskiem
     };
     show(0);
   }

@@ -29,7 +29,8 @@ Trzy filary: **player – communication – appeal**.
 
 ## Rozmowy
 - Didaskalia nie są w nawiasach ani kursywą. Pisze się je mniej kontrastowym kolorem.
-- Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć.
+- Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć przycisk „Dalej”. Kliknięcie w samo okno rozmowy nic nie robi: rozmowa idzie dalej albo się kończy tylko przyciskiem.
+- Opcje dialogowe nie zaczynają się od wielokropka.
 - Wampira można zapytać, jak ma na imię. Odpowiada: „Edward”.
 - Okno rozmowy ma stałą szerokość, nie kurczy się przy krótkim tekście.
 - Opcja, która kończy rozmowę, jest wyraźnie oznaczona. Ma się rzucać w oczy (napis „koniec rozmowy”), ale nie na czerwono.
@@ -41,7 +42,7 @@ Trzy filary: **player – communication – appeal**.
 - Foliarz o prezencie: „Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.”
 - Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina foliarza).
 - Opcje, które są czynnością, a nie kwestią do powiedzenia (np. „Oddaj…”, „Daj…”, „Kup…”), są wyraźnie oznaczone inaczej niż zwykłe odpowiedzi.
-- Gdy gracz kopie, nie czyta się „Ktoś tu był przed tobą”. Mówi to postać gracza: „Ktoś tu był przede mną”.
+- Gdy gracz wykopie połowę mapy, nie czyta się „Ktoś tu był przed tobą”. Zamiast przycisku „OK” jest odpowiedź gracza: „Ktoś tu był przede mną”.
 
 ## Widok i sterowanie
 - Gra ma widok z góry (top-down).
@@ -80,7 +81,7 @@ Trzy filary: **player – communication – appeal**.
 - Foliarz to nowa postać, rodzaj „ważny agent”. To on ma cały wątek o mapie do Kurta Cobaina i prezencie, który wcześniej miał Cap One.
 - Iluminata to druga postać o rodzaju „ważny agent”. Stoi gdzieś na uboczu.
 - Cap One zostaje w grze jako zwykły kapłan, już bez wątku o mapie.
-- Sklep to „Żabka” (zamiast Zenka). Kupuje się w Żabce.
+- Sklep to „Żabka” (zamiast Zenka). Kupuje się w Żabce. Żabka to sklep, nie człowiek: budynek jest zielony i ma szyld z logo Żabki, a w środku stoi „Sprzedawca z Żabki”.
 - Po tym, jak mops dotrze do Kurta Cobaina, zostaje z nim i już nie chodzi za graczem.
 
 ## Żaba
@@ -103,6 +104,7 @@ Trzy filary: **player – communication – appeal**.
 - Gracz może zaproponować: „To możemy się całować, jak chcesz”. Ona: „Ew, nie”. Ale jak gracz przyniesie jej linę, na której może się powiesić, to sprzeda mu pogłoskę.
 - Dopiero za linę mówi: „Na Reddicie mówią, że gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina”. Mówi to tak, jakby sama w to nie wierzyła, bo wie, że to kit.
 - Lina zostaje u alternatywki. Gracz jej nie odzyskuje.
+- Gracz nie mówi Kurtowi Cobainowi „Mam mapę!” (Kurt Cobain nie mógł wiedzieć, że połowa mapy została pod dębem). Zamiast tego może powiedzieć: „Lubię »Smells Like Teen Spirit«”. Kurt Cobain: „Jezu, kolejny. Nienawidziłem tego gówna. Zrobiliśmy to na odwal się”.
 - Po pogłosce gracz może powiedzieć: „Co za scam. Oddawaj linę”. Alternatywka nic nie mówi, tylko patrzy bez wyrazu. Gracz odpowiada „Żal” i rozmowa się kończy.
 - Opis alternatywki na ławce jest w dwóch częściach: najpierw, że siedzi w słuchawkach, a po kliknięciu „Dalej”, że muzykę słychać aż tutaj.
 

@@ -151,7 +151,7 @@ export function createStory(game) {
             action: () => say('Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.\n(Uchyla czapkę z folii. Pod spodem łysina.)', [{
               label: 'To co ty mu dasz?',
               action: () => say('Wymyślę coś. Pewnie gówno z gównem, niech ma. Przynieś mi.', [{
-                label: '...Gówno z gównem?',
+                label: 'Gówno z gównem?',
                 action: () => say(where, [{
                   label: 'Dobra.', end: true,
                   action: () => { q.main = 1; q.prezent = 1; S.hudDirty = true; log('Nowe zadanie: Prezent urodzinowy.'); },
@@ -315,7 +315,7 @@ export function createStory(game) {
         S.kurtKnown = true;
         say('Ciii. Nie tak głośno. Tak, to ja.\n\nWszyscy myślą, że... no wiesz. A ja tu siedzę, stroję gitarę i karmię czarodziejskie istoty.', [
           { label: 'Ale jak to możliwe?', action: () => say('Legendy i anegdoty, stary. Ludzie wierzą w to, w co chcą. A foliarz trzyma gębę na kłódkę. Dobry chłop.', [{ label: 'Dalej', action: askMops }]) },
-          { label: 'Mam mapę!', action: () => say('Widzę. Ta mapa miała zostać pod dębem na zawsze. Połowa, przynajmniej. No ale trudno.', [{ label: 'Dalej', action: askMops }]) },
+          { label: 'Lubię „Smells Like Teen Spirit”.', action: () => say('Jezu, kolejny. Nienawidziłem tego gówna. Zrobiliśmy to na odwal się.', [{ label: 'Dalej', action: askMops }]) },
         ]);
       },
     }]);
@@ -327,7 +327,8 @@ export function createStory(game) {
     S.dug = true;
     addItem('mapa1');
     setMain(3);
-    showDialog('Ty', '⛏️', '(Kopiesz. Łopata, która jest kilofem, uderza w coś twardego.)\n\n(Skrzynka. W środku mapa, a raczej jej połowa. Druga jest oderwana.)\n\nKtoś tu był przede mną.');
+    showDialog('Stary Dąb', '🌳', '(Kopiesz. Łopata, która jest kilofem, uderza w coś twardego.)\n\n(Skrzynka. W środku mapa, a raczej jej połowa. Druga jest oderwana.)',
+      [{ label: 'Ktoś tu był przede mną.' }]);
   }
   const canDig = () => S.quests.main >= 2 && !S.dug;
 

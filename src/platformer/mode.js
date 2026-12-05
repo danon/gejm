@@ -5,7 +5,7 @@
 import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
-import { emoji, hash, tooltip, itemSprite } from '../shared/draw.js';
+import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw.js';
 import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels.js';
 
 const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem sprite'a
@@ -271,11 +271,11 @@ export function createPlatformerMode({ game, canvas, ctx }) {
             c.fillRect(px + 23, py, 4, TILE);
             for (let k = 4; k < TILE; k += 9) c.fillRect(px + 5, py + k, 22, 3);
             break;
-          case 'w': case 'v': case 'u': case 'n': case 'd': {
+          case 'w': case 'v': case 'u': case 'z': case 'n': case 'd': {
             // Kolor ściany bierzemy z sąsiedniej ściany (okno i drzwi nie mają własnego)
             let wc = ch;
-            for (let k = 1; k < 6 && (wc === 'n' || wc === 'd'); k++) wc = [at(tx - k, ty), at(tx + k, ty)].find(t => 'wvu'.includes(t) && t !== ' ') || wc;
-            c.fillStyle = { v: '#c9dbe8', u: '#efc9c0' }[wc] || '#e8d9b5';
+            for (let k = 1; k < 6 && (wc === 'n' || wc === 'd'); k++) wc = [at(tx - k, ty), at(tx + k, ty)].find(t => 'wvuz'.includes(t) && t !== ' ') || wc;
+            c.fillStyle = { v: '#c9dbe8', u: '#efc9c0', z: '#dff0e0' }[wc] || '#e8d9b5';
             c.fillRect(px, py, TILE, TILE);
             c.fillStyle = 'rgba(0,0,0,0.08)';
             for (let k = 7; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 1);
@@ -297,13 +297,18 @@ export function createPlatformerMode({ game, canvas, ctx }) {
             c.fillStyle = '#4b5764';
             for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
             break;
-          case '^': case 'r': case '1': case '2':
+          case '^': case 'r': case '1':
             c.fillStyle = '#a33d2f';
             c.fillRect(px, py, TILE, TILE);
             c.fillStyle = '#8c3226';
             for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
             if (ch === '1') emoji(c, '⛪', px + 16, py + 6, 30);
-            if (ch === '2') emoji(c, '🏪', px + 16, py + 6, 30);
+            break;
+          case 'G': case 'g': case '2':
+            c.fillStyle = '#2e9a45';
+            c.fillRect(px, py, TILE, TILE);
+            c.fillStyle = '#237a36';
+            for (let k = 4; k < TILE; k += 8) c.fillRect(px, py + k, TILE, 2);
             break;
           case '*':
             emoji(c, ['🌼', '🌸', '🌷'][Math.floor(h * 3)], px + 16, py + 24, 16);
@@ -322,6 +327,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     drawLayer(L.grid);
     for (const d of L.decor) emoji(c, d.icon, d.tx * TILE + 16, (d.ty + 1) * TILE - d.size / 2 + d.dy, d.size);
     if (L.oak) emoji(c, '🌳', L.oak.tx * TILE + 16, (L.oak.ty + 1) * TILE - 56, 120);
+    // Szyld Żabki na wierzchu, żeby nie zasłaniały go dach, kładki ani ozdoby
+    if (L.bg) L.bg.forEach((row, ty) => [...row].forEach((ch, tx) => { if (ch === '2') zabkaSign(c, tx * TILE + 16, ty * TILE - 4, 120); }));
     L.cache = cv;
     return cv;
   }

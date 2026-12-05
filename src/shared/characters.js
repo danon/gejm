@@ -11,7 +11,7 @@ export const AGENT = 'ważny agent';
 export const NPCS = {
   capone:       { name: 'Cap One', icon: '🧙', rodzaj: HUMAN },
   capten:       { name: 'Cap Ten', icon: '💂', rodzaj: HUMAN },
-  zabka:        { name: 'Żabka', icon: '🏪', rodzaj: HUMAN },
+  zabka:        { name: 'Sprzedawca z Żabki', icon: '🧑', rodzaj: HUMAN },
   foliarz:      { name: 'Foliarz', icon: '📡', rodzaj: AGENT },
   iluminata:    { name: 'Iluminata', icon: '🔺', rodzaj: AGENT },
   halina:       { name: 'Babka Halina', icon: '👵', rodzaj: HUMAN },
