@@ -1,0 +1,7 @@
+# Project
+.idea/
+*.iml
+
+# Claude
+.claude/
+.mcp.json
