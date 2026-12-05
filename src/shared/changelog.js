@@ -2,6 +2,13 @@
 // Służy autorowi do zapamiętania, co sprawdzić w grze.
 export const CHANGELOG = [
   {
+    date: '2026-12-05 19:03', title: 'Wdrażanie na GitHub Pages',
+    items: [
+      'Po pushu na master GitHub sam buduje grę i wystawia najnowszy build na GitHub Pages (zakładka Actions).',
+      'Sprawdź, czy gra działa pod adresem Pages, także z ?dev i na telefonie.',
+    ],
+  },
+  {
     date: '2026-12-05 19:00', title: 'Tryb developerski, komunikaty jako dymki',
     items: [
       '?dev — tryb developerski: lista zmian + na start dwa gówna, lina, łopata i małpka (sprawdź ekwipunek).',
