@@ -2,6 +2,12 @@
 
 Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 
+## Ogólne
+- Gra nazywa się „Gejm”. „Mapa do Kurta” to tylko nazwa głównego zadania, nie tytuł gry.
+- Instrukcje sterowania są tylko w „Pomocy”. Nie wiszą stale na ekranie.
+- Przycisk „Mapa” widać dopiero wtedy, gdy gracz ma mapę.
+- Kamień ma wyglądać jak kamień: kanciasty i płaski, nie jak piłka.
+
 ## Zasady projektowania (game design)
 Trzy filary: **player – communication – appeal**.
 - **Player (gracz):** gracz musi mieć w grze swoją rolę i wpływać na to, co się dzieje.

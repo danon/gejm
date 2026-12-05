@@ -280,6 +280,7 @@ export function createGame(world) {
   const goldEl = document.getElementById('gold');
   const questsEl = document.getElementById('quests');
   const invEl = document.getElementById('inventory');
+  const mapBtn = document.getElementById('btn-map');
   function renderHud() {
     goldEl.textContent = `${S.gold}g`;
     questsEl.innerHTML = story.questTexts().map(q =>
@@ -290,6 +291,7 @@ export function createGame(world) {
          <span class="icon">${itemIcon(id)}</span>
          <span class="cnt">${S.inv[id]}</span></button>`).join('');
     invEl.querySelectorAll('.slot').forEach(b => { b.onclick = () => { if (!S.modal) showItem(b.dataset.id); }; });
+    mapBtn.hidden = !has('mapa');   // przycisk mapy dopiero, gdy gracz ma całą mapę
     S.hudDirty = false;
   }
   const energyEl = document.querySelector('#energy .fill');

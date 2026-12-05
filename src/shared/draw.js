@@ -9,6 +9,17 @@ export function emoji(c, ch, x, y, size) {
   c.fillText(ch, x, y);
 }
 
+// Przedmiot w świecie: własny obrazek (img), a dopóki się nie wczyta — emoji
+const imgCache = new Map();
+export function itemSprite(c, item, x, y, size) {
+  if (!item.img) return emoji(c, item.icon, x, y, size);
+  let im = imgCache.get(item.img);
+  if (!im) { im = new Image(); im.src = item.img; imgCache.set(item.img, im); }
+  if (!im.complete || !im.naturalWidth) return emoji(c, item.icon, x, y, size);
+  const s = size * 1.4;
+  c.drawImage(im, x - s / 2, y - s / 2, s, s);
+}
+
 export function hash(x, y) {
   let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);

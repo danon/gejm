@@ -9,8 +9,8 @@ import { createPlatformerMode } from './platformer/mode.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-const helpEl = document.getElementById('help');
 const switchBtn = document.getElementById('btn-switch');
+const helpBtn = document.getElementById('btn-help');
 
 let active = null;
 // Wspólna gra pyta „świat” o miejsca, mapę itd. — odpowiada aktualny widok
@@ -30,13 +30,20 @@ const modes = {
 };
 const other = () => (active === modes.topdown ? modes.platformer : modes.topdown);
 
-const COMMON_HELP = `C — rzemiosło, M — mapa<br>1–9 — wybór opcji w rozmowie, Esc — zamknij<br>Tab — zmień widok`;
+// Całe sterowanie jest w oknie pomocy [H], nie na stałe na ekranie
+const COMMON_HELP = `C — rzemiosło<br>M — mapa (gdy ją masz)<br>Tab — zmień widok (z góry / z boku)<br>
+  1–9 — wybór odpowiedzi w rozmowie, klik / Enter / Spacja — dalej, Esc — zamknij<br>H — ta pomoc`;
+function openHelp() {
+  game.openModal(`<h2>❓ Pomoc</h2>
+    <h3>${active.name}</h3><p class="help-keys">${active.help}</p>
+    <h3>Zawsze</h3><p class="help-keys">${COMMON_HELP}</p>
+    <p class="hint">[H/Esc] zamknij</p>`, e => { if (e.key === 'Escape' || e.code === 'KeyH') game.closeModal(); });
+}
 function setMode(id) {
   active?.releaseInput();
   active = modes[id];
   canvas.className = active.canvasClass;
-  helpEl.innerHTML = `${active.help}<br>${COMMON_HELP}`;
-  switchBtn.textContent = `🔀 ${other().name} [Tab]`;
+  switchBtn.textContent = `🔀 ${other().name}`;
   active.activate();
 }
 function switchMode() {
@@ -55,6 +62,7 @@ window.addEventListener('keydown', e => {
   if (!e.repeat && e.code === 'Tab') return switchMode();
   if (!e.repeat && e.code === 'KeyC') return game.openCrafting();
   if (!e.repeat && e.code === 'KeyM') return game.openMap();
+  if (!e.repeat && e.code === 'KeyH') return openHelp();
   active.keyDown(e);
 });
 window.addEventListener('keyup', e => active.keyUp(e));
@@ -65,6 +73,7 @@ canvas.addEventListener('mouseleave', () => active.mouseLeave());
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('mouseup', e => active.mouseUp(e));
 switchBtn.onclick = () => { if (!game.isBusy()) switchMode(); switchBtn.blur(); };
+helpBtn.onclick = () => { if (!game.isBusy()) openHelp(); helpBtn.blur(); };
 
 // ===== Pętla =====
 let last = performance.now();
@@ -88,5 +97,5 @@ window.debug = {
 };
 
 setMode('topdown');
-game.start('Ruch: WASD/strzałki, Shift — bieg, E — rozmowa, C — rzemiosło, M — mapa. Tab — przełącz widok (z góry / z boku).');
+game.start('Sterowanie: [H] lub przycisk „Pomoc”.');
 requestAnimationFrame(frame);

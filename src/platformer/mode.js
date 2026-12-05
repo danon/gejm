@@ -5,7 +5,7 @@
 import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
-import { emoji, hash, tooltip } from '../shared/draw.js';
+import { emoji, hash, tooltip, itemSprite } from '../shared/draw.js';
 import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, LEVELS, FIRST_LEVEL } from './levels.js';
 
 const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem sprite'a
@@ -773,7 +773,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       const d = lv.digSpot;
       emoji(ctx, '❌', d.tx * TILE + 16, (d.ty + 1) * TILE - 8, 18 + Math.sin(time * 4) * 2);
     }
-    for (const it of lv.items) emoji(ctx, ITEMS[it.id].icon, it.x, it.feet - 10, it.id === 'galez' ? 20 : 18);
+    for (const it of lv.items) itemSprite(ctx, ITEMS[it.id], it.x, it.feet - 10, it.id === 'galez' ? 20 : 18);
 
     for (const e of lv.entities) {
       drawCharacter(e);

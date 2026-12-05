@@ -5,7 +5,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
 import { pick } from '../shared/util.js';
-import { emoji, hash, tooltip } from '../shared/draw.js';
+import { emoji, hash, tooltip, itemSprite } from '../shared/draw.js';
 import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld } from './world.js';
 
 const PLAYER_SPEED = 4.5;   // kafelki na sekundę
@@ -236,7 +236,7 @@ export function createTopdownMode({ game, canvas, ctx }) {
     // Przedmioty na ziemi
     for (const [k, { id }] of world.items) {
       const [x, y] = k.split(',').map(Number);
-      emoji(ctx, ITEMS[id].icon, x * TILE + 16, y * TILE + 18, id === 'gowno' ? 18 : 16);
+      itemSprite(ctx, ITEMS[id], x * TILE + 16, y * TILE + 18, id === 'gowno' ? 18 : 16);
     }
 
     // Postacie (sortowane po y)

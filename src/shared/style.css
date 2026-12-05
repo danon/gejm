@@ -32,7 +32,9 @@ canvas#game.platformer { cursor: crosshair; image-rendering: auto; }
 .slot .icon.small { font-size: 14px; }
 .slot .cnt { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: #fff; font-weight: bold; }
 .buttons { display: flex; flex-direction: column; gap: 6px; }
-.help { font-size: 12px; color: #9aa0ad; margin-top: auto; }
+.buttons button[hidden] { display: none; }
+#modal h3 { margin: 12px 0 4px; font-size: 13px; color: #cfd3dc; }
+.help-keys { margin: 0; font-size: 13px; line-height: 1.6; color: #cfd3dc; }
 
 button {
   font: inherit; color: #eee; background: #3a3f4a; border: 1px solid #555c6b;

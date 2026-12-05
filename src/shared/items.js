@@ -11,12 +11,24 @@ const GZG_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <path d="M32 1 Q36 6 32 9 Q28 6 32 1 Z" fill="#ffb300" stroke="#e65100" stroke-width="0.8"/>
 </svg>`;
 
+// Kamień: płaski, kanciasty, ze ściankami i rysą — żeby nie wyglądał jak piłka
+const STONE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <ellipse cx="33" cy="53" rx="25" ry="4" fill="#000" opacity="0.25"/>
+  <path d="M7 47 L13 33 L25 25 L41 24 L53 31 L58 44 L51 52 L17 54 Z" fill="#8d939c" stroke="#43474f" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M13 33 L25 25 L41 24 L37 34 L20 38 Z" fill="#b8bdc5"/>
+  <path d="M41 24 L53 31 L58 44 L45 41 L37 34 Z" fill="#737982"/>
+  <path d="M7 47 L20 38 L37 34 L45 41 L51 52 L17 54 Z" fill="#858b94"/>
+  <path d="M27 31 L31 37 L29 44" fill="none" stroke="#4f545c" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M16 34 L24 29" stroke="#dfe2e7" stroke-width="2" stroke-linecap="round"/>
+</svg>`;
+
 export const ITEMS = {
   galez:   { name: 'Gałęź', icon: '🌿', desc: 'Sucha, prosta gałęź. Przyda się do rzemiosła.' },
   gowno:   { name: 'Gówno', icon: '💩', desc: 'Pozostałość po czarodziejskiej istocie. Lekko się mieni. Lekko śmierdzi.' },
   gzg:     { name: 'Gówno z gównem', icon: '💩', img: 'data:image/svg+xml,' + encodeURIComponent(GZG_SVG),
              desc: 'Podkład i polewa. Synonim bylejakości. Zrobione na odwal się, a jednak z sercem.' },
-  kamien:  { name: 'Kamień', icon: '🌑', desc: 'Zwykły kamień. Twardy. Okrągławy.' },
+  kamien:  { name: 'Kamień', icon: '🪨', img: 'data:image/svg+xml,' + encodeURIComponent(STONE_SVG),
+             desc: 'Zwykły kamień. Twardy. Kanciasty.' },
   kij:     { name: 'Kij', icon: '🦯', desc: 'Dwie gałęzie związane trawą. Solidne jak polska budowlanka.' },
   lopata:  { name: 'Łopata', icon: '⛏️', desc: 'Technicznie to kilof. Ale kopie.' },
   rozdzka: { name: 'Różdżka bylejakości', icon: '✨', desc: 'Kij z gównem z gównem na czubku. Czaruje wyłącznie byle jak.' },
