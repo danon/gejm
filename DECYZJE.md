@@ -145,3 +145,7 @@ Trzy filary: **player – communication – appeal**.
 - Mapa w widoku z góry ma wyglądać jak wieś: wioska za płotem z placem i studnią, staw z piaszczystym brzegiem, trzcinami i pomostem, pole ze strachem na wróble za łąką, krąg grzybów na łące i leśne ścieżki na północy. Położenie postaci, budynków, Starego Dębu i kryjówki Kurta Cobaina się nie zmienia.
 - Poziomy w widoku z boku są mniejsze i gęstsze: postacie i przedmioty są bliżej siebie, żeby nie biegać długo po pustym terenie.
 - Na telefonie w widoku z góry plansza zajmuje całą szerokość ekranu, bez ramki, i widać więcej świata po bokach.
+- Gdy menel daje drugą połowę mapy, najpierw pojawia się „Menel oddaje ci drugą połowę mapy”, a dopiero potem „Połówki pasują”.
+- Chodzące postacie omijają się nawzajem i gracza, nie wchodzą jedna na drugą.
+- Postać staje, gdy gracz jest tak blisko, że może z nią pogadać, i patrzy na niego.
+- Podwójne kliknięcie, gdy stoisz przy postaci, zaczyna rozmowę tak samo jak E.

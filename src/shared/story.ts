@@ -265,8 +265,8 @@ export function createStory(game: GameCore): Story {
             label: 'Daj mu małpkę', act: true,
             action: () => {
               takeItem('malpka');
-              addItem('mapa2');
               log('Menel oddaje ci drugą połowę mapy.');
+              addItem('mapa2');
               say('(Menel wyciąga z kieszeni zmięty papier.)\n\nMasz. Trzymałem na czarną godzinę. Ale ta godzina właśnie wybiła.', [{label: 'Dzięki.'}]);
             },
           },

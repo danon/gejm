@@ -4,6 +4,15 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 19:59', title: 'Postacie się omijają i stają przy tobie',
+    items: [
+      'Daj menelowi małpkę: najpierw „Menel oddaje ci drugą połowę mapy”, potem „Połówki pasują”.',
+      'Postacie omijają się nawzajem i ciebie, nie wchodzą jedna na drugą (popatrz na tłum w wiosce i na łące).',
+      'Podejdź do chodzącej postaci tak blisko, żeby dało się pogadać: staje i patrzy na ciebie. Odejdź — rusza dalej.',
+      'Stojąc przy postaci, kliknij dwa razy na planszy: zaczyna się rozmowa, tak samo jak po E. W obu widokach.',
+    ],
+  },
+  {
     date: '2026-12-05 19:56', title: 'Nowa mapa wsi, gęstsze poziomy, zwarte rzemiosło',
     items: [
       'Rzemiosło: okno jest tak szerokie jak przepisy, bez pustej dziury na środku.',

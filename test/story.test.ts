@@ -150,6 +150,9 @@ describe('główne zadanie „Pogłoska”', () => {
     game.talkTo(creature('menel'));
     choose('Daj mu małpkę');
     expect(game.has('mapa')).toBe(true);
+    // Najpierw menel oddaje połowę, dopiero potem połówki pasują
+    const toasts = toastTexts();
+    expect(toasts.findIndex(t => t.includes('Menel oddaje'))).toBeLessThan(toasts.findIndex(t => t.includes('Połówki pasują')));
     choose('Dzięki.');
 
     // Mapa odsłania drogę do Kurta Cobaina

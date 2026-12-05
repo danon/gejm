@@ -100,6 +100,8 @@ canvas.addEventListener('pointerdown', e => { if (!game.isBusy()) active.mouseDo
 canvas.addEventListener('pointermove', e => active.mouseMove(e));
 canvas.addEventListener('pointerleave', () => active.mouseLeave());
 canvas.addEventListener('contextmenu', e => e.preventDefault());
+// Podwójne kliknięcie, gdy stoisz przy postaci, zaczyna rozmowę — tak samo jak E
+canvas.addEventListener('dblclick', e => { e.preventDefault(); if (!game.isBusy()) active.talkNearby(); });
 window.addEventListener('pointerup', e => active.mouseUp(e));
 window.addEventListener('pointercancel', e => active.mouseUp(e));
 switchBtn.onclick = () => { if (!game.isBusy()) switchMode(); switchBtn.blur(); };

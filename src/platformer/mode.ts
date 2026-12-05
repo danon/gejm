@@ -728,10 +728,24 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
     const home = (t.motion === 'float' && lv.areas[t.home]) || e.range;
     const minX = home[0] * TILE + 16, maxX = home[1] * TILE + 16;
     const speed = t.speed * TILE;
+    // Gracz stoi tak blisko, że można pogadać: postać staje i patrzy na niego (skacząca najpierw ląduje)
+    if (!e.air && isNear(e)) {
+      if (Math.abs(pcx() - e.x) > 4) e.face = Math.sign(pcx() - e.x);
+      if (t.motion === 'float') e.feet = e.baseFeet + Math.sin(time * 1.5 + e.phase) * 14;
+      e.dir = 0; e.turn = Math.min(e.turn, 0.5);
+      return;
+    }
     e.turn -= dt;
     if (e.turn <= 0) {
       e.turn = 2 + Math.random() * 4;
       e.dir = Math.random() < 0.25 ? 0 : (Math.random() < 0.5 ? -1 : 1);
+    }
+    // Ktoś stoi przed nią na tej samej półce: zawraca, zamiast na niego wejść
+    if (!e.air) {
+      const d = e.dir || e.face || 1;
+      const blocked = lv.entities.some(o => o !== e && Math.abs(o.feet - e.feet) < 12
+        && (o.x - e.x) * d > 0 && Math.abs(o.x - e.x) < 30);
+      if (blocked) { e.dir = -d; e.face = -d; e.vx = -Math.abs(e.vx) * d; }
     }
     if (t.motion === 'hop') {
       if (e.air) {
@@ -816,11 +830,14 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
     return best;
   }
 
+  const TALK_RANGE = 44;
+  const nearDist = (e: Entity) => Math.max(Math.abs(e.x - pcx()), Math.abs((e.feet - 14) - pcy()));
+  const isNear = (e: Entity) => nearDist(e) < TALK_RANGE;
   function nearestInteractable() {
-    let best: Entity | null = null, bestD = 44;
+    let best: Entity | null = null, bestD = TALK_RANGE;
     for (const e of lv.entities) {
       if (e.kind === 'frog') continue;
-      const d = Math.max(Math.abs(e.x - pcx()), Math.abs((e.feet - 14) - pcy()));
+      const d = nearDist(e);
       if (d < bestD) { best = e; bestD = d; }
     }
     return best;
@@ -1040,6 +1057,13 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
     update,
     render,
     // Po przełączeniu widoku: dogoń to, co wydarzyło się w drugim widoku
+    talkNearby() {
+      const e = nearestInteractable();
+      if (!e) return false;
+      hook = null;
+      game.talkTo(e);
+      return true;
+    },
     activate() {
       for (const L of Object.values(levels)) L.items = L.items.filter(it => !(it.key && S.taken.has(it.key)));
       if (S.mapRead) mode.revealPath();

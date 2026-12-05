@@ -278,9 +278,20 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
     }
     return false;
   }
+  // Chodzące postacie nie wchodzą na nikogo: ani na inne postacie, ani na gracza (oddalać się zawsze wolno)
+  const PERSONAL = 0.8;
+  function hitsAnyone(body: Body, x: number, y: number) {
+    const others: Body[] = [player, ...world.entities];
+    for (const o of others) {
+      if (o === body) continue;
+      const d = Math.hypot(o.x - x, o.y - y);
+      if (d < PERSONAL && d < dist(o, body)) return true;
+    }
+    return false;
+  }
   // Przesuwa ciało o tyle, ile się da (dosuwa do ściany zamiast stawać przed nią)
-  function moveBody(body: Body, dx: number, dy: number, r: number, collideNpcs: boolean) {
-    const free = (x: number, y: number) => !hitsTiles(x, y, r) && !(collideNpcs && hitsNpc(body, x, y, r));
+  function moveBody(body: Body, dx: number, dy: number, r: number, collideNpcs: boolean, collideAll = false) {
+    const free = (x: number, y: number) => !hitsTiles(x, y, r) && !(collideNpcs && hitsNpc(body, x, y, r)) && !(collideAll && hitsAnyone(body, x, y));
     let moved = false;
     for (let i = 0; i < 4 && dx; i++, dx /= 2) {
       if (free(body.x + dx, body.y)) { body.x += dx; moved = true; break; }
@@ -498,14 +509,20 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
     }
     const t = ctype(e);
     e.walking = false;
+    // Gracz stoi tak blisko, że można pogadać: postać staje i patrzy na niego
+    if (dist(e, player) < TALK_RANGE) { setFacing(e, player.x - e.x, player.y - e.y); return; }
     if (e.wait > 0) { e.wait -= dt; return; }
     if (!e.target) e.target = randomPointIn(AREAS[t.home]);
     const dx = e.target.x - e.x, dy = e.target.y - e.y, d = Math.hypot(dx, dy);
     if (d < 0.1) { e.target = null; e.wait = 0.8 + Math.random() * 2; return; }
     const step = Math.min(d, t.speed * dt);
-    setFacing(e, dx, dy);
-    if (moveBody(e, dx / d * step, dy / d * step, CREATURE_R, false)) e.walking = true;
-    else { e.target = null; e.wait = 0.4; }
+    // Prosto do celu, a gdy ktoś stoi na drodze — skręt w bok, coraz mocniej
+    for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
+      const c = Math.cos(a), s = Math.sin(a);
+      const vx = (dx * c - dy * s) / d, vy = (dx * s + dy * c) / d;
+      if (moveBody(e, vx * step, vy * step, CREATURE_R, false, true)) { setFacing(e, vx, vy); e.walking = true; return; }
+    }
+    e.target = null; e.wait = 0.4;
   }
 
   function update(dt: number) {
@@ -544,6 +561,12 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
     update,
     render,
     // Po przełączeniu widoku: dogoń to, co wydarzyło się w drugim widoku
+    talkNearby() {
+      const target = findTarget();
+      if (target?.type !== 'entity') return false;
+      game.talkTo(target.e);
+      return true;
+    },
     activate() {
       for (const [k, it] of world.items) if (it.key && S.taken.has(it.key)) world.items.delete(k);
       if (S.mapRead) mode.revealPath();

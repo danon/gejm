@@ -79,6 +79,7 @@ export interface Mode extends World {
   update(dt: number): void;
   render(): void;
   activate(): void;                  // po przełączeniu widoku: dogoń to, co działo się w drugim
+  talkNearby(): boolean;             // rozmowa z postacią obok (podwójne kliknięcie); false, gdy nikogo nie ma
   readonly debug: object;            // konsola deweloperska
 }
 
