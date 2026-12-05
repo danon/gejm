@@ -73,7 +73,7 @@ function setMode(id: Mode['id']) {
 }
 function switchMode() {
   setMode(other().id);
-  game.log(`${active.name}.`);
+  game.log(`${active.name}.`, { minor: true });
 }
 
 // ===== Klawiatura i mysz =====

@@ -290,8 +290,8 @@ export function createStory(game: GameCore): Story {
       S.hudDirty = true;
       return log('Mówisz „Kurt Cobain” i mops od razu nadstawia uszu. Idzie za tobą.');
     }
-    if (S.mopsWithKurt) return log('Mops leży u stóp Kurta Cobaina. Ani myśli się stąd ruszać.');
-    if (S.mopsFollowing) return log('Mops dyszy. Idzie za tobą. Jest zadowolony.');
+    if (S.mopsWithKurt) return log('Mops leży u stóp Kurta Cobaina. Ani myśli się stąd ruszać.', { minor: true });
+    if (S.mopsFollowing) return log('Mops dyszy. Idzie za tobą. Jest zadowolony.', { minor: true });
     log(`Mops: ${inOrder('mops', CHARACTER_TYPES.mops.lines)}`);
   }
 

@@ -87,26 +87,37 @@ function createCore(world: World) {
   // Komunikaty jako dymki w lewym dolnym rogu planszy. Ostatni widać zawsze, aż przyjdzie następny;
   // każdy wcześniejszy zostaje co najmniej 15 s, więc kilka naraz może być widocznych.
   // Dymki są osobnymi elementami: nowy wjeżdża od dołu, stary odjeżdża — istniejące się nie przerysowują.
+  // Naraz widać najwyżej 3. Mało ważny komunikat (minor, np. puste drzewo) pokazuje się tylko wtedy,
+  // gdy byłby jedynym dymkiem, i znika, gdy przyjdzie jakikolwiek następny.
   const TOAST_MS = 15000;
+  const TOAST_MAX = 3;
   const TOAST_LEAVE_MS = 350;   // czas animacji odjazdu (jak w style.css)
   const toastEl = byId('toasts');
-  const toasts: { el: HTMLElement; at: number }[] = [];
+  const toasts: { el: HTMLElement; at: number; minor: boolean }[] = [];
+  function removeToast(i: number): void {
+    const [t] = toasts.splice(i, 1);
+    t.el.classList.add('leaving');
+    setTimeout(() => t.el.remove(), TOAST_LEAVE_MS);
+  }
   function dropOldToasts(): void {
     const now = performance.now();
-    for (let i = toasts.length - 2; i >= 0; i--) {
-      if (now - toasts[i].at < TOAST_MS) continue;
-      const [t] = toasts.splice(i, 1);
-      t.el.classList.add('leaving');
-      setTimeout(() => t.el.remove(), TOAST_LEAVE_MS);
-    }
+    for (let i = toasts.length - 2; i >= 0; i--) if (now - toasts[i].at >= TOAST_MS) removeToast(i);
   }
-  function log(msg: string): void {
+  function log(msg: string, { minor = false } = {}): void {
+    for (let i = toasts.length - 1; i >= 0; i--) if (toasts[i].minor) removeToast(i);
+    if (minor) {
+      // Ważne dymki mają pierwszeństwo; te, które minęły 15 s i wiszą tylko jako ostatnie, ustępują
+      const now = performance.now();
+      if (toasts.some(t => now - t.at < TOAST_MS)) return;
+      while (toasts.length) removeToast(0);
+    }
+    while (toasts.length >= TOAST_MAX) removeToast(0);
     toasts.at(-1)?.el.classList.remove('last');
     const el = document.createElement('div');
     el.className = 'toast last';
     el.textContent = hints(msg);
     toastEl.append(el);
-    toasts.push({ el, at: performance.now() });
+    toasts.push({ el, at: performance.now(), minor });
     dropOldToasts();
     setTimeout(dropOldToasts, TOAST_MS + 50);
   }
@@ -311,7 +322,7 @@ function createCore(world: World) {
   function sprint(dt: number, wants: boolean): boolean {
     const wasExhausted = stamina.exhausted;
     const running = stamina.update(dt, wants);
-    if (!wasExhausted && stamina.exhausted) log('Zadyszka. Musisz chwilę odsapnąć.');
+    if (!wasExhausted && stamina.exhausted) log('Zadyszka. Musisz chwilę odsapnąć.', { minor: true });
     return running;
   }
 

@@ -7,6 +7,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: '2026-12-05 19:25', title: 'Dymki jeżdżą, telefon na pełnym ekranie, poprawki rozmów',
     items: [
       'Dymki z komunikatami są w lewym dolnym rogu planszy. Nowy wjeżdża, stary odjeżdża — podnieś kilka rzeczy po kolei i sprawdź, czy nic nie miga.',
+      'Naraz widać najwyżej 3 dymki.',
+      'Mało ważne dymki (puste drzewo, woda, drzwi, Stary Dąb, zadyszka, zmiana widoku, mops) pokazują się tylko, gdy nie ma innego świeżego dymka, i znikają przy następnym — poklikaj drzewa zaraz po podniesieniu czegoś.',
       'Babka Halina: „Ta czarna od Nowaków znowu siedzi na ławce w samograjach.”, po „Dalej”: „Całymi dniami słucha tej szatańskiej muzyki.”',
       'Foliarz: po „Oglądam youtube\'a, dlatego myślę samodzielnie.” jest odpowiedź „No dobra.”, dopiero potem „Czego?”.',
       'Przycisk „Dalej” jest tak samo szeroki jak opcje rozmowy.',

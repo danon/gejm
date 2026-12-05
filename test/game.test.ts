@@ -206,6 +206,32 @@ describe('komunikaty (dymki)', () => {
     expect(document.querySelectorAll('#toasts .toast')).toHaveLength(1);
   });
 
+  it('naraz widać najwyżej 3 dymki', () => {
+    const { game } = newGame();
+    for (const m of ['1', '2', '3', '4', '5']) game.log(m);
+    expect(toastTexts()).toEqual(['3', '4', '5']);
+  });
+
+  it('mało ważny dymek pokazuje się tylko, gdy byłby jedynym', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'performance'] });
+    const { game } = newGame();
+    game.log('ważny');
+    game.log('Same liście.', { minor: true });
+    expect(toastTexts()).toEqual(['ważny']);          // ważny jeszcze nie minął — mało ważny się nie pokazuje
+    vi.advanceTimersByTime(16000);
+    game.log('Same liście.', { minor: true });
+    expect(toastTexts()).toEqual(['Same liście.']);   // ważny wisiał już tylko jako ostatni — ustępuje
+  });
+
+  it('mało ważny dymek znika, gdy przyjdzie następny', () => {
+    const { game } = newGame();
+    game.log('Woda. Mokra.', { minor: true });
+    game.log('Same liście.', { minor: true });
+    expect(toastTexts()).toEqual(['Same liście.']);
+    game.log('Podnosisz: Kamień.');
+    expect(toastTexts()).toEqual(['Podnosisz: Kamień.']);
+  });
+
   it('nowy dymek nie przerysowuje starych (nie migają)', () => {
     const { game } = newGame();
     game.log('pierwszy');

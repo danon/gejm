@@ -53,6 +53,8 @@ Trzy filary: **player – communication – appeal**.
 - Parametr `dev` w adresie włącza tryb developerski: widać listę zmian, a na start gracz ma 150g, dwa gówna, linę, łopatę i małpkę.
 - Komunikaty (dawny dziennik na dole) pokazują się jako dymki w lewym dolnym rogu planszy. Ostatni widać zawsze. Każdy jest widoczny co najmniej 15 sekund, więc gdy kilka przyjdzie szybko po sobie, widać je razem.
 - Dymki nie migają przy zmianie: nowy wjeżdża, stary odjeżdża.
+- Naraz widać najwyżej 3 dymki.
+- Niektóre komunikaty są mało ważne (np. że w drzewie nic nie ma). Mało ważny dymek może być widoczny tylko wtedy, gdy jest jedyny.
 - Na telefonie gra mieści się na jednym ekranie, bez przewijania, najlepiej na pełnym ekranie. Gra jest pozioma: w pionie widać tylko komunikat „Obróć telefon.”.
 - Na telefonie sterowanie dotykiem nie zasłania opcji rozmowy.
 - Na telefonie nie pokazuje się skrótów klawiszowych (H, E, F, C, M…), tylko przyciski, które są na ekranie.

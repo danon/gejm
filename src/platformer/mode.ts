@@ -694,7 +694,7 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
     if (P.y > lv.h * TILE + 64) {
       hook = null;
       P.x = P.lastSafe!.x; P.y = P.lastSafe!.y; P.vx = P.vy = 0;   // ustawione już w placePlayer
-      log('Auć. Spróbuj jeszcze raz.');
+      log('Auć. Spróbuj jeszcze raz.', { minor: true });
     }
     checkExits();
   }
@@ -953,7 +953,7 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
     const tx = ftile(pcx() + P.facing * 20), ty = ftile(pcy());
     if (tileAt(tx, ty) === 'W') return log('Ta skała brzmi dziwnie pusto.');
     const { oak } = lv;
-    if (oak && Math.abs(oak.tx * TILE + 16 - pcx()) < 64 && Math.abs((oak.ty + 1) * TILE - pfeet()) < 24) return log('Stary Dąb. Pamięta czasy, kiedy grunge był nowy.');
+    if (oak && Math.abs(oak.tx * TILE + 16 - pcx()) < 64 && Math.abs((oak.ty + 1) * TILE - pfeet()) < 24) return log('Stary Dąb. Pamięta czasy, kiedy grunge był nowy.', { minor: true });
   }
 
   // ===== Pętla =====

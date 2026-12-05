@@ -321,14 +321,14 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
         } else if (world.stickTrees.has(i)) {
           world.stickTrees.delete(i);
           game.pickUp('patyk');
-        } else log(pick(EMPTY_TREE));
+        } else log(pick(EMPTY_TREE), { minor: true });
         break;
       case T.HIDDEN: log('Te drzewa wyglądają dziwnie... jakby ktoś je tu namalował.'); break;
-      case T.OAK: log('Stary Dąb. Pamięta czasy, kiedy grunge był nowy.'); break;
-      case T.WATER: log('Woda. Mokra.'); break;
-      case T.DOOR: log('Zamknięte. Na drzwiach kartka: „Zaraz wracam”.'); break;
-      case T.CABIN: log('Chatka. Ze środka dochodzi cichy przester.'); break;
-      case T.FIRE: log('Ognisko. Ciepłe i grunge’owe.'); break;
+      case T.OAK: log('Stary Dąb. Pamięta czasy, kiedy grunge był nowy.', { minor: true }); break;
+      case T.WATER: log('Woda. Mokra.', { minor: true }); break;
+      case T.DOOR: log('Zamknięte. Na drzwiach kartka: „Zaraz wracam”.', { minor: true }); break;
+      case T.CABIN: log('Chatka. Ze środka dochodzi cichy przester.', { minor: true }); break;
+      case T.FIRE: log('Ognisko. Ciepłe i grunge’owe.', { minor: true }); break;
     }
   }
 
