@@ -27,7 +27,7 @@ export function itemIcon(id) {
  */
 export function createGame(world) {
   const S = {
-    gold: 0,
+    gold: 50,             // na start gracz ma 50g
     inv: {},
     quests: { main: 0, prezent: 0 },
     rumor: false,          // gracz usłyszał plotkę o mapie

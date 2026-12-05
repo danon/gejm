@@ -31,7 +31,7 @@ Trzy filary: **player – communication – appeal**.
 - Didaskalia nie są w nawiasach ani kursywą. Pisze się je mniej kontrastowym kolorem.
 - Opcje dialogowe też nie są kursywą.
 - Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć przycisk „Dalej”. Kliknięcie w samo okno rozmowy nic nie robi: rozmowa idzie dalej albo się kończy tylko przyciskiem.
-- Opcje dialogowe nie zaczynają się od wielokropka.
+- Żaden tekst w grze (opcja ani kwestia) nie zaczyna się od wielokropka.
 - Wampira można zapytać, jak ma na imię. Odpowiada: „Edward”.
 - Okno rozmowy ma stałą szerokość, nie kurczy się przy krótkim tekście.
 - Opcja, która kończy rozmowę, jest wyraźnie oznaczona. Ma się rzucać w oczy (napis „koniec rozmowy”), ale nie na czerwono.
@@ -39,7 +39,8 @@ Trzy filary: **player – communication – appeal**.
 - Kwestie postaci nie są losowe. Każda postać zaczyna zawsze tym samym tekstem, a kolejne idą w stałej kolejności, takiej samej w każdej nowej grze.
 - Grzybiarz zaczyna od „Gdzie rosną?”.
 - Gejmer zaczyna od „Grafika jest słaba”. Nie mówi, o jaką grę chodzi.
-- Foliarz na powitanie nawiązuje do szczepionek: „Nie szczepiłem się. Dlatego jeszcze myślę samodzielnie.” Dopiero po kliknięciu „Dalej” pyta „Czego?”.
+- Foliarz na powitanie drapie się po ramieniu, tam gdzie inni mają szczepionkę. Potem: „Telewizora nie mam od dziewięćdziesiątego ósmego. Dlatego jeszcze myślę samodzielnie.” (szczepionka pada tylko raz). Dopiero po kliknięciu „Dalej” pyta „Czego?”.
+- Foliarz po otrzymaniu prezentu: „Na odwal się, tak jak miało być. W sam raz dla niego.”
 - Foliarz o prezencie: „Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.”
 - Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina foliarza).
 - Opcje, które są czynnością, a nie kwestią do powiedzenia (np. „Oddaj…”, „Daj…”, „Kup…”), są wyraźnie oznaczone inaczej niż zwykłe odpowiedzi.
@@ -82,6 +83,8 @@ Trzy filary: **player – communication – appeal**.
 - Foliarz to nowa postać, rodzaj „ważny agent”. To on ma cały wątek o mapie do Kurta Cobaina i prezencie, który wcześniej miał Cap One.
 - Iluminata to druga postać o rodzaju „ważny agent”. Stoi gdzieś na uboczu.
 - Cap One zostaje w grze jako zwykły kapłan, już bez wątku o mapie.
+- Gracz zaczyna grę z 50g.
+- Gdy w Żabce masz 0g, zamiast stanu konta jest napisane „0g. Jesteś biedakiem.”.
 - Sklep to „Żabka” (zamiast Zenka). Kupuje się w Żabce. Żabka to sklep, nie człowiek: budynek jest zielony i ma szyld z logo Żabki, a w środku stoi „Sprzedawca z Żabki”.
 - Po tym, jak mops dotrze do Kurta Cobaina, zostaje z nim i już nie chodzi za graczem.
 

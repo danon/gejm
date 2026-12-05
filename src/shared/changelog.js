@@ -2,7 +2,17 @@
 // Służy autorowi do zapamiętania, co sprawdzić w grze.
 export const CHANGELOG = [
   {
-    date: '2026-12-05 18:55', title: 'Lista zmian, alternatywka, gówna, jedno hundo',
+    date: '2026-12-05 18:48', title: 'Start z 50g, foliarz, bez wielokropków',
+    items: [
+      'Gra zaczyna się z 50g (panel „Złoto”).',
+      'Foliarz na powitanie: „Telewizora nie mam od dziewięćdziesiątego ósmego. Dlatego jeszcze myślę samodzielnie.”',
+      'Foliarz po prezencie: „Na odwal się, tak jak miało być. W sam raz dla niego.”',
+      'Żabka przy 0g: „0g. Jesteś biedakiem.” (wydaj wszystko i zagadaj jeszcze raz).',
+      'Bez wielokropka na początku: foliarz „Tylko połowa?”, menel „Połowa mapy?”, Kurt Cobain „O kurczę.”.',
+    ],
+  },
+  {
+    date: '2026-12-05 18:42', title: 'Lista zmian, alternatywka, gówna, jedno hundo',
     items: [
       'W panelu bocznym jest małe okno „Zmiany”: każdy commit to osobny wpis z listą tego, co sprawdzić.',
       'Alternatywka: „Nic, nic.” od razu kończy rozmowę.',
