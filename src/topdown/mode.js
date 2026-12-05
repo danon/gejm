@@ -15,7 +15,6 @@ const NPC_R = 0.35;
 const CREATURE_R = 0.3;
 const TALK_RANGE = 1.4;
 const FROG_RANGE = 1.6;     // żaba zaczepia, gdy przechodzisz tak blisko
-const FROG_COOLDOWN = 30;   // ta sama żaba odezwie się znowu po tylu sekundach
 const FROG_GAP = 4;         // przerwa między ofertami różnych żab
 
 export function createTopdownMode({ game, canvas, ctx }) {
@@ -286,8 +285,8 @@ export function createTopdownMode({ game, canvas, ctx }) {
   function checkFrogs() {
     if (time < frogReadyAt) return;
     for (const f of world.entities) {
-      if (f.kind !== 'frog' || time < f.readyAt || dist(f, player) > FROG_RANGE) continue;
-      f.readyAt = time + FROG_COOLDOWN;
+      if (f.kind !== 'frog' || f.offered || time < f.readyAt || dist(f, player) > FROG_RANGE) continue;
+      f.offered = true;   // każda żaba ofiaruje hundo tylko raz
       frogReadyAt = time + FROG_GAP;
       game.offerHundo();
       return;

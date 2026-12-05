@@ -49,7 +49,16 @@ export function createGame(world) {
   // ===== Ekwipunek =====
   const count = id => S.inv[id] || 0;
   const has = (id, n = 1) => count(id) >= n;
-  function addItem(id, n = 1) { S.inv[id] = count(id) + n; S.hudDirty = true; }
+  function addItem(id, n = 1) {
+    S.inv[id] = count(id) + n;
+    S.hudDirty = true;
+    // Obie połówki mapy same się łączą
+    if (has('mapa1') && has('mapa2')) {
+      takeItem('mapa1'); takeItem('mapa2');
+      S.inv.mapa = count('mapa') + 1;
+      log('Połówki pasują. Prawie. Mapa do Kurta Cobaina jest cała. Przeczytaj ją [M].');
+    }
+  }
   function takeItem(id, n = 1) { S.inv[id] = count(id) - n; if (S.inv[id] <= 0) delete S.inv[id]; S.hudDirty = true; }
   function addGold(n) { S.gold += n; S.hudDirty = true; }
   function setMain(n) { S.quests.main = n; S.hudDirty = true; }
@@ -157,8 +166,6 @@ export function createGame(world) {
     if (r.out === 'gzg') {
       S.gzgMade++;
       log('Jedno gówno na spód, drugie na wierzch. Gówno z gównem gotowe. Wygląda prawie jak tort.');
-    } else if (r.out === 'mapa') {
-      log('Połówki pasują. Prawie. Mapa do Kurta Cobaina jest cała. Przeczytaj ją [M].');
     } else {
       log(`Tworzysz: ${ITEMS[r.out].name}.`);
     }

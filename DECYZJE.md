@@ -8,6 +8,7 @@ Spis decyzji podjętych przez autora gry. Bez szczegółów implementacji.
 - O Kurcie Cobainie zawsze mówi się imieniem i nazwiskiem, nigdy samo „Kurt”.
 - W rzemiośle każda potrzebna rzecz ma osobne miejsce: jeśli trzeba dwóch, widać dwa miejsca obok siebie. Bez liczników typu 1/1 czy 0/2. Widać, które rzeczy gracz już ma, a których brakuje.
 - Opis różdżki bylejakości w rzemiośle: po prostu „Zaawansowane rzemiosło”.
+- Mapy nie robi się w rzemiośle. Gdy gracz ma obie połówki, łączą się same.
 - Instrukcje sterowania są tylko w „Pomocy”. Nie wiszą stale na ekranie.
 - Przycisk „Mapa” widać dopiero wtedy, gdy gracz ma mapę.
 - Kamień ma wyglądać jak kamień: kanciasty i płaski, nie jak piłka.
@@ -38,10 +39,14 @@ Trzy filary: **player – communication – appeal**.
 - Po zmianie widoku postęp zadań, przedmioty i rozmowy zostają takie same. Przedmiot podniesiony w jednym widoku znika też w drugim.
 - Widok z boku ma od razu kilka plansz (5–6), a nie jedną.
 - Świat w widoku z boku ma być naprawdę dwuwymiarowy: chodzi się w lewo i w prawo, ale też w górę i w dół. Plansze są wysokie i szerokie.
-- Nie ma jednego „podłoża” na dole planszy. Świat to wiele platform rozrzuconych w pionie i w poziomie, trochę jak konstrukcje w Teeworlds.
+- Świat to wiele platform rozrzuconych w pionie i w poziomie, trochę jak konstrukcje w Teeworlds.
+- Na samym dole każdej planszy jest podłoże: najniższy poziom, z którego nie da się spaść.
 - Platformy są dość długie i jest ich bardzo dużo.
 - Układ jak na szkicu autora (map.bmp): długie platformy jedna nad drugą, mocno na siebie nachodzące. Między nimi przechodzi się małym kosztem: drabiną, schodami albo krótkim skokiem.
 - Po schodach wchodzi się na wyższą platformę. Idąc po dolnej platformie z drugiej strony schodów, po prostu się pod nimi przechodzi.
+- Od strony podnóża schodów gracz sam wybiera: może wejść na schody albo je minąć i iść dalej.
+- Na platformę nie da się wskoczyć od dołu. Gracz odbija się od niej głową. W górę prowadzą drabiny, schody i skoki z boku.
+- Niektóre przejścia są zablokowane, np. ściana między dwiema platformami. Trzeba je obejść górą albo dołem.
 - Odstęp między platformami to najwyżej 1,5–2 wysokości gracza.
 - Na planszach nie ma pustych, nudnych przestrzeni.
 - Domy i drzewa w widoku z boku są tylko dekoracją w tle. Nie da się po nich chodzić ani wspinać i nie zabierają miejsca platformom.
@@ -65,6 +70,8 @@ Trzy filary: **player – communication – appeal**.
 - Do oferty żaby używamy obrazka `toad.webp` („Toad hands you a hundo. Do you accept?”). Obrazek sam zadaje pytanie, więc nie dublujemy go tekstem.
 - Z żabą nie wchodzi się w interakcję. Żaba sama ofiaruje hundo, kiedy przechodzisz obok niej.
 - Nikt w grze nie mówi graczowi o żabach. Gracz ma się na nie natknąć sam.
+- Żaby siedzą dalej, na uboczu, żeby nie dało się ich łatwo znaleźć.
+- Każda żaba ofiaruje hundo tylko raz.
 
 ## Zadanie „Pogłoska” (mapa do Kurta Cobaina)
 - Zadanie prowadzące do Kurta Cobaina ma być dłuższe.

@@ -6,7 +6,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters.js';
 import { ITEMS } from '../shared/items.js';
 import { Sprites } from '../shared/sprites.js';
 import { emoji, hash, tooltip, itemSprite } from '../shared/draw.js';
-import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, LEVELS, FIRST_LEVEL } from './levels.js';
+import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels.js';
 
 const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem sprite'a
 
@@ -33,6 +33,7 @@ const ROPE_MIN = 28;
 const REEL_SPEED = 220;
 const SWING_ACCEL = 700;
 const FROG_RANGE = 2.5 * TILE;
+const BONK_V = 140;       // prędkość w dół po uderzeniu głową w platformę
 const FROG_CHANCE = 0.5;
 const FROG_COOLDOWN = 25;
 
@@ -107,8 +108,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
   // ===== Gracz =====
   const P = {
     x: 0, y: 0, w: 20, h: 28, vx: 0, vy: 0, facing: 1,
-    onGround: false, wasGround: false, climbing: false, inWater: false,
-    coyote: 0, jumpBuf: 0, dropTimer: 0, lastSafe: null,
+    onGround: false, wasGround: false, climbing: false, inWater: false, onSlope: false,
+    coyote: 0, jumpBuf: 0, dropRow: null, lastSafe: null,
   };
   let hook = null; // { state: 'fly'|'attached', x, y, dx, dy, traveled, len }
   function placePlayer(tx, ty) {
@@ -116,6 +117,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     P.y = (ty + 1) * TILE - P.h;
     P.vx = P.vy = 0;
     P.climbing = false;
+    P.dropRow = null;
+    P.onSlope = false;
     hook = null;
     P.lastSafe = { x: P.x, y: P.y };
   }
@@ -331,7 +334,8 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     canvasClass: 'platformer',
     help: `A / D, ← / → — ruch, Shift — bieg (zużywa energię)<br>
       Spacja / Z — skok (S + Spacja — zeskok z półki)<br>
-      W / S — drabiny i pnie, skracanie/wydłużanie liny<br>
+      W / S — drabiny, skracanie/wydłużanie liny<br>
+      W przy schodach — wejdź na schody (bez W przechodzisz obok)<br>
       Klik / F — hak z liną, gdy już ją masz (klik ponownie, PPM lub skok — puść)<br>
       E — rozmowa / kopanie, mysz na postaci — kto to jest`,
     places: {
@@ -499,7 +503,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       for (let tx = x0; tx <= x1; tx++) {
         let top = null;
         if (solidAt(tx, ty)) top = ty * TILE;
-        else if (!P.climbing && P.dropTimer <= 0) {
+        else if (!P.climbing && ty !== P.dropRow) {   // zeskok: pomijamy tylko półkę, z której się zeskoczyło
           const pt = platformTop(tx, ty);
           // Kto szedł (np. schodami), wchodzi na półkę, nawet gdy stopy są kilka pikseli niżej jej krawędzi
           if (pt !== null && prevFeet <= pt + (P.wasGround ? 6 : 0.01) && feet > pt) top = pt;
@@ -515,12 +519,26 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     } else {
       const ty = ftile(P.y);
       for (let tx = x0; tx <= x1; tx++) {
-        if (solidAt(tx, ty)) { P.y = (ty + 1) * TILE; P.vy = 0; break; }
+        if (solidAt(tx, ty)) { P.y = (ty + 1) * TILE; P.vy = 0; return; }
+      }
+      // Na platformę nie da się wskoczyć od dołu: głowa odbija się od jej spodu (na drabinie się przechodzi)
+      if (P.climbing) return;
+      const prevHead = P.y - dy;
+      for (const ty2 of new Set([ftile(P.y), ftile(prevHead)])) {
+        const under = ty2 * TILE + PLANK;
+        if (!(prevHead >= under - 0.01 && P.y < under)) continue;
+        for (let tx = x0; tx <= x1; tx++) {
+          if (!CEILING.has(tileAt(tx, ty2))) continue;
+          P.y = under;
+          P.vy = BONK_V;
+          return;
+        }
       }
     }
   }
-  // Schody działają jak pochylnia: stopy „przyklejają się” do powierzchni
-  function snapSlope() {
+  // Schody działają jak pochylnia: stopy „przyklejają się” do powierzchni.
+  // Od dołu wchodzi się na nie tylko z W (inaczej przechodzi się obok); z góry i spadając — zawsze.
+  function snapSlope(inp, wasSlope) {
     const cx = pcx(), tx = ftile(cx), feet = pfeet();
     for (let ty = ftile(feet - 24); ty <= ftile(feet + 24); ty++) {
       const c = tileAt(tx, ty);
@@ -530,11 +548,16 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       // Na schody wchodzi się od dołu schodów albo spadając na nie; idąc pod nimi z drugiej strony po prostu się przechodzi
       const ok = (feet >= s - 0.01 && feet <= s + 10) || (P.wasGround && feet < s && s - feet <= 24);
       if (!ok || overlapsSolid(P.x, s - P.h, P.w, P.h)) continue;
+      // Dolny stopień od strony podnóża: bez W gracz idzie dalej obok schodów
+      const up = c === '/';
+      const foot = !SLOPES.has(tileAt(up ? tx - 1 : tx + 1, ty + 1)) && (up ? lx < 16 : lx > 16);
+      if (!wasSlope && foot && !inp.up) continue;
       P.y = s - P.h;
       P.vy = 0;
       P.onGround = true;
-      return;
+      return true;
     }
+    return false;
   }
   function standingOnOneWay() {
     const feet = pfeet();
@@ -559,7 +582,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
     if (dir) P.facing = dir;
     P.jumpBuf = Math.max(0, P.jumpBuf - dt);
-    P.dropTimer = Math.max(0, P.dropTimer - dt);
+    if (P.dropRow !== null && (pfeet() > (P.dropRow + 1) * TILE || P.climbing)) P.dropRow = null;
     P.coyote = P.onGround ? COYOTE : Math.max(0, P.coyote - dt);
     const tx = ftile(pcx());
     P.inWater = tileAt(tx, ftile(pcy())) === '~' || tileAt(tx, ftile(pfeet() - 4)) === '~';
@@ -600,7 +623,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
         if (P.jumpBuf > 0 && P.coyote > 0) {
           P.jumpBuf = 0;
           P.coyote = 0;
-          if (inp.down && standingOnOneWay()) P.dropTimer = 0.25;
+          if (inp.down && standingOnOneWay()) { P.dropRow = ftile(pfeet() + 1); P.vy = 60; }
           else P.vy = -JUMP_V;
         }
       }
@@ -615,7 +638,7 @@ export function createPlatformerMode({ game, canvas, ctx }) {
     P.onGround = false;
     moveX(P.vx * dt);
     moveY(P.vy * dt);
-    if (!P.climbing && P.vy >= 0) snapSlope();
+    P.onSlope = !P.climbing && P.vy >= 0 && snapSlope(inp, P.onSlope);
     if (hook && hook.state === 'attached') constrainRope();
 
     // Zejście z drabiny górą lub bokiem
@@ -696,12 +719,14 @@ export function createPlatformerMode({ game, canvas, ctx }) {
 
   // Żaba sama ofiaruje hundo, kiedy przechodzisz obok
   function checkFrogs() {
-    const near = lv.entities.some(e => e.kind === 'frog' && Math.abs(e.x - pcx()) < FROG_RANGE && Math.abs(e.feet - pfeet()) < FROG_RANGE);
-    if (near && !nearFrog && frogCooldown <= 0 && Math.random() < FROG_CHANCE) {
+    // Każda żaba ofiaruje hundo tylko raz
+    const frog = lv.entities.find(e => e.kind === 'frog' && !e.offered && Math.abs(e.x - pcx()) < FROG_RANGE && Math.abs(e.feet - pfeet()) < FROG_RANGE);
+    if (frog && !nearFrog && frogCooldown <= 0 && Math.random() < FROG_CHANCE) {
       frogCooldown = FROG_COOLDOWN;
+      frog.offered = true;
       game.offerHundo();
     }
-    nearFrog = near;
+    nearFrog = !!frog;
   }
 
   // ===== Rysowanie klatki =====
@@ -824,6 +849,21 @@ export function createPlatformerMode({ game, canvas, ctx }) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('E', hintAt.x, hintAt.y + 1);
+    }
+
+    // Podpowiedź [W] u stóp schodów
+    if (!hintAt && P.onGround && !P.onSlope && !game.isBusy()) {
+      const fy = ftile(pfeet() - 1), tx = ftile(pcx());
+      if ([tx - 1, tx, tx + 1].some(x => SLOPES.has(tileAt(x, fy)))) {
+        const hx = pcx(), hy = P.y - 14;
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(hx - 8, hy - 8, 16, 16);
+        ctx.fillStyle = '#ffd54f';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('W', hx, hy + 1);
+      }
     }
 
     // Dymek: kto to jest i czy da się z nim pogadać

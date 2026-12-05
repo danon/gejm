@@ -27,7 +27,6 @@ export function createStory(game) {
       case 2: return `Wykop mapę spod Starego Dębu (${places.oak}). Potrzebna łopata.`;
       case 3:
         if (has('mapa')) return 'Mapa jest cała. Przeczytaj ją [M].';
-        if (has('mapa2')) return 'Masz obie połówki. Złóż je [C].';
         if (S.menelAsked) return 'Menel odda drugą połówkę mapy za flaszkę.';
         return 'Pod dębem była tylko połowa mapy. Kto ma drugą?';
       case 4: return `Podążaj za mapą: ${places.route}.`;
@@ -168,8 +167,8 @@ export function createStory(game) {
     }
     if (q.main === 2) return say(`Stary Dąb, ${places.oak}. Znak X. Kop.`);
     if (q.main === 3) {
-      return say(has('mapa') || has('mapa2')
-        ? 'Obie połówki? Szybki jesteś. Złóż je i czytaj.'
+      return say(has('mapa')
+        ? 'Cała mapa? Szybki jesteś. Czytaj.'
         : 'Tylko połowa?\n\n...Ostatni, kto kręcił się pod dębem z łopatą, to ten spod sklepu. Mówił, że szuka skarbu. Znalazł, jak widać.');
     }
     if (q.main <= 5) return say('Masz mapę? Niech cię prowadzi. Pozdrów go ode mnie... jeśli żyje.\n\nA tamten z pracy nawet nie podziękował. Ale prezent postawił na półce.');

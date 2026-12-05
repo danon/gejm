@@ -100,7 +100,8 @@ export function buildWorld(seed = 1994) {
     { kind: 'npc', id: 'alternatywka', x: 19, y: 20 },
     { kind: 'npc', id: 'kurt', x: 43, y: 6 },
   ];
-  const frogs = [[7, 27], [21, 28], [13, 31], [19, 24]].map(([x, y]) => ({ kind: 'frog', x, y, phase: rng() * 6, readyAt: 0 }));
+  // Żaby siedzą na uboczu, z dala od wioski i od siebie — nie da się na nie trafić przypadkiem
+  const frogs = [[3, 29], [33, 31], [35, 25], [24, 33]].map(([x, y]) => ({ kind: 'frog', x, y, phase: rng() * 6, readyAt: 0 }));
   const creatures = SPAWNS.map(([type, x, y]) => ({
     kind: 'creature', type, x, y, wait: rng() * 2, phase: rng() * 6, target: null,
   }));

@@ -44,7 +44,6 @@ export const RECIPES = [
   { out: 'kij',     needs: { galez: 2 },           note: 'Podstawowe narzędzie cywilizacji.' },
   { out: 'lopata',  needs: { kij: 1, kamien: 1 },  note: 'Kij + kamień = łopata. Tak działa fizyka.' },
   { out: 'rozdzka', needs: { kij: 1, gzg: 1 },     note: 'Zaawansowane rzemiosło.' },
-  { out: 'mapa',    needs: { mapa1: 1, mapa2: 1 }, note: 'Klej nie jest potrzebny. Wystarczy ślina.' },
 ];
 
 export const SHOP = {
