@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <title>Mapa do Kurta — platformówka (prototyp)</title>
+  <link rel="stylesheet" href="../game/style.css">
+  <style>
+    canvas#game { cursor: crosshair; image-rendering: auto; }
+    #modal .box:has(#mapview) { max-width: 680px; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="left">
+      <canvas id="game" width="800" height="576"></canvas>
+      <div id="log"></div>
+    </div>
+    <aside id="panel">
+      <h1>Mapa do Kurta</h1>
+      <section><h2>Złoto</h2><div id="gold"></div></section>
+      <section><h2>Zadania</h2><ul id="quests"></ul></section>
+      <section><h2>Ekwipunek</h2><div id="inventory"></div></section>
+      <section class="buttons">
+        <button id="btn-craft">🔨 Rzemiosło [C]</button>
+        <button id="btn-map">🗺️ Mapa [M]</button>
+      </section>
+      <section class="help">
+        <h2>Sterowanie</h2>
+        A / D, ← / → — ruch<br>
+        Spacja / Z — skok (S + Spacja — zeskok z kładki)<br>
+        W / S — drabiny i pnie, skracanie/wydłużanie liny<br>
+        Klik / F — hak z liną (klik ponownie, PPM lub skok — puść)<br>
+        E — rozmowa / kopanie<br>
+        1–9 — wybór opcji, Esc — zamknij
+      </section>
+    </aside>
+  </div>
+  <div id="modal" hidden></div>
+  <script src="js/content.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
