@@ -4,6 +4,16 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 20:17', title: 'Drabiny i schody zamiast skakania, wieś nad rzeką',
+    items: [
+      'Widok z boku: na wyższe półki wchodzi się tylko po drabinach i schodach (schody: W + kierunek). Spróbuj doskoczyć wyżej albo na sąsiednią półkę — nie powinno się dać.',
+      'Przepaść: przejście po drabinie w dół i drugą w górę; lina z hakiem dalej przenosi na drugą stronę.',
+      'Widok z góry: przez środek płynie rzeka — przejdź mostem na łąkę i kładką w lesie na północy.',
+      'We wsi: boisko, dom Haliny, blok, przystanek z ławką alternatywki. Za rzeką: cmentarzyk z duchem, kamienny krąg Iluminaty, krąg grzybów. Na południu: pomost na końcu drogi, działki.',
+      'Obejrzyj nagrobek i głaz z kręgu (E).',
+    ],
+  },
+  {
     date: '2026-12-05 20:01', title: 'Świat nie zamiera w trakcie rozmowy',
     items: [
       'Zacznij z kimś rozmowę w wiosce albo na łące: inne postacie chodzą dalej, stoi tylko twój rozmówca. W obu widokach.',

@@ -150,3 +150,5 @@ Trzy filary: **player – communication – appeal**.
 - Postać staje, gdy gracz jest tak blisko, że może z nią pogadać, i patrzy na niego.
 - Podwójne kliknięcie, gdy stoisz przy postaci, zaczyna rozmowę tak samo jak E.
 - W trakcie rozmowy inne postacie chodzą dalej; stoi tylko gracz i ten, z kim rozmawia.
+- W widoku z boku na wyższe półki wchodzi się tylko po drabinach albo schodach. Skokiem nie da się dostać wyżej ani przeskoczyć na sąsiednią półkę; skok zostaje, ale nie służy do przechodzenia poziomów. Wyjątek: przez przepaść można przelecieć na linie z hakiem.
+- Mapa z góry: przez środek płynie rzeka z mostem na głównej drodze i kładką na leśnej ścieżce. We wsi za płotem są kościół, Żabka, plac ze studnią, boisko, dom Haliny, blok i przystanek z ławką alternatywki. Za rzeką jest łąka z cmentarzykiem, kamiennym kręgiem Iluminaty i kręgiem grzybów. Na południu są staw z pomostem na końcu drogi, działki i pole ze strachem na wróble.

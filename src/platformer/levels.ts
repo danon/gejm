@@ -1,11 +1,11 @@
 // Plansze widoku z boku. Każda plansza to duży świat 2D: chodzi się w lewo i w prawo, ale też w górę i w dół.
-// Świat to gęsta siatka platform: rzędy co 2 kafelki (odstęp ok. 1,5–2 wysokości gracza), w rzędzie dość długie
-// platformy z przerwami 1–2 kafelki, tu i ówdzie schody, drabiny i ściany, które zagradzają przejście.
-// Na samym dole jest podłoże, z którego nie da się spaść. Nie ma pustych, nudnych przestrzeni.
-// Na platformę nie da się wskoczyć od dołu (gracz odbija się głową) — w górę prowadzą drabiny i schody.
+// Świat to piętra półek: rzędy co 4 kafelki — wyżej, niż sięga skok. W rzędzie długie półki; przerwy między nimi
+// albo są szerokie (dalej, niż się doskoczy), albo nie ma ich wcale. Na wyższe piętro prowadzą TYLKO drabiny i schody,
+// w dół schodzi się też z krawędzi półki albo zeskokiem przez półkę (S + skok). Skakać można, ale nic to nie daje.
+// Na samym dole jest podłoże, z którego nie da się spaść. Na platformę nie da się wskoczyć od dołu (głowa się odbija).
 // Domy i drzewa to tylko tło (L.bg): nie mają kolizji, nie zajmują miejsca platformom, nie da się po nich chodzić.
 // Każda plansza ma inny charakter (wioska, latające wyspy łąki, staw, olbrzymie drzewa lasu, wspinaczka na klif).
-// Plansze łączą się „drzwiami” w bocznych ścianach.
+// Plansze łączą się „drzwiami” w bocznych ścianach. Wyjątki fabularne: w stawie się pływa, nad przepaścią — lina z hakiem.
 //
 // Znaki kafelków (L.grid — warstwa z kolizjami):
 //  ' ' powietrze      '#' ziemia          'B' skała           'W' fałszywa skała (znika po przeczytaniu mapy)
@@ -24,17 +24,19 @@ export type Point = [x: number, y: number];   // kafelek
 export type Side = 'left' | 'right';
 // Poziomy odcinek kafelków (np. platforma); stopy na górnej krawędzi wiersza y
 export interface Run { x0: number; x1: number; y: number }
-// Odcinek, z którego się skacze: wolne wiersze nad nim i czy jest przenikalny od dołu
+// Odcinek, na którym się stoi: wolne wiersze nad nim i czy jest przenikalny od dołu
 export interface Span extends Run { ceil: number; oneWay: boolean }
 // Odcinek grafu przejść
 export interface Segment extends Span { id: number }
-export type EdgeKind = 'jump' | 'climb' | 'link';
+// Przejścia bez skakania: zejście w dół (z krawędzi albo przez półkę), drabina/pień, schody i inne ręczne połączenia
+export type EdgeKind = 'fall' | 'climb' | 'link';
 export interface Graph {
   segs: Segment[];
   edges: Map<number, EdgeKind>[];   // [id] → id celu → rodzaj przejścia
   at: Map<string, Segment>;         // 'x,y' → odcinek
   stuck?: Segment[];                // osiągalne, ale bez powrotu (dla testów)
   unreachable?: Segment[];          // nieosiągalne (dla testów)
+  hops?: string[];                  // półki, na które da się wskoczyć „na skróty” z osiągalnych (dla testów)
 }
 // Postacie zapisane w planszy (widok zamienia je na obiekty z pozycją w pikselach)
 export type EntitySpec =
@@ -59,7 +61,7 @@ export interface Level {
   areas: Record<string, [number, number]>;   // nazwa obszaru → zakres kolumn
   exits: Partial<Record<Side, string>>;      // strona → id sąsiedniej planszy
   entry: Partial<Record<Side, number>>;      // strona → wiersz, w którym stoi się w drzwiach
-  links: [Point, Point][];                   // ręczne połączenia (np. przez wodę)
+  links: [Point, Point][];                   // ręczne połączenia (schody, pływanie w stawie)
   sky: [string, string];
   hills: [string, string];
   playerStart?: { tx: number; ty: number };
@@ -101,18 +103,17 @@ export interface Builder {
   start(tx: number, ty: number): void;
   plat(x0: number, x1: number, y: number, c?: string): Run;
   ground(): void;
-  walls(opts?: { count?: number; minDist?: number }): void;
   island(x0: number, x1: number, y: number, thick?: number): Run;
   house(x0: number, floor: number, wid: number, hgt: number, opts?: HouseOpts): { x0: number; x1: number; floor: number; roof: number; door: number };
   tree(x: number, floor: number, height: number): { x: number; floor: number; top: number };
   ladder(x: number, yTop: number, yBottom: number): void;
   bridge(x0: number, x1: number, y: number): void;
   stairs(xb: number, floor: number, dir: number, rise: number): void;
-  connectors(opts?: { stairChance?: number; jumpable?: number }): void;
+  connectors(opts?: { stairChance?: number }): void;
   floors(x0: number, y0: number, x1: number, y1: number, opts?: FloorsOpts): void;
+  tidy(): void;
   furnish(opts?: { houses?: number; trees?: number; treeMax?: number }): void;
   connect(): Builder;
-  stepTowards(segs: Segment[], bad: Segment[], isGood: (s: Segment) => boolean): boolean;
   spots(opts?: SpotsOpts): Segment[];
   far(opts?: SpotsOpts): Point;
   populate(opts?: PopulateOpts): Builder;
@@ -121,6 +122,7 @@ export interface Builder {
 }
 
 export const TILE = 32;
+export const ROW = 4;               // odstęp pięter: wyżej, niż sięga skok (ok. 3,6 kafelka)
 export const SOLID = new Set(['#', 'B', 'W']);
 export const ONE_WAY = new Set(['o', 's', '=', 'p', 'L', 'r', 'R', 'g', '1', '2']);
 export const CLIMB = new Set(['H', 'I']);
@@ -131,6 +133,7 @@ export const PAD_FEET_OFFSET = 26; // stopy na liściu lilii (od góry kafelka)
 // Platformy, w które od dołu uderza się głową (lilia na wodzie nie — wypływa się spod niej)
 export const CEILING = new Set(['o', 's', '=']);
 export const PLANK = 12;            // grubość platformy: od dołu głowa zatrzymuje się 12 px pod jej wierzchem
+const ERASABLE = new Set(['o', 's', '=']);
 const blocksHead = (c: string): boolean => SOLID.has(c) || CEILING.has(c);
 
 function mulberry32(a: number): () => number {
@@ -142,8 +145,7 @@ function mulberry32(a: number): () => number {
   };
 }
 
-// ===== Graf przejść: które platformy da się osiągnąć z których =====
-// Opiera się na zasięgu skoku (ok. 3,5 kafelka w górę, 4,5 w bok) z zapasem — przeskoki mają być wygodne, nie na styk.
+// ===== Graf przejść: które platformy da się osiągnąć z których — bez skakania =====
 
 function standable(g: Grid, x: number, y: number): boolean {
   const c = g[y][x], above = y > 0 ? g[y - 1][x] : ' ';
@@ -161,7 +163,7 @@ export function segmentsOf(L: Pick<Level, 'grid' | 'w' | 'h'>): Segment[] {
       const x0 = x;
       while (x < L.w && standable(g, x, y)) x++;
       const tiles = g[y].slice(x0, x);
-      // Ile wolnych wierszy jest nad odcinkiem — niski sufit (skała albo platforma) skraca skok
+      // Ile wolnych wierszy jest nad odcinkiem (niski sufit: skała albo platforma)
       let ceil = 6;
       for (let xx = Math.max(0, x0 - 1); xx <= Math.min(L.w - 1, x); xx++) {
         for (let k = 1; k <= 6; k++) if (y - k < 0 || blocksHead(g[y - k][xx])) { ceil = Math.min(ceil, k - 1); break; }
@@ -172,39 +174,29 @@ export function segmentsOf(L: Pick<Level, 'grid' | 'w' | 'h'>): Segment[] {
   return segs;
 }
 
-function jumpReach(A: Span, B: Span): boolean {
-  const d = Math.max(B.x0 - A.x1 - 1, A.x0 - B.x1 - 1);   // puste kolumny między odcinkami (<0 — nachodzą)
-  const dy = B.y - A.y;
-  if (dy > 0) {
-    // pod niskim sufitem nie da się podskoczyć — tylko zejść z krawędzi, więc w bok leci się niedaleko
-    if (d >= 0) return d <= (A.ceil < 5 ? (dy >= 4 ? 2 : 1) : Math.min(6, 3 + (dy >> 1)));
-    return B.x0 < A.x0 || B.x1 > A.x1 || A.oneWay;          // zejście z krawędzi albo zeskok przez półkę
-  }
-  const low = A.ceil < 5;                                   // niski sufit (głowa ok. 4,5 kafelka nad stopami w szczycie skoku)
-  if (dy === 0) return d >= 0 && d <= (low ? 0 : 3);       // pod niskim sufitem przerwy się nie przeskoczy
-  const rise = -dy;
-  if (rise > (low ? Math.max(0, A.ceil - 2) : 3)) return false;
-  if (low) return d >= 0 && d <= 1;
-  if (d >= 0) return d <= (rise === 3 ? 1 : rise === 2 ? 2 : 3);
-  return false;                                             // od dołu przez platformę się nie przeskoczy
+// Puste kolumny między odcinkami (<0 — nachodzą na siebie)
+const gapOf = (A: Run, B: Run): number => Math.max(B.x0 - A.x1 - 1, A.x0 - B.x1 - 1);
+
+// Zejście w dół bez skoku: z krawędzi (spadając, w bok leci się najwyżej o kafelek) albo przez własną półkę (S + skok)
+function fallReach(A: Span, B: Span): boolean {
+  if (B.y <= A.y) return false;
+  const d = gapOf(A, B);
+  if (d >= 0) return d <= 1;
+  return B.x0 < A.x0 || B.x1 > A.x1 || A.oneWay;
 }
 
-// Czy po drodze skoku nic nie stoi: ściana między odcinkami, a przy zeskoku — platforma, która złapie spadającego
+// Czy po drodze w dół nic nie stoi: ściana obok krawędzi albo platforma, która złapie spadającego
 const passable = (c: string): boolean => !(SOLID.has(c) || ONE_WAY.has(c) || SLOPES.has(c));
-function pathClear(g: Grid, A: Span, B: Span): boolean {
+function fallClear(g: Grid, A: Span, B: Span): boolean {
   const tile = (x: number, y: number): string => g[y]?.[x] ?? '#';
   const colClear = (x: number, y0: number, y1: number): boolean => { for (let y = y0; y <= y1; y++) if (!passable(tile(x, y))) return false; return true; };
   const noWall = (xa: number, xb: number, y0: number, y1: number): boolean => {
     for (let x = Math.min(xa, xb); x <= Math.max(xa, xb); x++) for (let y = y0; y <= y1; y++) if (SOLID.has(tile(x, y))) return false;
     return true;
   };
-  const d = Math.max(B.x0 - A.x1 - 1, A.x0 - B.x1 - 1);
+  const d = gapOf(A, B);
   const dir = B.x0 > A.x1 ? 1 : -1;
   const edge = dir > 0 ? A.x1 : A.x0;                       // ostatnia kolumna odcinka A w stronę B
-  if (B.y <= A.y) {
-    // skok w bok albo w górę: między odcinkami nie może stać ściana
-    return d < 0 || noWall(edge + dir, edge + dir * (d + 1), B.y - 3, A.y);
-  }
   if (d < 0) {
     // zeskok przez własną półkę albo zejście z krawędzi tam, gdzie B wystaje poza A
     if (A.oneWay) for (let x = Math.max(A.x0, B.x0); x <= Math.min(A.x1, B.x1); x++) if (colClear(x, A.y + 1, B.y - 1)) return true;
@@ -213,10 +205,10 @@ function pathClear(g: Grid, A: Span, B: Span): boolean {
     }
     return false;
   }
-  // zeskok na odcinek obok: gdzieś między krawędzią A a bliskim końcem B da się spaść prosto na B
+  // zejście z krawędzi na odcinek obok: gdzieś tuż za krawędzią A da się spaść prosto na B
   for (let k = 1; k <= d + 2; k++) {
     const x = edge + dir * k;
-    if (x < B.x0 - (dir > 0 ? d : 0) - 1 || !noWall(edge + dir, x, A.y - 2, A.y - 1)) break;
+    if (!noWall(edge + dir, x, A.y - 2, A.y - 1)) break;
     const over = x >= B.x0 && x <= B.x1;
     if (colClear(x, A.y - 1, B.y - 1) && (over || colClear(x, B.y, B.y))) {
       if (over || Math.abs(x - (dir > 0 ? B.x0 : B.x1)) <= 1) return true;
@@ -225,7 +217,48 @@ function pathClear(g: Grid, A: Span, B: Span): boolean {
   return false;
 }
 
-// Zwraca odcinki i krawędzie (skoki, drabiny/pnie, ręczne połączenia np. przez wodę)
+// ===== Prawdziwy zasięg skoku (fizyka jak w mode.ts, z biegiem i „kojotem”) =====
+// Służy do sprawdzenia, że skokiem nie da się niczego skrócić: piętra są dalej, niż sięga skok.
+const JUMP = { v: 660, g: 1900, run: 210 * 1.6, coyote: 0.1, overhang: 19 };
+// Najszersza przerwa (w kafelkach), którą da się przeskoczyć, lądując rise wierszy wyżej; -1 — za wysoko
+export function jumpGap(rise: number): number {
+  const disc = JUMP.v ** 2 - 2 * JUMP.g * rise * TILE;
+  if (disc < 0) return -1;
+  const t = (JUMP.v + Math.sqrt(disc)) / JUMP.g + JUMP.coyote;
+  return Math.floor((JUMP.run * t + 2 * JUMP.overhang - 0.001) / TILE);
+}
+const JUMP_ROWS = (() => { let r = 0; while (jumpGap(r + 1) >= 0) r++; return r; })();
+
+// Pary odcinków [skąd, dokąd], między którymi da się przeskoczyć w bok albo wskoczyć wyżej.
+// Pomija liście lilii (staw: tam się skacze po liściach i pływa) i przerwy zagrodzone ścianą wyższą niż skok.
+export function jumpShortcuts(L: Pick<Level, 'grid' | 'w' | 'h'>, segs: Segment[] = segmentsOf(L), from: (s: Segment) => boolean = () => true): [Segment, Segment][] {
+  const g = L.grid;
+  const lily = (s: Run): boolean => g[s.y].slice(s.x0, s.x1 + 1).every(c => c === 'p');
+  const wallBetween = (A: Run, B: Run): boolean => {
+    const [l, r] = A.x1 < B.x0 ? [A, B] : [B, A];
+    for (let x = l.x1 + 1; x < r.x0; x++) {
+      let all = true;
+      for (let k = 1; k <= JUMP_ROWS + 1 && all; k++) if (!SOLID.has(g[A.y - k]?.[x] ?? 'B')) all = false;
+      if (all) return true;
+    }
+    return false;
+  };
+  const out: [Segment, Segment][] = [];
+  for (const A of segs) {
+    if (lily(A) || !from(A)) continue;
+    for (const B of segs) {
+      const rise = A.y - B.y;
+      if (A === B || rise < 0 || rise > JUMP_ROWS || lily(B)) continue;
+      const d = gapOf(A, B);
+      if (d < 0) { if (B.x0 <= A.x0 && B.x1 >= A.x1) continue; }   // B nakrywa całe A: głowa uderza w spód
+      else if (d > jumpGap(rise) || wallBetween(A, B)) continue;
+      out.push([A, B]);
+    }
+  }
+  return out;
+}
+
+// Zwraca odcinki i krawędzie (zejścia w dół, drabiny/pnie, schody i ręczne połączenia np. przez wodę)
 export function graphOf(L: Pick<Level, 'grid' | 'w' | 'h' | 'links'>): Graph {
   const segs = segmentsOf(L);
   const at = new Map<string, Segment>();
@@ -233,7 +266,7 @@ export function graphOf(L: Pick<Level, 'grid' | 'w' | 'h' | 'links'>): Graph {
   const edges = segs.map(() => new Map<number, EdgeKind>()); // id → kind
   const add = (a: Segment | undefined, b: Segment | undefined, kind: EdgeKind): void => { if (a && b && a !== b && !edges[a.id].has(b.id)) edges[a.id].set(b.id, kind); };
   for (const A of segs) for (const B of segs) {
-    if (A !== B && Math.abs(A.y - B.y) <= 12 && jumpReach(A, B) && pathClear(L.grid, A, B)) add(A, B, 'jump');
+    if (A !== B && B.y - A.y <= 16 && fallReach(A, B) && fallClear(L.grid, A, B)) add(A, B, 'fall');
   }
   // Drabiny i pnie łączą wszystko, czego dotykają
   for (let x = 0; x < L.w; x++) {
@@ -300,6 +333,10 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
   const required: Point[] = [];     // miejsca, które muszą być osiągalne (postacie, przedmioty, drzwi)
   let graph: Graph | null = null, good: boolean[] | null = null, dist: number[] | null = null;
   const farPicks: Point[] = [];
+  // Odcinek z ważnym miejscem (postać, przedmiot, drzwi, start) — tego nie wolno usunąć
+  const isReq = (s: Run): boolean => required.some(([x, y]) => y === s.y && x >= s.x0 && x <= s.x1)
+    || roots.some(([x, y]) => y === s.y && x >= s.x0 && x <= s.x1);
+  const erasable = (s: Run): boolean => !isReq(s) && g[s.y].slice(s.x0, s.x1 + 1).every(c => ERASABLE.has(c));
 
   const b: Builder = {
     L, put, fill, bput, bfill, ri, rng, pickr,
@@ -337,30 +374,6 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
     plat(x0, x1, y, c = 'o') { fill(x0, y, x1, y, c); return { x0, x1, y }; },
     // Podłoże na samym dole planszy: z niego nie da się spaść
     ground() { fill(1, h - 2, w - 2, h - 1, '#'); },
-    // Ściany zagradzające przejście między dwiema platformami w jednym rzędzie (w przerwie między nimi).
-    // Sięgają do platformy powyżej albo są wyższe niż skok — trzeba obejść górą lub dołem.
-    walls({ count = 8, minDist = 10 } = {}) {
-      const PLAT = new Set(['o', '=', 's']);
-      const put2: Point[] = [];
-      for (let tries = 0; tries < 2000 && put2.length < count; tries++) {
-        const y = ri(8, h - 4), x = ri(3, w - 4);
-        if (g[y][x] !== ' ' || !PLAT.has(g[y][x - 1]) || reserved[y][x]) continue;
-        let xr = x + 1;
-        if (g[y][xr] === ' ') xr++;
-        if (!PLAT.has(g[y][xr])) continue;
-        if (put2.some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) < minDist)) continue;
-        // w górę do platformy wyżej (albo 4 wiersze — wyżej niż skok)
-        let top = y - 1, ok = true;
-        while (ok && top > y - 4 && g[top - 1]?.[x] === ' ') top--;
-        for (let yy = top; yy <= y && ok; yy++) {
-          if (g[yy][x] !== ' ' || reserved[yy][x]) ok = false;
-          for (const xx of [x - 1, x + 1]) if (CLIMB.has(g[yy][xx]) || SLOPES.has(g[yy][xx])) ok = false;
-        }
-        if (!ok) continue;
-        fill(x, top, x, y, 'B');
-        put2.push([x, y]);
-      }
-    },
     // Latająca wyspa ziemi; spód zwęża się ku krawędziom
     island(x0, x1, y, thick = 3) {
       for (let x = x0; x <= x1; x++) {
@@ -400,6 +413,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
 
     // Schody z dolnej platformy na koniec górnej. dir 1 — w górę w prawo ('/'), -1 — w górę w lewo ('\').
     // xb — kolumna najniższego stopnia, floor — wiersz dolnej platformy, rise — ile kafelków w górę.
+    // Stopnie wchodzi się bez skakania (stopy „przyklejają się” do schodów, patrz snapSlope w mode.ts).
     // Z drugiej strony schodów po dolnej platformie po prostu się przechodzi.
     stairs(xb, floor, dir, rise) {
       for (let i = 0; i < rise; i++) put(xb + dir * i, floor - 1 - i, dir > 0 ? '/' : '\\');
@@ -407,45 +421,57 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
       (L.stairs ||= []).push({ xb, floor, dir, rise });
     },
 
-    // Łączniki między rzędami: tu i ówdzie schody albo drabina tam, gdzie platformy na siebie nachodzą.
-    // Rzędy są blisko (2 kafelki), więc zwykle wystarczy skok — łączników jest niewiele, dla urozmaicenia.
-    connectors({ stairChance = 0.5, jumpable = 0.75 } = {}) {
+    // Łączniki między piętrami: każda półka dostaje drabinę albo schody na każdą półkę tuż pod sobą.
+    connectors({ stairChance = 0.4 } = {}) {
       const PLAT = new Set(['o', '=', 's']);
       const isPlat = (x: number, y: number): boolean => inb(x, y) && PLAT.has(g[y][x]);
-      const segs: Run[] = [];
-      const segAt = new Map<string, Run>();
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (!isPlat(x, y) || isPlat(x - 1, y)) continue;
-        let e = x;
-        while (isPlat(e + 1, y)) e++;
-        const sg = { x0: x, x1: e, y };
-        segs.push(sg);
-        for (let k = x; k <= e; k++) segAt.set(k + ',' + y, sg);
-      }
+      // na dole może też być ziemia (wyspa, podłoże)
+      const isFloor = (x: number, y: number): boolean => isPlat(x, y) || (inb(x, y) && g[y][x] === '#' && !SOLID.has(g[y - 1]?.[x]));
+      const runs = (test: (x: number, y: number) => boolean): { list: Run[]; at: Map<string, Run> } => {
+        const list: Run[] = [], at = new Map<string, Run>();
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          if (!test(x, y) || test(x - 1, y)) continue;
+          let e = x;
+          while (test(e + 1, y)) e++;
+          const sg = { x0: x, x1: e, y };
+          list.push(sg);
+          for (let k = x; k <= e; k++) at.set(k + ',' + y, sg);
+        }
+        return { list, at };
+      };
+      const ups = runs(isPlat), downs = runs(isFloor);
       const nearH = (x: number, y0: number, y1: number): boolean => { for (let y = y0; y <= y1; y++) if (g[y][x - 1] === 'H' || g[y][x + 1] === 'H' || g[y][x] !== ' ' && y > y0) return true; return false; };
-      for (const U of segs) {
+      for (const U of ups.list) {
         // Najbliższa platforma pod każdą kolumną górnej
         const under = new Map<Run, number[]>();
         for (let x = U.x0; x <= U.x1; x++) {
-          for (let k = 2; k <= 7 && U.y + k < h; k++) {
+          for (let k = 2; k <= 2 * ROW && U.y + k < h; k++) {
             const c = g[U.y + k][x];
             if (c === ' ') continue;
-            if (isPlat(x, U.y + k)) { const D = segAt.get(x + ',' + (U.y + k))!; if (!under.has(D)) under.set(D, []); under.get(D)!.push(x); }
+            const D = downs.at.get(x + ',' + (U.y + k));
+            if (D) { if (!under.has(D)) under.set(D, []); under.get(D)!.push(x); }
             break;
           }
         }
         for (const [D, cols] of under) {
           const rise = D.y - U.y;
           if (cols.length < 3) continue;
-          if (rise <= 3 && rng() < jumpable) continue;
-          const n = cols.length > 28 ? 2 : 1;
+          const n = cols.length > 24 ? 2 : 1;
           for (let k = 0; k < n; k++) {
             let done = false;
-            if (rng() < stairChance) {
+            if (rise <= ROW && rng() < stairChance) {
               // Schody kończą się przy końcu górnej platformy; dolna musi być pod całymi schodami
               const opts: [number, number][] = [];
-              const okRun = (xa: number, xb2: number): boolean => { for (let x = xa; x <= xb2; x++) if (!isPlat(x, D.y) || segAt.get(x + ',' + D.y) !== D) return false; return true; };
-              const okCells = (xb: number, dir: number): boolean => { for (let i = 0; i < rise; i++) { const x = xb + dir * i, y = D.y - 1 - i; if (!inb(x, y) || g[y][x] !== ' ' || reserved[y][x]) return false; } return true; };
+              const okRun = (xa: number, xb2: number): boolean => { for (let x = xa; x <= xb2; x++) if (downs.at.get(x + ',' + D.y) !== D) return false; return true; };
+              const okCells = (xb: number, dir: number): boolean => {
+                for (let i = 0; i < rise; i++) {
+                  const x = xb + dir * i, y = D.y - 1 - i;
+                  if (!inb(x, y) || g[y][x] !== ' ' || reserved[y][x] || SOLID.has(g[y - 1]?.[x])) return false;
+                }
+                // Obok schodów górny rząd jest pusty tak daleko, żeby ze stopni nie dało się doskoczyć do innej półki
+                for (let i = -2 * ROW; i < rise; i++) { const x = xb + dir * i; if (inb(x, U.y) && g[U.y][x] !== ' ') return false; }
+                return true;
+              };
               // (przed pierwszym stopniem jeszcze 2 kafelki dolnej platformy, żeby dało się na schody wejść)
               if (okRun(U.x0 - rise - 2, U.x0 - 1) && okCells(U.x0 - rise, 1)) opts.push([U.x0 - rise, 1]);
               if (okRun(U.x1 + 1, U.x1 + rise + 2) && okCells(U.x1 + rise, -1)) opts.push([U.x1 + rise, -1]);
@@ -453,7 +479,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
             }
             if (!done) {
               const inner = cols.filter(x => x > U.x0 && x < U.x1 && x > D.x0 && x < D.x1 && !nearH(x, U.y, D.y - 1)
-                && !CLIMB.has(g[U.y - 1]?.[x]) && g[D.y][x] !== 'H');
+                && !CLIMB.has(g[U.y - 1]?.[x]) && !SLOPES.has(g[U.y - 1]?.[x]) && g[D.y][x] !== 'H');
               if (inner.length) { const x = pickr(inner); b.ladder(x, U.y, D.y - 1); }
             }
           }
@@ -461,26 +487,15 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
       }
     },
 
-    // Gęsta siatka platform: rzędy co 2 kafelki (parzyste wiersze — odstęp ok. 1,5–2 wysokości gracza),
-    // w rzędzie dość długie odcinki z przerwami 1–2 kafelki. Przerwa wypada nad platformą z rzędu niżej,
-    // więc nie powstają wysokie pionowe dziury i zawsze jest gdzie wskoczyć wyżej albo zeskoczyć niżej.
-    floors(x0, y0, x1, y1, { len = [5, 12], gap = [1, 2], tile = 'o', minLen = 2 }: FloorsOpts = {}) {
+    // Piętra półek co ROW wierszy, od wiersza y1 w górę do y0 (y1 — rząd tuż nad podłożem).
+    // W rzędzie długie półki z szerokimi przerwami — przez przerwę spada się piętro niżej, ale się jej nie przeskoczy.
+    floors(x0, y0, x1, y1, { len = [10, 24], gap = [12, 18], tile = 'o', minLen = 3 }: FloorsOpts = {}) {
       // Platforma potrzebuje wolnego wiersza nad sobą (miejsce na gracza) i nie może leżeć tuż na innej
       const ok = (x: number, y: number): boolean => free(x, y) && free(x, y - 1) && (!inb(x, y + 1) || g[y + 1][x] === ' ');
-      for (let y = y1 - (y1 & 1); y >= y0; y -= 2) {
-        const below = (x: number): boolean => inb(x, y + 2) && g[y + 2][x] !== ' ';
-        let x = x0 - ri(0, 3);
+      for (let y = y1; y >= y0; y -= ROW) {
+        let x = x0 - ri(0, 8);
         while (x <= x1) {
-          // Spośród kilku losowań długości i przerwy wybieramy to, w którym przerwa jest najlepiej podparta od dołu
-          let pick: { n: number; gp: number; cover: number } | null = null;
-          for (let k = 0; k < 8; k++) {
-            const n = ri(...len), gp = ri(...gap);
-            let cover = 0;
-            for (let i = 1; i <= gp; i++) if (below(x + n - 1 + i)) cover++;
-            if (!pick || cover > pick.cover) pick = { n, gp, cover };
-            if (cover === gp) break;
-          }
-          const xe = Math.min(x1, x + pick!.n - 1);   // pętla wyżej zawsze coś wybiera
+          const xe = Math.min(x1, x + ri(...len) - 1);
           const t = Array.isArray(tile) ? pickr(tile) : tile;
           let a = Math.max(x0, x);
           while (a <= xe) {
@@ -490,8 +505,27 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
             if (e - a + 1 >= minLen) b.plat(a, e, y, t);
             a = e + 1;
           }
-          x = xe + 1 + pick!.gp;
+          x = xe + 1 + ri(...gap);
         }
+      }
+    },
+
+    // Porządki: skok nie może być drogą na skróty. Wąskie przerwy w rzędzie zamyka kładką,
+    // a półkę, na którą dałoby się wskoczyć z sąsiedniej (za blisko w pionie), usuwa — ważnych miejsc nie rusza.
+    tidy() {
+      for (let round = 0; round < 500; round++) {
+        let done = false;
+        for (const [A, B] of jumpShortcuts(L)) {
+          if (A.y === B.y) {
+            const [l, r] = A.x0 < B.x0 ? [A, B] : [B, A];
+            let ok = true;
+            for (let x = l.x1 + 1; x < r.x0 && ok; x++) if (g[A.y][x] !== ' ' || SOLID.has(g[A.y - 1]?.[x])) ok = false;
+            if (ok) { fill(l.x1 + 1, A.y, r.x0 - 1, A.y, ERASABLE.has(g[l.y][l.x1]) ? g[l.y][l.x1] : '='); done = true; break; }
+          }
+          const victim = [A, B].filter(erasable).sort((p, q) => (p.x1 - p.x0) - (q.x1 - q.x0))[0];
+          if (victim) { fill(victim.x0, victim.y, victim.x1, victim.y, ' '); done = true; break; }
+        }
+        if (!done) return;   // zostało coś, czego nie da się poprawić — wyłapie to test (graph.hops)
       }
     },
 
@@ -523,10 +557,9 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
       }
     },
 
-    // Dba, żeby z każdego miejsca, na które da się wejść, dało się też wrócić (i żeby ważne miejsca były osiągalne).
-    // Brakujące połączenia uzupełnia drabinami; niepotrzebne półki, do których nie da się dojść, usuwa.
+    // Dba, żeby z każdego miejsca, na które da się wejść, dało się też wrócić (i żeby ważne miejsca były osiągalne) —
+    // bez skakania. Brakujące połączenia uzupełnia drabinami; niepotrzebne półki, do których nie da się dojść, usuwa.
     connect() {
-      const ERASABLE = new Set(['o', 's', '=']);
       for (let round = 0; round < 400; round++) {
         graph = graphOf(L);
         const { segs, edges, at } = graph;
@@ -552,7 +585,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
               // Drabina może też przebić wyspę ziemi (jak szyb)
               if (!ERASABLE.has(g[top.y][x]) && g[top.y][x] !== '#') continue;
               // drabina nad drabiną zrobiłaby dziurę w platformie
-              if ((top.y > 0 && CLIMB.has(g[top.y - 1][x])) || CLIMB.has(g[bottom.y][x])) continue;
+              if ((top.y > 0 && (CLIMB.has(g[top.y - 1][x]) || SLOPES.has(g[top.y - 1][x]))) || CLIMB.has(g[bottom.y][x])) continue;
               let ok = true;
               for (let y = top.y; y < bottom.y; y++) {
                 if (y > top.y && g[y][x] !== ' ' && g[y][x] !== '#') { ok = false; break; }
@@ -564,60 +597,21 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
           if (best) { b.ladder(best.x, best.y0, best.y1); fixed = true; }
         }
         if (fixed) continue;
-        // Brak miejsca na drabinę: dokładamy półkę-schodek od osiągalnego miejsca w stronę nieosiągalnego
-        if (b.stepTowards(segs, bad, s => good![s.id])) continue;
         // Nie da się połączyć: usuń zbędne półki; ważnych miejsc nie ruszamy
-        const isReq = (s: Segment): boolean => required.some(([x, y]) => y === s.y && x >= s.x0 && x <= s.x1)
-          || roots.some(([x, y]) => y === s.y && x >= s.x0 && x <= s.x1);
         let erased = false;
-        for (const U of bad) {
-          if (isReq(U)) continue;
-          if (g[U.y].slice(U.x0, U.x1 + 1).every(c => ERASABLE.has(c))) { fill(U.x0, U.y, U.x1, U.y, ' '); erased = true; }
-        }
+        for (const U of bad) if (erasable(U)) { fill(U.x0, U.y, U.x1, U.y, ' '); erased = true; }
         if (!erased) {
           const missing = bad.filter(isReq);
           if (missing.length) {
             L.problems = missing.map(s => `${s.x0}-${s.x1}@${s.y}`);
             console.error(`${id}: nieosiągalne ważne miejsca ${L.problems.join(', ')}`);
           }
-          break; // zostały tylko nieosiągalne ozdoby (np. szczyt dachu) — nie szkodzą
+          break; // zostały tylko nieosiągalne ozdoby (np. szczyt skały) — nie szkodzą
         }
       }
       return b;
     },
 
-    stepTowards(segs, bad, isGood) {
-      const gapOf = (A: Run, B: Run): number => Math.max(0, B.x0 - A.x1 - 1, A.x0 - B.x1 - 1) + Math.abs(A.y - B.y);
-      const empty = (x: number, y: number): boolean => inb(x, y) && g[y][x] === ' ';
-      // (as: bez tego zawężenie do null nie przetrwa pętli z continue/break i best staje się never)
-      let best = null as { score: number; P: Span } | null;
-      for (const U of bad) {
-        for (const G of segs) {
-          if (!isGood(G)) continue;
-          const dGU = gapOf(G, U);
-          if (dGU > 24) continue;
-          for (let y = Math.max(6, Math.min(G.y, U.y) - 3); y <= Math.min(h - 2, Math.max(G.y, U.y) + 3); y++) {
-            for (let x0 = Math.min(G.x0, U.x0) - 5; x0 <= Math.max(G.x1, U.x1) + 3; x0++) {
-              const x1 = x0 + 2;
-              let ok = true;
-              for (let x = x0 - 1; x <= x1 + 1 && ok; x++) for (let yy = y - 3; yy <= y + 1; yy++) if (!empty(x, yy) && !(yy < 0)) { ok = false; break; }
-              if (!ok) continue;
-              const P: Span = { x0, x1, y, ceil: 6, oneWay: true };
-              for (let k = 1; k <= 6; k++) if (y - k < 0 || blocksHead(g[y - k]?.[x0])) { P.ceil = k - 1; break; }
-              if (!jumpReach(G, P) || !jumpReach(P, G)) continue;
-              const both = jumpReach(P, U) && jumpReach(U, P);
-              const score = both ? -1 : gapOf(P, U);
-              if (score >= dGU) continue;
-              if (!best || score < best.score) best = { score, P };
-            }
-          }
-        }
-        if (best && best.score < 0) break;
-      }
-      if (!best) return false;
-      b.plat(best.P.x0, best.P.x1, best.P.y);
-      return true;
-    },
     // Dobre (osiągalne w obie strony) wolne odcinki; filtr np. tylko półki ziemi
     spots({ minLen = 3, tiles = ['o', '#', '='] } = {}) {
       const taken = new Set([...L.entities, ...L.items].map(e => e.tx + ',' + (e.ty + 1)));
@@ -626,7 +620,7 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
         && tiles.includes(g[s.y][s.x0]) && tiles.includes(g[s.y][s.x1])
         && ![...Array(s.x1 - s.x0 + 1).keys()].some(i => taken.has((s.x0 + i) + ',' + s.y)));
     },
-    // Najdalsze (w liczbie skoków od startu) wolne miejsce — na przedmioty schowane na uboczu
+    // Najdalsze (w liczbie przejść od startu) wolne miejsce — na przedmioty schowane na uboczu
     // (kolejne takie przedmioty leżą z dala od siebie)
     far(opts) {
       const list = b.spots(opts).sort((p, q) => dist![q.id] - dist![p.id]);
@@ -664,12 +658,17 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
     // Dla testów: graf gotowej planszy
     finish() {
       L.graph = graphOf(L);
-      const r = L.graph.segs.find(s => roots.length && s.y === roots[0][1] && roots[0][0] >= s.x0 && roots[0][0] <= s.x1);
+      // punkt startu; plansza bez drzwi w ramie (przepaść) zaczyna się przy lewym wejściu
+      const root: Point | undefined = roots[0] ?? (L.entry.left !== undefined ? [1, L.entry.left + 1] : undefined);
+      const r = root && L.graph.segs.find(s => s.y === root[1] && root[0] >= s.x0 && root[0] <= s.x1);
       if (r) {
         const fwd = reach(L.graph.edges, [r.id]), back = reach(L.graph.edges, [r.id], true);
         L.graph.stuck = L.graph.segs.filter(s => fwd[s.id] >= 0 && back[s.id] < 0);
         L.graph.unreachable = L.graph.segs.filter(s => fwd[s.id] < 0);
       }
+      const fwd = r ? reach(L.graph.edges, [r.id]) : null;
+      L.graph.hops = jumpShortcuts(L, L.graph.segs, s => !fwd || fwd[s.id] >= 0)
+        .map(([A, B]) => `${A.x0}-${A.x1}@${A.y} → ${B.x0}-${B.x1}@${B.y}`);
       return L;
     },
   };
@@ -684,12 +683,14 @@ const POND_DECOR = [D('🌾', 22), D('🦆', 20), D('🐌', 14, 1), D('🌿', 18
 const FOREST_DECOR = [D('🍄', 16, 1), D('🌿', 20), D('🍂', 16, 1), D('🐿️', 18), D('🦔', 18), D('🌰', 12, 1), D('🕸️', 22, -18)];
 const CLIFF_DECOR = [D('🌿', 18), D('🌵', 22), D('🦴', 16, 1), D('⛏️', 18), D('🦅', 22, -20)];
 
-// ===== 1. Wioska: gęste platformy, domy w tle =====
+// Wszystkie półki planszy leżą w wierszach podłoże − k·ROW (podłoże: wiersz h − 2)
+
+// ===== 1. Wioska: piętra półek, domy w tle =====
 function wioska() {
-  // Plansza zwarta: ważne miejsca blisko siebie, mało pustego biegania
+  // Plansza zwarta: ważne miejsca blisko siebie, mało pustego biegania. Piętra: 36, 32, 28, 24, 20, 16, 12, 8
   const b = builder('wioska', 'Wioska', 72, 42, 101);
   const { L, bfill, bput } = b;
-  b.frame({ right: 22 });
+  b.frame({ right: 24 });
   // Kościół na dole po lewej — tu zaczynamy (dom i wieża to tło)
   b.plat(1, 14, 36);
   b.house(6, 36, 13, 6, { door: 12, sign: '1' });
@@ -702,11 +703,11 @@ function wioska() {
   b.npc('capone', 10, 35);
   b.creature('mops', 13, 35);
   // Żabka
-  b.plat(24, 38, 30, '=');
-  b.house(26, 30, 9, 4, { door: 29, sign: '2', wall: 'z', roof: 'green' });
-  b.npc('zabka', 32, 29);
-  b.creature('menel', 37, 29);
-  b.decor('🛒', 25, 29, 24, 2);
+  b.plat(24, 38, 32, '=');
+  b.house(26, 32, 9, 4, { door: 29, sign: '2', wall: 'z', roof: 'green' });
+  b.npc('zabka', 32, 31);
+  b.creature('menel', 37, 31);
+  b.decor('🛒', 25, 31, 24, 2);
   // Chata Haliny
   b.plat(44, 53, 24);
   b.house(43, 24, 7, 4, { door: 45, wall: 'u' });
@@ -714,16 +715,16 @@ function wioska() {
   b.decor('🌻', 52, 23, 22, 2);
   b.decor('🐈', 45, 23, 18, 2);
   // Ławka z alternatywką
-  b.plat(13, 23, 14);
-  b.decor('🪑', 18, 13, 22, 4);
-  b.npc('alternatywka', 18, 13);
-  b.npc('foliarz', 15, 13);
-  b.decor('🏮', 14, 13, 20, 0);
-  b.creature('kibol', 22, 13);
+  b.plat(13, 23, 16);
+  b.decor('🪑', 18, 15, 22, 4);
+  b.npc('alternatywka', 18, 15);
+  b.npc('foliarz', 15, 15);
+  b.decor('🏮', 14, 15, 20, 0);
+  b.creature('kibol', 22, 15);
   b.ground();
-  b.floors(1, 6, 70, 39, { tile: ['o', 'o', '='] });
-  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
-  b.walls({ count: 5 });
+  b.floors(1, 6, 70, 36, { tile: ['o', 'o', '='] });
+  b.tidy();
+  b.connectors({ stairChance: 0.5 });
   b.furnish({ houses: 6, trees: 4 });
   b.connect();
   b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb'], count: 9 });
@@ -733,30 +734,31 @@ function wioska() {
   return b.finish();
 }
 
-// ===== 2. Łąka: latające wyspy z czarodziejskimi istotami, wokół gęste platformy =====
+// ===== 2. Łąka: latające wyspy z czarodziejskimi istotami, wokół piętra półek =====
 function laka() {
+  // Piętra: 30, 26, 22, 18, 14, 10, 6
   const b = builder('laka', 'Łąka', 78, 36, 202);
   const { L } = b;
-  b.frame({ left: 24, right: 12 });
+  b.frame({ left: 26, right: 14 });
   // Duża wyspa łąki
-  b.island(28, 52, 20, 5);
-  b.tree(32, 20, 9);
-  b.tree(48, 20, 10);
-  b.flowers({ x0: 35, x1: 45, y: 20 }, 0.5);
+  b.island(28, 52, 22, 5);
+  b.tree(32, 22, 9);
+  b.tree(48, 22, 10);
+  b.flowers({ x0: 35, x1: 45, y: 22 }, 0.5);
   L.areas = { meadow: [29, 51] };
-  for (const [type, x, y] of <[string, number, number][]>[['duch', 36, 16], ['wampir', 39, 19], ['wilkolak', 43, 19], ['poroniec', 45, 14], ['dynia', 37, 19], ['dynia', 42, 19]]) b.creature(type, x, y);
-  b.item('kamien', 40, 19);
+  for (const [type, x, y] of <[string, number, number][]>[['duch', 36, 18], ['wampir', 39, 21], ['wilkolak', 43, 21], ['poroniec', 45, 16], ['dynia', 37, 21], ['dynia', 42, 21]]) b.creature(type, x, y);
+  b.item('kamien', 40, 21);
   // Kilka latających wysp, reszta to piętra platform
-  const isles = [[8, 19, 26, 3], [18, 26, 8, 2], [55, 67, 28, 3], [58, 67, 8, 2]];
+  const isles = [[8, 19, 26, 3], [18, 26, 10, 2], [55, 67, 26, 3], [58, 67, 10, 2]];
   for (const [x0, x1, y, t] of isles) {
     const s = b.island(x0, x1, y, t);
     b.flowers(s, 0.3);
     if (x1 - x0 >= 11) b.tree(Math.floor((x0 + x1) / 2) + 2, y, 7);
   }
   b.ground();
-  b.floors(1, 6, 76, 33);
-  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
-  b.walls({ count: 5 });
+  b.floors(1, 6, 76, 30);
+  b.tidy();
+  b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 5, treeMax: 10 });
   b.connect();
   b.populate({ decor: MEADOW_DECOR, creatures: ['dynia', 'wilkolak'], count: 3 });
@@ -770,34 +772,35 @@ function laka() {
   return b.finish();
 }
 
-// ===== 3. Staw: niecka z wodą, nad nią gęste platformy =====
+// ===== 3. Staw: niecka z wodą, nad nią piętra półek =====
 function staw() {
+  // Piętra: 32, 28 (brzegi stawu), 24, 20, 16, 12, 8
   const b = builder('staw', 'Staw', 76, 38, 303);
   const { L, fill, put } = b;
-  b.frame({ left: 14, right: 20 });
+  b.frame({ left: 16, right: 20 });
   // Niecka: brzegi, dno i woda
-  const S = 28;                        // poziom wody
+  const S = 28;                        // poziom brzegów i pomostów; woda od tego wiersza w dół
   fill(14, S, 19, 35, '#');            // lewy brzeg
   fill(52, S, 58, 35, '#');            // prawy brzeg
   fill(20, S + 6, 51, 35, '#');        // dno
   fill(20, S, 51, S + 5, '~');
   b.reserve(12, S - 1, 60, 37);
   for (const x of [26, 27, 33, 34, 40, 45]) put(x, S - 1, 'p');
-  b.plat(20, 23, S - 1, '=');          // pomosty
-  b.plat(48, 51, S - 1, '=');
-  b.creature('wedkarz', 21, S - 2);
-  b.creature('wedkarz', 50, S - 2);
+  b.plat(20, 23, S, '=');              // pomosty — równo z brzegiem, wchodzi się na nie prosto z lądu
+  b.plat(48, 51, S, '=');
+  b.creature('wedkarz', 21, S - 1);
+  b.creature('wedkarz', 50, S - 1);
   b.item('gowno', 37, S + 5, 'gowno2');  // na dnie stawu
   b.item('kamien', 29, S + 5);
   for (const x of [15, 18, 53, 57]) b.decor('🌾', x, S - 1, 22, 2);
-  // Z wody wychodzi się na brzegi i lilie
+  // Z wody wychodzi się (wypływa) na brzegi, pomosty i lilie
   const floor: Point = [24, S + 6];
-  for (const p of <Point[]>[[16, S], [55, S], [21, S - 1], [49, S - 1], [26, S - 1], [33, S - 1], [40, S - 1], [45, S - 1]]) L.links.push([floor, p]);
+  for (const p of <Point[]>[[16, S], [55, S], [21, S], [49, S], [26, S - 1], [33, S - 1], [40, S - 1], [45, S - 1]]) L.links.push([floor, p]);
   // Nad stawem
   b.ground();
-  b.floors(1, 6, 74, 35, { tile: ['o', '='] });
-  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
-  b.walls({ count: 5 });
+  b.floors(1, 6, 74, 32, { tile: ['o', '='] });
+  b.tidy();
+  b.connectors({ stairChance: 0.5 });
   b.furnish({ houses: 2, trees: 5 });
   b.connect();
   b.populate({ decor: POND_DECOR, creatures: ['wedkarz'], count: 2 });
@@ -810,8 +813,9 @@ function staw() {
   return b.finish();
 }
 
-// ===== 4. Las: olbrzymie drzewa w tle, kładki i gęste platformy =====
+// ===== 4. Las: olbrzymie drzewa w tle, kładki i piętra półek =====
 function las() {
+  // Piętra: 48, 44, 40, …, 12, 8
   const b = builder('las', 'Las', 64, 54, 404);
   const { L, bfill, bput } = b;
   b.frame({ left: 44, right: 28 });
@@ -828,20 +832,20 @@ function las() {
   };
   giant(11, 48, 16);
   giant(26, 40, 8);
-  giant(41, 50, 4);
-  giant(55, 34, 14);
-  b.bridge(15, 22, 30);
+  giant(41, 48, 4);
+  giant(55, 36, 14);
+  b.bridge(15, 22, 32);
   b.bridge(30, 37, 20);
-  b.bridge(45, 51, 34);
+  b.bridge(45, 50, 36);
   // Porzucony obóz wysoko po lewej, przy nim lina z hakiem
   b.island(3, 12, 8, 2);
   b.decor('⛺', 5, 7, 34, 2);
   b.decor('🔥', 10, 7, 20, 2);
   b.item('lina', 8, 7, 'lina');
   b.ground();
-  b.floors(1, 6, 62, 50, { tile: ['o', 'o', '='] });
-  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
-  b.walls({ count: 6 });
+  b.floors(1, 6, 62, 48, { tile: ['o', 'o', '='] });
+  b.tidy();
+  b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 5, treeMax: 10 });
   b.connect();
   b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 4 });
@@ -857,8 +861,9 @@ function las() {
   return b.finish();
 }
 
-// ===== 5. Klif: wspinaczka po półkach na szczyt ze Starym Dębem =====
+// ===== 5. Klif: wspinaczka po drabinach i schodach na szczyt ze Starym Dębem =====
 function klif() {
+  // Piętra: 34, 30, 26, 22, 18, 14 (szczyt), 10, 6
   const b = builder('klif', 'Klif', 46, 40, 505);
   const { L, fill } = b;
   b.frame({ left: 34 });
@@ -867,8 +872,8 @@ function klif() {
   fill(C, TOP, 44, TOP + 2, '#');
   fill(C, TOP + 3, 44, 39, 'B');
   b.reserve(C - 2, TOP - 1, 45, 39);
-  // Wystające ze ściany klifu skalne półki
-  for (const y of [22, 30, 36]) fill(C - 4 + (y % 16 === 6 ? 1 : 0), y, C - 1, y, 's');
+  // Wystające ze ściany klifu skalne półki; na wysokości szczytu występ, na który wchodzi się drabiną
+  for (const y of [TOP, 22, 30]) fill(C - 4 + (y % 16 === 6 ? 1 : 0), y, C - 1, y, 's');
   // Skała z przejściem w prawo — zasłoniętym fałszywą skałą
   fill(C + 14, 2, 45, TOP - 4, 'B');
   fill(C + 14, TOP - 3, 45, TOP - 1, 'W');
@@ -879,10 +884,10 @@ function klif() {
   b.need(L.digSpot.tx, L.digSpot.ty);
   // Ściana skalna: skalne występy i ziemne półki, nierówno
   b.ground();
-  b.floors(1, 6, C - 2, 36, { tile: ['s', 's', 'o'] });
-  b.floors(C, 6, C + 12, TOP - 2);
-  b.connectors({ stairChance: 0.7, jumpable: 0.88 });
-  b.walls({ count: 3 });
+  b.floors(1, 6, C - 2, 34, { tile: ['s', 's', 'o'] });
+  b.floors(C, 6, C + 12, TOP - 4);
+  b.tidy();
+  b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 3, treeMax: 8 });
   b.connect();
   b.populate({ decor: CLIFF_DECOR, decorChance: 1 });
@@ -898,7 +903,8 @@ function klif() {
 }
 
 // ===== 6. Przepaść i kryjówka Kurta =====
-// Przez przepaść prowadzą chwiejne kładki i schody na drugą krawędź. Hak (zaczepy u góry) to tylko skrót.
+// Most się zawalił: z obu krawędzi zostały kikuty kładek, środek za szeroki na skok. Na drugą stronę schodzi się
+// drabiną na dno przepaści i wychodzi drabiną po drugiej stronie. Hak (zaczepy u góry) to tylko skrót górą.
 function przepasc() {
   const b = builder('przepasc', 'Przepaść', 50, 24, 606);
   const { L, fill } = b;
@@ -908,14 +914,12 @@ function przepasc() {
   fill(16, 1, 16, 2, 'B');
   fill(21, 1, 21, 2, 'B');
   fill(24, 9, 49, 23, '#');
-  b.plat(8, 10, 10, '=');
-  b.plat(13, 15, 11, '=');
-  b.plat(18, 23, 11, '=');
-  b.stairs(22, 11, 1, 2);
-  // Dno przepaści: kto spadnie, wychodzi drabiną na lewą krawędź albo na kładkę
+  b.plat(7, 9, 9, '=');
+  b.plat(20, 22, 9, '=');
+  // Dno przepaści: drabiny przy obu ścianach
   b.ground();
   b.ladder(6, 9, 21);
-  b.ladder(19, 11, 21);
+  b.ladder(23, 9, 21);
   fill(49, 0, 49, 8, 'B');
   L.entities.push({ kind: 'npc', id: 'kurt', tx: 32, ty: 8 });
   b.decor('🔥', 29, 8, 28);

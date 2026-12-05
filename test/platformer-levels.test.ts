@@ -1,6 +1,6 @@
 // Plansze platformówki: generator jest powtarzalny, plansze się łączą, a ważne miejsca są osiągalne.
 import { describe, expect, it } from 'vitest';
-import { LEVELS, FIRST_LEVEL, SOLID, type Level } from '../src/platformer/levels';
+import { LEVELS, FIRST_LEVEL, SOLID, ROW, jumpGap, jumpShortcuts, type Level } from '../src/platformer/levels';
 import { NPCS, CHARACTER_TYPES } from '../src/shared/characters';
 import { buildWorld } from '../src/topdown/world';
 
@@ -47,6 +47,37 @@ describe('plansze platformówki', () => {
     for (const L of levels) {
       expect(L.problems, L.id).toBeUndefined();
       expect(L.graph?.stuck ?? [], L.id).toEqual([]);
+    }
+  });
+
+  it('na wyższe piętro prowadzą tylko drabiny i schody (graf przejść nie zna skoków)', () => {
+    for (const L of levels) {
+      const g = L.graph!;
+      g.edges.forEach((m, a) => m.forEach((kind, b) => {
+        expect(['fall', 'climb', 'link'], `${L.id}: rodzaj przejścia`).toContain(kind);
+        // w górę tylko drabiną/pniem albo schodami (i wypływając ze stawu)
+        if (g.segs[b].y < g.segs[a].y) expect(kind, `${L.id}: w górę bez drabiny`).not.toBe('fall');
+      }));
+    }
+  });
+
+  it('skok nic nie skraca: z osiągalnej półki nie da się wskoczyć wyżej ani przeskoczyć na sąsiednią', () => {
+    // piętra są dalej, niż sięga skok
+    expect(jumpGap(ROW)).toBe(-1);
+    // a sprawdzanie łapie typowy przeskok: półka 2 wiersze wyżej, 3 kolumny obok
+    const rows = ['            ', '            ', '       oooo ', '            ', 'oooo        ', '            '];
+    const tiny = { grid: rows.map(r => [...r]), w: 12, h: rows.length };
+    expect(jumpShortcuts(tiny).map(([a, b]) => `${a.y}→${b.y}`)).toEqual(['4→2']);
+    for (const L of levels) expect(L.graph?.hops, L.id).toEqual([]);
+  });
+
+  it('schody prowadzą z dolnej półki na górną', () => {
+    for (const L of levels) for (const s of L.stairs ?? []) {
+      const g = L.graph!;
+      const lo = g.at.get(where(s.xb, s.floor)), hi = g.at.get(where(s.xb + s.dir * s.rise, s.floor - s.rise));
+      expect(lo, `${L.id}: schody bez dolnej półki`).toBeDefined();
+      expect(hi, `${L.id}: schody bez górnej półki`).toBeDefined();
+      for (let i = 0; i < s.rise; i++) expect(L.grid[s.floor - 1 - i][s.xb + s.dir * i], L.id).toBe(s.dir > 0 ? '/' : '\\');
     }
   });
 

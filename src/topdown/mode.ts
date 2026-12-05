@@ -7,7 +7,7 @@ import { Sprites } from '../shared/sprites';
 import { pick } from '../shared/util';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
 import { actionMark, controls, viewZoom } from '../shared/controls';
-import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type CreatureEntity, type Entity } from './world';
+import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type Building, type CreatureEntity, type Entity } from './world';
 import type { Mode, ModeDeps } from '../shared/types';
 
 type Point = { x: number; y: number };
@@ -69,22 +69,32 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
   function renderMapCache() {
     const c = mctx;
     const at = (x: number, y: number) => tileAt(x, y);
-    const WALKWAY = new Set<number>([T.PATH, T.PIER, T.DOOR]);
+    const WALKWAY = new Set<number>([T.PATH, T.PIER, T.DOOR, T.BRIDGE]);
     const GRASS_TONES = ['#5da34e', '#59a04a', '#62a853'];
+    const WET = new Set<number>([T.WATER, T.PIER, T.BRIDGE]);
+    // Który budynek stoi na kafelku (kolory dachu i ścian zależą od rodzaju)
+    const bAt = new Map<number, Building>();
+    for (const bd of world.buildings) for (let y = bd.y; y < bd.y + bd.h; y++) for (let x = bd.x; x < bd.x + bd.w; x++) bAt.set(idx(x, y), bd);
+    const COLORS: Record<Building['kind'], { roof: string; stripe: string; wall: string }> = {
+      church: { roof: '#a33d2f', stripe: '#8c3226', wall: '#e0cfa8' },
+      shop:   { roof: '#2e9a45', stripe: '#237a36', wall: '#dff0e0' },
+      house:  { roof: '#c46a2b', stripe: '#a85a22', wall: '#f1e3c2' },
+      blok:   { roof: '#8d939c', stripe: '#7b8189', wall: '#b9bec6' },
+    };
 
     // 1. Podłoże
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
       const t = world.tiles[idx(x, y)];
       const px = x * TILE, py = y * TILE, h = hash(x, y);
-      const shop = x >= 13 && x <= 17 && y >= 12 && y <= 14;   // Żabka jest zielona
+      const bc = COLORS[bAt.get(idx(x, y))?.kind ?? 'church'];
       let fill = GRASS_TONES[Math.floor(h * 3)];
       if (t === T.TREE || t === T.HIDDEN) fill = h < 0.5 ? '#4b8a3f' : '#47853b';   // ściółka w lesie
       if (t === T.PATH) fill = h < 0.5 ? '#c9a66b' : '#c4a065';
       if (t === T.SAND) fill = h < 0.5 ? '#e2cd92' : '#dbc588';
-      if (t === T.WATER || t === T.PIER) fill = '#3b7dd8';
+      if (WET.has(t)) fill = '#3b7dd8';
       if (t === T.FIELD) fill = '#86643f';
-      if (t === T.ROOF) fill = shop ? '#2e9a45' : '#a33d2f';
-      if (t === T.WALL || t === T.DOOR) fill = shop ? '#dff0e0' : '#e0cfa8';
+      if (t === T.ROOF) fill = bc.roof;
+      if (t === T.WALL || t === T.DOOR) fill = bc.wall;
       c.fillStyle = fill;
       c.fillRect(px, py, TILE, TILE);
 
@@ -114,12 +124,12 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
         for (let k = 0; k < 4; k++) c.fillRect(px + ((h * 37 + k * 7) % 1) * 28 + 2, py + ((h * 53 + k * 11) % 1) * 28 + 2, 2, 2);
       }
       // Woda: jaśniejsza przy brzegu, zmarszczki, lilie
-      if (t === T.WATER || t === T.PIER) {
+      if (WET.has(t)) {
         c.fillStyle = 'rgba(140,200,255,0.35)';
-        if (at(x, y - 1) !== T.WATER && at(x, y - 1) !== T.PIER) c.fillRect(px, py, TILE, 5);
-        if (at(x - 1, y) !== T.WATER && at(x - 1, y) !== T.PIER) c.fillRect(px, py, 5, TILE);
-        if (at(x + 1, y) !== T.WATER && at(x + 1, y) !== T.PIER) c.fillRect(px + TILE - 5, py, 5, TILE);
-        if (at(x, y + 1) !== T.WATER && at(x, y + 1) !== T.PIER) c.fillRect(px, py + TILE - 5, TILE, 5);
+        if (!WET.has(at(x, y - 1))) c.fillRect(px, py, TILE, 5);
+        if (!WET.has(at(x - 1, y))) c.fillRect(px, py, 5, TILE);
+        if (!WET.has(at(x + 1, y))) c.fillRect(px + TILE - 5, py, 5, TILE);
+        if (!WET.has(at(x, y + 1))) c.fillRect(px, py + TILE - 5, TILE, 5);
       }
       if (t === T.WATER) {
         c.strokeStyle = 'rgba(255,255,255,0.25)';
@@ -142,6 +152,34 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
         for (let k = 4; k < TILE; k += 8) c.fillRect(px + 6, py + k, TILE - 12, 2);
         if (at(x, y - 1) === T.WATER) { c.fillStyle = '#5b412a'; c.fillRect(px + 5, py, 4, 6); c.fillRect(px + TILE - 9, py, 4, 6); }
       }
+      // Most: deski w poprzek drogi i poręcze po bokach
+      if (t === T.BRIDGE) {
+        const across = WET.has(at(x, y - 1)) || WET.has(at(x, y + 1)) || at(x - 1, y) !== T.BRIDGE && at(x + 1, y) !== T.BRIDGE ? 'ew' : 'ns';
+        c.fillStyle = '#9a7650';
+        if (across === 'ew') {
+          c.fillRect(px, py + 3, TILE, TILE - 6);
+          c.fillStyle = '#7d5d3c';
+          for (let k = 2; k < TILE; k += 6) c.fillRect(px + k, py + 3, 2, TILE - 6);
+          c.fillStyle = '#5b412a';
+          c.fillRect(px, py + 2, TILE, 3); c.fillRect(px, py + TILE - 5, TILE, 3);
+        } else {
+          c.fillRect(px + 3, py, TILE - 6, TILE);
+          c.fillStyle = '#7d5d3c';
+          for (let k = 2; k < TILE; k += 6) c.fillRect(px + 3, py + k, TILE - 6, 2);
+          c.fillStyle = '#5b412a';
+          c.fillRect(px + 2, py, 3, TILE); c.fillRect(px + TILE - 5, py, 3, TILE);
+        }
+      }
+      // Okna w ścianach domu i bloku
+      if (t === T.WALL) {
+        const bd = bAt.get(idx(x, y));
+        if (bd && (bd.kind === 'house' || bd.kind === 'blok')) {
+          c.fillStyle = '#5b7fa6';
+          c.fillRect(px + 9, py + 8, 14, 12);
+          c.fillStyle = '#e8eef5';
+          c.fillRect(px + 15, py + 8, 2, 12); c.fillRect(px + 9, py + 13, 14, 2);
+        }
+      }
       // Pole: bruzdy i rzędy upraw
       if (t === T.FIELD) {
         c.fillStyle = '#6f5134';
@@ -151,12 +189,24 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       }
     }
 
+    // Boisko: jaśniejsze pasy i białe linie
+    {
+      const p = world.pitch;
+      const x0 = p.x0 * TILE + 4, y0 = p.y0 * TILE + 4, w = (p.x1 - p.x0 + 1) * TILE - 8, hh = (p.y1 - p.y0 + 1) * TILE - 8;
+      for (let k = 0; k < 6; k++) { c.fillStyle = k % 2 ? '#66b257' : '#5ea950'; c.fillRect(x0 + k * w / 6, y0, w / 6, hh); }
+      c.strokeStyle = 'rgba(255,255,255,0.85)';
+      c.lineWidth = 2;
+      c.strokeRect(x0, y0, w, hh);
+      c.beginPath(); c.moveTo(x0 + w / 2, y0); c.lineTo(x0 + w / 2, y0 + hh); c.stroke();
+      c.beginPath(); c.arc(x0 + w / 2, y0 + hh / 2, 14, 0, Math.PI * 2); c.stroke();
+    }
+
     // 2. Obiekty
     for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
       const t = world.tiles[idx(x, y)];
       const px = x * TILE, py = y * TILE, h = hash(x, y);
       const cx = px + TILE / 2, cy = py + TILE / 2;
-      const shop = x >= 13 && x <= 17 && y >= 12 && y <= 14;
+      const bc = COLORS[bAt.get(idx(x, y))?.kind ?? 'church'];
       switch (t) {
         case T.TREE:
         case T.HIDDEN:
@@ -166,8 +216,28 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
           emoji(c, ['🌼', '🌸', '🌷'][Math.floor(h * 3)], cx, cy, 14);
           break;
         case T.ROOF:
-          c.fillStyle = shop ? '#237a36' : '#8c3226';
+          c.fillStyle = bc.stripe;
           for (let i = 4; i < TILE; i += 8) c.fillRect(px, py + i, TILE, 2);
+          break;
+        case T.GRAVE:
+          // Nagrobek: szara płyta z zaokrągloną górą i krzyżykiem
+          c.fillStyle = 'rgba(0,0,0,0.2)';
+          c.fillRect(cx - 10, cy + 9, 20, 4);
+          c.fillStyle = '#9ea3ab';
+          c.beginPath(); c.moveTo(cx - 8, cy + 11); c.lineTo(cx - 8, cy - 4); c.arc(cx, cy - 4, 8, Math.PI, 0); c.lineTo(cx + 8, cy + 11); c.closePath(); c.fill();
+          c.fillStyle = '#6f747c';
+          c.fillRect(cx - 1, cy - 8, 2, 11); c.fillRect(cx - 4, cy - 5, 8, 2);
+          break;
+        case T.STONE:
+          // Głaz z kamiennego kręgu: duży, obły, porośnięty mchem
+          c.fillStyle = 'rgba(0,0,0,0.25)';
+          c.beginPath(); c.ellipse(cx + 2, cy + 9, 14, 5, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#7d828b';
+          c.beginPath(); c.ellipse(cx, cy + 1, 14, 11, -0.2, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#a3a8b0';
+          c.beginPath(); c.ellipse(cx - 4, cy - 3, 6, 4, -0.4, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#5f8f3e';
+          c.beginPath(); c.ellipse(cx + 5, cy - 6, 6, 3, 0.3, 0, Math.PI * 2); c.fill();
           break;
         case T.DOOR:
           c.fillStyle = '#6b4423';
@@ -208,9 +278,12 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
 
     // 3. Ozdoby i duże obiekty na wierzchu
     for (const d of world.decor) emoji(c, d.icon, d.x * TILE + 16, d.y * TILE + 16, d.size);
-    emoji(c, '🌳', 14 * TILE + 16, 5 * TILE + 12, 46);
-    emoji(c, '⛪', 6 * TILE + 16, 12 * TILE + 16, 30);
-    zabkaSign(c, 15 * TILE + 16, 12 * TILE + 26, 120);
+    emoji(c, '🌳', world.oak.x * TILE + 16, world.oak.y * TILE + 12, 46);
+    for (const bd of world.buildings) {
+      const mx = (bd.x + bd.w / 2) * TILE;
+      if (bd.kind === 'church') emoji(c, '⛪', mx, bd.y * TILE + 32, 30);
+      if (bd.kind === 'shop') zabkaSign(c, mx, bd.y * TILE + 26, 120);
+    }
   }
 
   // ===== Opis widoku dla wspólnej gry =====
@@ -224,7 +297,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       E / Spacja — interakcja<br>
       Najedź myszą na postać — kto to jest`,
     places: {
-      meadow: 'na łące na wschód od wioski',
+      meadow: 'na łące za rzeką, na wschód od wioski',
       gowno: 'na uboczu, w samych rogach okolicy, z dala od wioski',
       oak: 'na północ od wioski',
       route: 'ukryta ścieżka na wschód od łąki',
@@ -241,16 +314,14 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       mv.lineWidth = 2;
       mv.setLineDash([4, 3]);
       mv.beginPath();
-      mv.moveTo(36 * sc, 15.5 * sc);
-      mv.lineTo(40.5 * sc, 15.5 * sc);
-      mv.lineTo(40.5 * sc, 7 * sc);
+      world.route.forEach(([x, y], i) => (i ? mv.lineTo(x * sc, y * sc) : mv.moveTo(x * sc, y * sc)));
       mv.stroke();
       mv.setLineDash([]);
       mv.font = 'bold 22px sans-serif';
       mv.fillStyle = '#b71c1c';
       mv.textAlign = 'center';
       mv.textBaseline = 'middle';
-      mv.fillText('X', 43 * sc, 6 * sc);
+      mv.fillText('X', world.camp.x * sc, world.camp.y * sc);
       mv.fillStyle = '#1565c0';
       mv.beginPath();
       mv.arc(player.x * sc, player.y * sc, 4, 0, Math.PI * 2);
@@ -303,7 +374,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
   }
 
   // ===== Cel interakcji =====
-  const INTERACTIVE_TILES = new Set<number>([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER, T.WELL]);
+  const INTERACTIVE_TILES = new Set<number>([T.TREE, T.OAK, T.HIDDEN, T.CABIN, T.DOOR, T.FIRE, T.WATER, T.WELL, T.GRAVE, T.STONE]);
 
   function findTarget(): Target | null {
     const ds = { x: world.digSpot.x + 0.5, y: world.digSpot.y + 0.5 };
@@ -446,6 +517,8 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       case T.CABIN: log('Chatka. Ze środka dochodzi cichy przester.', { minor: true }); break;
       case T.FIRE: log('Ognisko. Ciepłe i grunge’owe.', { minor: true }); break;
       case T.WELL: log('Studnia. Na dnie błyszczy moneta. Za głęboko.', { minor: true }); break;
+      case T.GRAVE: log('Nagrobek: „Tu leży Zenek. Mówił, że da radę”.', { minor: true }); break;
+      case T.STONE: log('Głaz z kamiennego kręgu. Ciepły, choć słońca nie ma.', { minor: true }); break;
     }
   }
 

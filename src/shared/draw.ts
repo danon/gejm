@@ -9,6 +9,7 @@ export function emoji(c: Ctx, ch: string, x: number, y: number, size: number): v
   c.font = `${size}px ${EMOJI_FONT}`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
+  c.fillStyle = '#000';   // kolorowe emoji dziedziczą przezroczystość wypełnienia — zawsze pełne krycie
   c.fillText(ch, x, y);
 }
 
