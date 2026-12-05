@@ -29,6 +29,7 @@ Trzy filary: **player – communication – appeal**.
 
 ## Rozmowy
 - Didaskalia nie są w nawiasach ani kursywą. Pisze się je mniej kontrastowym kolorem.
+- Opcje dialogowe też nie są kursywą.
 - Rozmowa pokazuje jeden akapit naraz. Żeby zobaczyć następny, gracz musi kliknąć przycisk „Dalej”. Kliknięcie w samo okno rozmowy nic nie robi: rozmowa idzie dalej albo się kończy tylko przyciskiem.
 - Opcje dialogowe nie zaczynają się od wielokropka.
 - Wampira można zapytać, jak ma na imię. Odpowiada: „Edward”.
@@ -37,7 +38,7 @@ Trzy filary: **player – communication – appeal**.
 - W sklepie każdy towar to osobna opcja rozmowy, wyglądająca inaczej niż zwykłe odpowiedzi. Cena jest w tym samym kolorze co złoto.
 - Kwestie postaci nie są losowe. Każda postać zaczyna zawsze tym samym tekstem, a kolejne idą w stałej kolejności, takiej samej w każdej nowej grze.
 - Grzybiarz zaczyna od „Gdzie rosną?”.
-- Gejmer zaczyna od „Grafika jest słaba”.
+- Gejmer zaczyna od „Grafika jest słaba”. Nie mówi, o jaką grę chodzi.
 - Foliarz na powitanie nawiązuje do szczepionek: „Nie szczepiłem się. Dlatego jeszcze myślę samodzielnie.” Dopiero po kliknięciu „Dalej” pyta „Czego?”.
 - Foliarz o prezencie: „Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.”
 - Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina foliarza).

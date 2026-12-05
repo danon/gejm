@@ -60,8 +60,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   color: #1d1f24; background: #b8bdc8; border-radius: 3px; padding: 2px 6px; margin-left: 12px; white-space: nowrap; }
 .options button.trade { display: flex; align-items: center; background: #2c3140; border-color: #6b7896; color: #e6eaf3; }
 .options button.trade .price { margin-left: auto; padding-left: 12px; font-weight: bold; color: #ffd54f; }
-.options button.act { font-style: italic; background: #2e3a30; border-color: #5f7d55; color: #d6e8cf; }
-.options .act-tag { font-style: normal; margin-right: 6px; }
+.options button.act { background: #2e3a30; border-color: #5f7d55; color: #d6e8cf; }
+.options .act-tag { margin-right: 6px; }
 .recipe .need { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
   margin-right: 3px; border-radius: 5px; font-size: 20px; vertical-align: middle; }
 .recipe .need .item-img { width: 26px; height: 26px; }

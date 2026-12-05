@@ -67,7 +67,7 @@ export const CHARACTER_TYPES = {
     '„Żabka? Żabka jest nasza.”',
   ] },
   gejmer: { name: 'Gejmer', icon: '🤓', rodzaj: HUMAN, motion: 'walk', speed: 0.5, home: 'village',
-    first: '„Grafika jest słaba.”', lines: [
+    first: '„Grafika jest słaba.” Nie mówi, o jaką grę chodzi.', lines: [
     '„Nie przeszkadzaj, mam rankeda.”',
     '„Ta wioska to typowy tutorial. Zaufaj mi.”',
   ] },
