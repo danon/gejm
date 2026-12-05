@@ -122,7 +122,7 @@ export function createStory(game: GameCore): Story {
 
   // ===== Babka Halina =====
   const HALINA_LINES = [
-    'Ta czarna od Nowaków znowu siedzi na ławce w tych słuchawkach. Całymi dniami słucha tego swojego wycia.',
+    'Ta czarna od Nowaków znowu siedzi na ławce w samograjach.\n\nCałymi dniami słucha tej szatańskiej muzyki.',
     'Jak potrzebujesz kija, to szukaj w drzewach. Tylko nie w każdym coś siedzi.',
     'Nasz kapłan to dobry człowiek. A foliarz... też człowiek.',
     'Cap Ten pilnuje wioski od trzydziestu lat. Wcześniej pływał. Albo latał. Nikt już nie pamięta.',
@@ -161,7 +161,8 @@ export function createStory(game: GameCore): Story {
     const say = sayAs('foliarz');
     if (q.main === 0) {
       const where = `Gówna po prostu leżą. Poszukaj ${places.gowno}.\n\nDwa gówna, jedno na drugim [C — rzemiosło]. Podkład i polewa. Ma wyglądać porządnie.`;
-      return say('(Drapie się po ramieniu, tam gdzie inni mają szczepionkę.)\n\nOglądam youtube\'a, dlatego myślę samodzielnie.\n\nCzego?', [{
+      // Po „myślę samodzielnie” gracz odpowiada, dopiero potem foliarz pyta „Czego?”
+      return say('(Drapie się po ramieniu, tam gdzie inni mają szczepionkę.)\n\nOglądam youtube\'a, dlatego myślę samodzielnie.', [{label: 'No dobra.', action: () => say('Czego?', [{
         label: 'Mówią, że wiesz coś o mapie do Kurta Cobaina.', when: () => S.rumor,
         action: () => say('Ciszej... Mało kto o tym wie i niech tak zostanie.\n\nLegendy i anegdoty mówią, że Kurt Cobain żyje. A mapa istnieje. Wiem, gdzie jest.', [{
           label: 'Jasne. A Doda zrobiła cycki na ul. Płaskiej.',
@@ -184,7 +185,7 @@ export function createStory(game: GameCore): Story {
             }]),
           }]),
         }]),
-      }, {label: 'Nic, tylko się rozglądam.'}]);
+      }, {label: 'Nic, tylko się rozglądam.'}])}]);
     }
     if (q.main === 1) {
       if (has('gzg')) {
@@ -372,8 +373,14 @@ export function createStory(game: GameCore): Story {
 
   // ===== Rozmowa z dowolną postacią =====
   const NPC_TALK: Record<string, () => void> = {
-    capone: talkCapOne, capten: talkCapTen, zabka: talkZabka, halina: talkHalina, alternatywka: talkAlternatywka, kurt: talkKurt,
-    foliarz: talkFoliarz, iluminata: talkIluminata,
+    capone: talkCapOne,
+    capten: talkCapTen,
+    zabka: talkZabka,
+    halina: talkHalina,
+    alternatywka: talkAlternatywka,
+    kurt: talkKurt,
+    foliarz: talkFoliarz,
+    iluminata: talkIluminata,
   };
 
   function talkTo(e: EntityRef): void {

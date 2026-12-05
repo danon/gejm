@@ -6,6 +6,7 @@ import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { pick } from '../shared/util';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
+import { actionMark } from '../shared/controls';
 import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type CreatureEntity, type Entity } from './world';
 import type { Mode, ModeDeps } from '../shared/types';
 
@@ -279,7 +280,7 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('E', px, py);
+      ctx.fillText(actionMark('E'), px, py);
     }
 
     // Dymek: kto to jest i czy da się z nim pogadać

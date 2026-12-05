@@ -16,6 +16,18 @@ export function setupTouch(root: HTMLElement): void {
   root.hidden = false;
   document.body.classList.add('touch');
 
+  // ===== Pełny ekran =====
+  // Przeglądarka pozwala na pełny ekran tylko po geście gracza, więc włączamy go przy dotknięciu
+  // (także po wyjściu z niego). Potem próbujemy zablokować orientację poziomą — działa nie wszędzie.
+  // iPhone nie ma pełnego ekranu dla stron; tam pomaga „Dodaj do ekranu początkowego”.
+  const el = document.documentElement;
+  window.addEventListener('pointerup', () => {
+    if (document.fullscreenElement || !el.requestFullscreen) return;
+    el.requestFullscreen({ navigationUI: 'hide' })
+      .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+      .catch(() => { /* brak zgody albo brak obsługi — gramy bez pełnego ekranu */ });
+  });
+
   // ===== Gałka: kierunek → klawisze WASD (po skosie dwa naraz) =====
   const stick = qs(root, '.stick'), knob = qs(stick, '.knob');
   let stickId: number | null = null;

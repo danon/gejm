@@ -39,17 +39,23 @@ Trzy filary: **player – communication – appeal**.
 - Kwestie postaci nie są losowe. Każda postać zaczyna zawsze tym samym tekstem, a kolejne idą w stałej kolejności, takiej samej w każdej nowej grze.
 - Grzybiarz zaczyna od „Gdzie rosną?”.
 - Gejmer zaczyna od „Grafika jest słaba”. Nie mówi, o jaką grę chodzi.
-- Foliarz na powitanie drapie się po ramieniu, tam gdzie inni mają szczepionkę. Potem: „Telewizora nie mam od dziewięćdziesiątego ósmego. Dlatego jeszcze myślę samodzielnie.” (szczepionka pada tylko raz). Dopiero po kliknięciu „Dalej” pyta „Czego?”.
+- Foliarz na powitanie drapie się po ramieniu, tam gdzie inni mają szczepionkę. Potem: „Oglądam youtube'a, dlatego myślę samodzielnie.” (szczepionka pada tylko raz). Gracz odpowiada „No dobra.” i dopiero wtedy foliarz pyta „Czego?”.
 - Foliarz po otrzymaniu prezentu: „Na odwal się, tak jak miało być. W sam raz dla niego.”
 - Foliarz o prezencie: „Taki chuj z pracy ma urodziny, muszę mu dać prezent. On na moje dał mi grzebień.”
 - Didaskalia, które dopowiadają kwestię, są na tej samej stronie co ona (np. grzebień i łysina foliarza).
 - Opcje, które są czynnością, a nie kwestią do powiedzenia (np. „Oddaj…”, „Daj…”, „Kup…”), są wyraźnie oznaczone inaczej niż zwykłe odpowiedzi.
+- Przycisk „Dalej” ma taki sam rozmiar jak opcje dialogowe.
+- Babka Halina o alternatywce mówi na dwie strony: „Ta czarna od Nowaków znowu siedzi na ławce w samograjach.” i po „Dalej”: „Całymi dniami słucha tej szatańskiej muzyki.”
 - Gdy gracz wykopie połowę mapy, nie czyta się „Ktoś tu był przed tobą”. Zamiast przycisku „OK” jest odpowiedź gracza: „Ktoś tu był przede mną”.
 
 ## Widok i sterowanie
 - Gra ma być w pełni grywalna na telefonie: sterowanie dotykiem (gałka i przyciski) w obu widokach, układ dopasowany do ekranu w pionie i w poziomie.
-- Parametr `dev` w adresie włącza tryb developerski: widać listę zmian, a na start gracz ma dwa gówna, linę, łopatę i małpkę.
-- Komunikaty (dawny dziennik na dole) pokazują się jako dymki nad planszą. Ostatni widać zawsze. Każdy jest widoczny co najmniej 15 sekund, więc gdy kilka przyjdzie szybko po sobie, widać je razem.
+- Parametr `dev` w adresie włącza tryb developerski: widać listę zmian, a na start gracz ma 150g, dwa gówna, linę, łopatę i małpkę.
+- Komunikaty (dawny dziennik na dole) pokazują się jako dymki w lewym dolnym rogu planszy. Ostatni widać zawsze. Każdy jest widoczny co najmniej 15 sekund, więc gdy kilka przyjdzie szybko po sobie, widać je razem.
+- Dymki nie migają przy zmianie: nowy wjeżdża, stary odjeżdża.
+- Na telefonie gra mieści się na jednym ekranie, bez przewijania, najlepiej na pełnym ekranie. Gra jest pozioma: w pionie widać tylko komunikat „Obróć telefon.”.
+- Na telefonie sterowanie dotykiem nie zasłania opcji rozmowy.
+- Na telefonie nie pokazuje się skrótów klawiszowych (H, E, F, C, M…), tylko przyciski, które są na ekranie.
 - Gra ma widok z góry (top-down).
 - Chodzenie jest swobodne, w dowolnym kierunku (360°).
 - Jest też widok z boku (platformówka): skakanie, drabiny i hak z liną.

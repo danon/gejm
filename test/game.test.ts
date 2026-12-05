@@ -202,6 +202,18 @@ describe('komunikaty (dymki)', () => {
     expect(toastTexts()).toEqual(['drugi']);
     vi.advanceTimersByTime(60000);
     expect(toastTexts()).toEqual(['drugi']);
+    // stary dymek po animacji odjazdu znika z dokumentu
+    expect(document.querySelectorAll('#toasts .toast')).toHaveLength(1);
+  });
+
+  it('nowy dymek nie przerysowuje starych (nie migają)', () => {
+    const { game } = newGame();
+    game.log('pierwszy');
+    const first = document.querySelector('#toasts .toast');
+    game.log('drugi');
+    expect(document.querySelector('#toasts .toast')).toBe(first);
+    expect(first!.classList.contains('last')).toBe(false);
+    expect(document.querySelector('#toasts .toast:last-child')!.classList.contains('last')).toBe(true);
   });
 });
 

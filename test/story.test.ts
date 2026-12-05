@@ -64,6 +64,16 @@ describe('Żabka', () => {
   });
 });
 
+describe('babka Halina', () => {
+  it('o alternatywce mówi na dwie strony', () => {
+    const { game } = newGame();
+    game.talkTo(npc('halina'));
+    expect(dialogText()).toBe('Ta czarna od Nowaków znowu siedzi na ławce w samograjach.');
+    advance();
+    expect(dialogText()).toBe('Całymi dniami słucha tej szatańskiej muzyki.');
+  });
+});
+
 describe('alternatywka', () => {
   it('„Nic, nic.” od razu kończy rozmowę', () => {
     const { game } = newGame();
@@ -98,6 +108,8 @@ describe('główne zadanie „Pogłoska”', () => {
 
     // Foliarz wie o mapie, ale chce prezent dla kolegi z pracy
     game.talkTo(npc('foliarz'));
+    choose('No dobra.');
+    expect(dialogText()).toBe('Czego?');
     choose('Mówią, że wiesz coś o mapie');
     choose('Doda');
     choose('Jaki problem?');

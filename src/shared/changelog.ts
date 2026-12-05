@@ -4,6 +4,20 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 19:25', title: 'Dymki jeżdżą, telefon na pełnym ekranie, poprawki rozmów',
+    items: [
+      'Dymki z komunikatami są w lewym dolnym rogu planszy. Nowy wjeżdża, stary odjeżdża — podnieś kilka rzeczy po kolei i sprawdź, czy nic nie miga.',
+      'Babka Halina: „Ta czarna od Nowaków znowu siedzi na ławce w samograjach.”, po „Dalej”: „Całymi dniami słucha tej szatańskiej muzyki.”',
+      'Foliarz: po „Oglądam youtube\'a, dlatego myślę samodzielnie.” jest odpowiedź „No dobra.”, dopiero potem „Czego?”.',
+      'Przycisk „Dalej” jest tak samo szeroki jak opcje rozmowy.',
+      '?dev — na start 150g.',
+      'Telefon poziomo: wszystko na jednym ekranie, bez przewijania; po dotknięciu gra przechodzi na pełny ekran (nie na iPhonie).',
+      'Telefon pionowo: tylko „Obróć telefon.”.',
+      'Telefon: w rozmowie gałka i przyciski znikają, nie zasłaniają odpowiedzi.',
+      'Telefon: zamiast klawiszy [C], [M], [E], [H], [F] teksty pokazują przyciski (🔨 Rzemiosło, 🗺️ Mapa, ✋…); nad postacią ✋ zamiast E.',
+    ],
+  },
+  {
     date: '2026-12-05 19:19', title: 'Przepisanie na TypeScript, testy',
     items: [
       'Cały kod jest teraz w TypeScripcie. Gra powinna działać dokładnie tak samo — przejdź oba widoki i przełącz się kilka razy [Tab].',

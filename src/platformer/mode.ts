@@ -6,6 +6,7 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
 import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
+import { actionMark } from '../shared/controls';
 import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels';
 import type { Level, EntitySpec, Grid, Side } from './levels';
 import type { ItemId } from '../shared/items';
@@ -892,7 +893,7 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('E', hintAt.x, hintAt.y + 1);
+      ctx.fillText(actionMark('E'), hintAt.x, hintAt.y + 1);
     }
 
     // Podpowiedź [W] u stóp schodów
@@ -906,7 +907,7 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
         ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('W', hx, hy + 1);
+        ctx.fillText(actionMark('W'), hx, hy + 1);
       }
     }
 

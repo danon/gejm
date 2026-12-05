@@ -9,13 +9,17 @@ canvas#game { display: block; border: 3px solid #3a3f4a; border-radius: 6px; ima
 canvas#game.platformer { cursor: crosshair; image-rendering: auto; }
 #modal .box:has(#mapview) { max-width: 680px; }
 #left { position: relative; }
-#toasts { position: absolute; top: 10px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px;
+/* Dymki z komunikatami: lewy dolny róg planszy, najnowszy na dole. Nowy wjeżdża z lewej i rozpycha starsze w górę,
+   stary odjeżdża w lewo i się zwija — nic nie miga. */
+#toasts { position: absolute; left: 12px; bottom: 12px; max-width: min(60%, 460px); display: flex; flex-direction: column; align-items: flex-start;
   pointer-events: none; z-index: 4; }
-.toast { max-width: min(92%, 620px); padding: 7px 12px; border-radius: 8px; font-size: 13px; text-align: center;
+.toast { max-width: 100%; max-height: 120px; margin-top: 6px; overflow: hidden; padding: 7px 12px; border-radius: 8px; font-size: 13px; text-align: left;
   background: rgba(29,31,36,0.78); color: #cfd3dc; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-  animation: toast-in 0.2s ease-out; }
+  transition: background 0.3s, color 0.3s, border-color 0.3s; animation: toast-in 0.35s ease-out; }
 .toast.last { background: rgba(29,31,36,0.92); color: #fff; border-color: rgba(255,213,79,0.6); }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.toast.leaving { animation: toast-out 0.35s ease-in forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateX(-30px); max-height: 0; margin-top: 0; padding-block: 0; } to { opacity: 1; transform: none; max-height: 120px; } }
+@keyframes toast-out { to { opacity: 0; transform: translateX(-30px); max-height: 0; margin-top: 0; padding-block: 0; border-width: 0; } }
 
 #panel { width: 260px; background: #2a2d35; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 #panel h1 { margin: 0; font-size: 18px; color: #ffd54f; }
@@ -78,7 +82,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .recipe .need.have { background: #1d1f24; border: 1px solid #9ccc65; }
 .recipe .need.empty { border: 1px dashed #555c6b; filter: grayscale(1); opacity: 0.35; }
 .recipe .plus { margin: 0 6px 0 3px; color: #8a90a0; }
-.options .next { align-self: flex-end; }
 .options { display: flex; flex-direction: column; gap: 6px; }
 .options.row { flex-direction: row; justify-content: center; }
 .recipe { display: grid; grid-template-columns: 200px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #3a3f4a; }
@@ -99,6 +102,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 #energy .fill.tired { background: #ef9a9a; }
 
 /* ===== Telefon / tablet ===== */
+#rotate { display: none; }
+/* W rozmowie sterowanie dotykiem znika, żeby nie zasłaniało odpowiedzi */
+body.touch:has(#modal:not([hidden])) #touch { display: none; }
 #touch[hidden] { display: none; }
 body.touch, body.touch * { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 body.touch { touch-action: manipulation; }
@@ -139,13 +145,36 @@ body[data-mode="topdown"] #touch .jump, body[data-mode="topdown"] #touch .hook {
   .recipe .needs { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* Telefon poziomo: plansza na całą wysokość, sterowanie po bokach na planszy */
+/* Telefon poziomo: wszystko na jednym ekranie, bez przewijania — plansza na całą wysokość, panel obok,
+   gałka i przyciski na planszy w dolnych rogach */
 @media (orientation: landscape) and (max-height: 600px) {
-  body.touch #app { max-width: none; }
-  body.touch canvas#game { width: auto; height: calc(100vh - 12px); height: calc(100dvh - 12px); max-width: 100%; margin: 0 auto; }
-  body.touch #touch { position: fixed; inset: auto 0 10px 0; padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left)); pointer-events: none; z-index: 5; }
+  body.touch { height: 100vh; height: 100dvh; overflow: hidden;
+    padding: 4px max(4px, env(safe-area-inset-right)) 4px max(4px, env(safe-area-inset-left)); }
+  body.touch #app { flex-direction: row; align-items: flex-start; height: 100%; max-width: none; gap: 6px; }
+  body.touch #left { flex: none; }
+  body.touch canvas#game { height: auto; margin: 0;
+    width: min(calc(100vw - 230px), calc((100vh - 8px) * 800 / 576)); width: min(calc(100vw - 230px), calc((100dvh - 8px) * 800 / 576)); }
+  body.touch #panel { flex: 1; min-width: 0; height: 100%; overflow-y: auto; padding: 8px; gap: 6px; font-size: 12px; }
+  body.touch #panel h1 { font-size: 15px; }
+  body.touch #gold { font-size: 16px; }
+  body.touch #quests { font-size: 12px; }
+  body.touch #panel .buttons button { min-height: 38px; padding: 4px 6px; font-size: 12px; }
+  body.touch .slot { width: 40px; height: 40px; }
+  body.touch #modal .box { max-height: calc(100dvh - 16px); }
+  body.touch .options button { min-height: 38px; }
+  body.touch #toasts { bottom: 140px; }   /* nad gałką */
+  body.touch #touch { position: absolute; inset: auto 0 8px 0; padding: 0 8px; pointer-events: none; z-index: 5; }
   body.touch #touch .stick, body.touch #touch .tb { pointer-events: auto; opacity: 0.85; }
   body.touch #touch .stick { width: 120px; height: 120px; }
   body.touch #touch .tb { width: 58px; height: 58px; }
   body.touch #touch .tbtns { grid-template-columns: repeat(2, 58px); }
 }
+
+/* Telefon pionowo: gra jest pozioma — tylko prośba o obrócenie */
+@media (orientation: portrait) and (max-width: 700px) {
+  body.touch #app, body.touch #modal { display: none; }
+  body.touch #rotate { display: flex; position: fixed; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: #1d1f24; color: #ffd54f; font-size: 22px; font-weight: bold; text-align: center; }
+  body.touch #rotate .phone { font-size: 64px; animation: rotate-hint 2s ease-in-out infinite; }
+}
+@keyframes rotate-hint { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }

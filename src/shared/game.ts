@@ -6,6 +6,7 @@ import { NPCS, CHARACTER_TYPES, MAGICAL, FROG } from './characters';
 import { createStory, type Story } from './story';
 import { createStamina } from './stamina';
 import { esc, byId, qs } from './util';
+import { hints } from './controls';
 import type { DialogOption, EntityRef, GameState, KeyHandler, World } from './types';
 import type { TooltipLine } from './draw';
 
@@ -83,27 +84,38 @@ function createCore(world: World) {
   function setMain(n: number): void { S.quests.main = n; S.hudDirty = true; }
 
   // ===== Dziennik =====
-  // Komunikaty jako dymki nad planszą. Ostatni widać zawsze, aż przyjdzie następny;
+  // Komunikaty jako dymki w lewym dolnym rogu planszy. Ostatni widać zawsze, aż przyjdzie następny;
   // każdy wcześniejszy zostaje co najmniej 15 s, więc kilka naraz może być widocznych.
+  // Dymki są osobnymi elementami: nowy wjeżdża od dołu, stary odjeżdża — istniejące się nie przerysowują.
   const TOAST_MS = 15000;
+  const TOAST_LEAVE_MS = 350;   // czas animacji odjazdu (jak w style.css)
   const toastEl = byId('toasts');
-  const toasts: { msg: string; at: number }[] = [];
-  function renderToasts(): void {
+  const toasts: { el: HTMLElement; at: number }[] = [];
+  function dropOldToasts(): void {
     const now = performance.now();
-    for (let i = toasts.length - 2; i >= 0; i--) if (now - toasts[i].at >= TOAST_MS) toasts.splice(i, 1);
-    toastEl.innerHTML = toasts.map((t, i) => `<div class="toast${i === toasts.length - 1 ? ' last' : ''}">${esc(t.msg)}</div>`).join('');
+    for (let i = toasts.length - 2; i >= 0; i--) {
+      if (now - toasts[i].at < TOAST_MS) continue;
+      const [t] = toasts.splice(i, 1);
+      t.el.classList.add('leaving');
+      setTimeout(() => t.el.remove(), TOAST_LEAVE_MS);
+    }
   }
   function log(msg: string): void {
-    toasts.push({ msg, at: performance.now() });
-    renderToasts();
-    setTimeout(renderToasts, TOAST_MS + 50);
+    toasts.at(-1)?.el.classList.remove('last');
+    const el = document.createElement('div');
+    el.className = 'toast last';
+    el.textContent = hints(msg);
+    toastEl.append(el);
+    toasts.push({ el, at: performance.now() });
+    dropOldToasts();
+    setTimeout(dropOldToasts, TOAST_MS + 50);
   }
 
   // ===== Okna modalne =====
   const modalEl = byId('modal');
   // close — przycisk ✕ do zamknięcia (na telefonie nie ma Esc)
   function openModal(html: string, keyHandler: KeyHandler, { close = false } = {}): void {
-    modalEl.innerHTML = `<div class="box">${close ? '<button class="close" aria-label="Zamknij">✕</button>' : ''}${html}</div>`;
+    modalEl.innerHTML = `<div class="box">${close ? '<button class="close" aria-label="Zamknij">✕</button>' : ''}${hints(html)}</div>`;
     if (close) qs(modalEl, '.close').onclick = closeModal;
     modalEl.hidden = false;
     S.modal = { keyHandler };
@@ -289,7 +301,7 @@ function createCore(world: World) {
       { text: d.name, bold: true, color: '#ffd54f' },
       { text: d.rodzaj, color: d.magical ? '#d1b3ff' : '#cfd3dc' },
       d.talk
-        ? (inRange ? { text: '[E] porozmawiaj', color: '#9ccc65' } : { text: 'Podejdź bliżej, żeby pogadać', color: '#9aa0ad' })
+        ? (inRange ? { text: hints('[E] porozmawiaj'), color: '#9ccc65' } : { text: 'Podejdź bliżej, żeby pogadać', color: '#9aa0ad' })
         : { text: 'Nie da się zagadać', color: '#ef9a9a' },
     ];
   }
@@ -333,7 +345,7 @@ export function createGame(world: World): Game {
   function renderHud(): void {
     goldEl.textContent = `${S.gold}g`;
     questsEl.innerHTML = story.questTexts().map(q =>
-      `<li class="${q.done ? 'done' : ''}"><b>${esc(q.title)}</b><br>${esc(q.text)}</li>`).join('');
+      `<li class="${q.done ? 'done' : ''}"><b>${esc(q.title)}</b><br>${esc(hints(q.text))}</li>`).join('');
     const ids = Object.keys(S.inv) as ItemId[];
     invEl.innerHTML = ids.length === 0 ? '<i>pusto</i>' : ids.map(id =>
       `<button class="slot" data-id="${id}" title="${esc(ITEMS[id].name)}">

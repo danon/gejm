@@ -8,6 +8,7 @@ import { CHANGELOG } from './shared/changelog';
 import { createTopdownMode } from './topdown/mode';
 import { createPlatformerMode } from './platformer/mode';
 import { setupTouch, wantsTouch } from './touch';
+import { controls } from './shared/controls';
 import { byId, esc } from './shared/util';
 import type { Mode, World } from './shared/types';
 
@@ -122,9 +123,10 @@ function frame(now: number) {
   click: (label: string) => [...document.querySelectorAll<HTMLButtonElement>('#modal button')].find(b => b.textContent?.includes(label))?.click(),
 };
 
-if (wantsTouch()) { touch = true; setupTouch(byId('touch')); }
+if (wantsTouch()) { touch = controls.touch = true; setupTouch(byId('touch')); }
 if (DEV) {
-  // Tryb developerski: od razu dwa gówna, lina, łopata i małpka
+  // Tryb developerski: od razu 150g, dwa gówna, lina, łopata i małpka
+  game.S.gold = 150;
   game.addItem('gowno', 2);
   game.addItem('lina'); game.S.taken.add('lina');
   game.addItem('lopata');
@@ -132,5 +134,5 @@ if (DEV) {
 }
 setMode('topdown');
 game.start(touch ? 'Sterowanie: przycisk „Pomoc”.' : 'Sterowanie: [H] lub przycisk „Pomoc”.');
-if (DEV) game.log('Tryb developerski: masz dwa gówna, linę, łopatę i małpkę.');
+if (DEV) game.log('Tryb developerski: masz 150g, dwa gówna, linę, łopatę i małpkę.');
 requestAnimationFrame(frame);

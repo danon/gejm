@@ -31,7 +31,7 @@ export function newGame(): { game: Game; world: ReturnType<typeof fakeWorld> } {
 const modal = () => document.getElementById('modal') as HTMLElement;
 export const modalOpen = (): boolean => !modal().hidden;
 export const dialogText = (): string => modal().querySelector('.text')?.textContent ?? '';
-export const toastTexts = (): string[] => [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent ?? '');
+export const toastTexts = (): string[] => [...document.querySelectorAll('#toasts .toast:not(.leaving)')].map(t => t.textContent ?? '');
 
 // Etykiety przycisków w oknie (bez numeru i dopisku „koniec rozmowy”)
 export function optionLabels(): string[] {
