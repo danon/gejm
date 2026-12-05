@@ -661,12 +661,13 @@ function builder(id: string, name: string, w: number, h: number, seed: number): 
       const cands: Point[] = [];
       for (const s of spots) for (let x = s.x0 + 1 + ri(0, 2); x < s.x1; x += every) cands.push([x, s.y]);
       for (let i = cands.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [cands[i], cands[j]] = [cands[j], cands[i]]; }
-      let placed = 0;
+      // Każda postać występuje tylko raz: bez kopii tego samego Janusza czy Seby
+      const present = new Set(L.entities.map(e => (e.kind === 'creature' ? e.type : e.kind === 'npc' ? e.id : '')));
+      const todo = [...new Set(creatures)].filter(t => !present.has(t)).slice(0, count);
       for (const [x, y] of cands) {
-        if (placed >= count || !creatures.length) break;
+        if (!todo.length) break;
         if (!spotFree(x, y, every - 3) || walkRange(x, y) < 4) continue;
-        b.creature(pickr(creatures), x, y - 1);
-        placed++;
+        b.creature(todo.shift()!, x, y - 1);
       }
       for (const s of spots) {
         if (decor.length && rng() < decorChance) {
@@ -727,7 +728,6 @@ function wioska() {
   bput(6, 18, 'n');
   bfill(4, 16, 8, 16, '^');
   bfill(5, 15, 7, 15, 'r');
-  b.start(2, 26);
   b.npc('capten', 5, 26);
   b.npc('capone', 8, 26);
   b.creature('mops', 11, 26);
@@ -741,6 +741,7 @@ function wioska() {
   b.plat(30, 39, 18);
   b.house(30, 18, 6, 3, { door: 32, wall: 'u' });
   b.npc('halina', 36, 17);
+  b.start(38, 17);                      // gra zaczyna się przy babce Halinie — od niej zaczyna się zadanie
   b.decor('🌻', 39, 17, 22, 2);
   b.decor('🐈', 31, 17, 18, 2);
   // Ławka z alternatywką
@@ -756,7 +757,7 @@ function wioska() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ houses: 4, trees: 3 });
   b.connect();
-  b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb'], count: 44, every: 6 });
+  b.populate({ decor: VILLAGE_DECOR, creatures: ['janusz', 'grazyna', 'seba', 'karyna', 'listonosz', 'zjeb', 'gejmer'], count: 7, every: 6 });
   b.item('kamien', ...b.far());
   b.item('kij', ...b.far());
   L.exits = { right: 'laka' };
@@ -775,7 +776,7 @@ function laka() {
   b.tree(33, 19, 8);
   b.flowers({ x0: 23, x1: 31, y: 19 }, 0.5);
   L.areas = { meadow: [19, 35] };
-  for (const [type, x, y] of <[string, number, number][]>[['duch', 24, 15], ['wampir', 26, 18], ['wilkolak', 30, 18], ['poroniec', 32, 14], ['dynia', 21, 18], ['dynia', 34, 18]]) b.creature(type, x, y);
+  for (const [type, x, y] of <[string, number, number][]>[['duch', 24, 15], ['wampir', 26, 18], ['wilkolak', 30, 18], ['poroniec', 32, 14], ['dynia', 21, 18]]) b.creature(type, x, y);
   b.item('kamien', 28, 18);
   // Kilka latających wysp, reszta to piętra platform
   const isles = [[3, 11, 25, 2], [42, 51, 25, 2], [8, 15, 10, 2], [40, 48, 10, 2]];
@@ -790,7 +791,7 @@ function laka() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 3, treeMax: 8 });
   b.connect();
-  b.populate({ decor: MEADOW_DECOR, creatures: ['dynia', 'wilkolak', 'wampir'], count: 34, every: 6 });
+  b.populate({ decor: MEADOW_DECOR, creatures: [], every: 6 });
   b.item('gowno', ...b.far(), 'gowno1');
   b.item('kij', ...b.far());
   b.item('patyk', ...b.far());
@@ -818,7 +819,6 @@ function staw() {
   b.plat(13, 15, S, '=');              // pomosty — równo z brzegiem, wchodzi się na nie prosto z lądu
   b.plat(37, 39, S, '=');
   b.creature('wedkarz', 14, S - 1);
-  b.creature('wedkarz', 38, S - 1);
   b.item('gowno', 27, S + 4, 'gowno2');  // na dnie stawu
   b.item('kamien', 21, S + 4);
   for (const x of [9, 11, 41, 44]) b.decor('🌾', x, S - 1, 22, 2);
@@ -832,7 +832,7 @@ function staw() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ houses: 2, trees: 3 });
   b.connect();
-  b.populate({ decor: POND_DECOR, creatures: ['wedkarz', 'wedkarz', 'seba', 'karyna', 'janusz'], count: 28, every: 6 });
+  b.populate({ decor: POND_DECOR, creatures: [], every: 6 });
   b.item('kamien', ...b.far());
   // Żaby siedzą na uboczu, z dala od siebie — nie da się na nie trafić przypadkiem
   b.frog(...b.far());
@@ -876,7 +876,7 @@ function las() {
   b.connectors({ stairChance: 0.5 });
   b.furnish({ trees: 3, treeMax: 8 });
   b.connect();
-  b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 14, every: 7 });
+  b.populate({ decor: FOREST_DECOR, creatures: ['grzybiarz'], count: 1, every: 7 });
   b.item('gowno', ...b.far(), 'gowno3');
   b.item('gowno', ...b.far(), 'gowno4');
   b.item('galez', ...b.far(), 'galez');   // jedyna gałąź w grze

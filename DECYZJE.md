@@ -159,3 +159,5 @@ Trzy filary: **player – communication – appeal**.
 - Postać ma animację chodzenia tylko wtedy, gdy naprawdę idzie; nikt nie drepcze w miejscu.
 - Gdy znajdujesz linę z hakiem w widoku z góry, komunikat nie wspomina o bujaniu; o bujaniu mówi tylko widok z boku.
 - W widoku z boku piętra są ciasno: między półką a półką nad nią jest miejsce na 1,5–2 wysokości ludka. Postacie stoją gęsto, co kilka kroków. Skok jest niski — przeskoczy małą dziurę, ale na wyższe piętro nie sięga.
+- W widoku z boku każda postać występuje tylko raz: bez kopii tego samego Janusza, Seby, wędkarza czy dyni.
+- Gra zaczyna się tuż przy babce Halinie (w obu widokach), bo od niej zaczyna się zadanie.

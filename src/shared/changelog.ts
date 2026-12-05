@@ -4,6 +4,13 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 20:42', title: 'Bez kopii postaci, start przy Halinie',
+    items: [
+      'Widok z boku: każda postać jest tylko raz — przejdź poziomy i poszukaj powtórek (nie powinno ich być).',
+      'Nowa gra zaczyna się tuż przy babce Halinie z pytajnikiem, w obu widokach.',
+    ],
+  },
+  {
     date: '2026-12-05 20:35', title: 'Ciasne piętra w widoku z boku',
     items: [
       'Widok z boku: półki są dużo bliżej siebie (piętro to 1,5–2 wysokości ludka), poziomy mniejsze, a postacie stoją co kilka kroków.',

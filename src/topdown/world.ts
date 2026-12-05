@@ -293,5 +293,5 @@ export function buildWorld(seed = 1994): TopdownWorld {
     else if (r < 0.18) stickTrees.add(i);
   }
 
-  return { tiles, hidden, digSpot, entities, items, branchTrees, stickTrees, decor, buildings, pitch, oak, route, camp, playerStart: { x: 11.5, y: 18.5 } };
+  return { tiles, hidden, digSpot, entities, items, branchTrees, stickTrees, decor, buildings, pitch, oak, route, camp, playerStart: { x: HALINA_SPOT.x + 0.5, y: HALINA_SPOT.y + 2.3 } };   // tuż przy babce Halinie, od niej zaczyna się zadanie
 }

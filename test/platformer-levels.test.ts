@@ -72,14 +72,19 @@ describe('plansze platformówki', () => {
     expect(jumpShortcuts(tiny).map(([a, b]) => `${a.y}→${b.y}`)).toEqual(['3→2']);
   });
 
-  it('plansze są ciasne: piętra co ROW kafelków, a w wiosce, na łące i nad stawem postać co kilka kafelków półki', () => {
+  it('plansze są ciasne (piętra co ROW kafelków), a każda postać występuje tylko raz', () => {
     expect(ROW).toBe(3);
-    for (const id of ['wioska', 'laka', 'staw']) {
-      const L = byId.get(id)!;
-      const shelf = L.graph!.segs.filter(s => s.y > 2).reduce((n, s) => n + s.x1 - s.x0 + 1, 0);
-      expect(shelf / L.entities.length, id).toBeLessThanOrEqual(9);
-    }
+    const types = levels.flatMap(L => L.entities.filter(e => e.kind === 'creature').map(e => (e as { type: string }).type));
+    expect(types.length).toBeGreaterThan(10);
+    expect(types.filter((t, i) => types.indexOf(t) !== i)).toEqual([]);
     for (const L of levels) expect(L.graph?.hops, L.id).toEqual([]);
+  });
+
+  it('gra zaczyna się przy babce Halinie', () => {
+    const L = byId.get('wioska')!;
+    const h = L.entities.find(e => e.kind === 'npc' && e.id === 'halina')!;
+    expect(Math.abs(L.playerStart!.tx - h.tx)).toBeLessThanOrEqual(3);
+    expect(L.playerStart!.ty).toBe(h.ty);
   });
 
   it('schody prowadzą z dolnej półki na górną', () => {

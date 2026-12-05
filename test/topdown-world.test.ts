@@ -53,6 +53,11 @@ describe('świat z góry', () => {
     expect(new Set(keys.map(it => it?.key)).size).toBe(GOWNO_SPOTS.length);
   });
 
+  it('gracz zaczyna tuż przy babce Halinie', () => {
+    const h = w.entities.find(e => e.kind === 'npc' && e.id === 'halina')!;
+    expect(Math.hypot(w.playerStart.x - h.x, w.playerStart.y - h.y)).toBeLessThan(3);
+  });
+
   it('furtki do wioski mają po trzy kafelki szerokości', () => {
     for (const [x, y] of [[10, 9], [11, 9], [12, 9], [10, 24], [11, 24], [12, 24], [21, 16], [21, 17], [21, 18]]) {
       expect(solid(w, x, y), `${x},${y}`).toBe(false);
