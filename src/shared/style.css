@@ -51,15 +51,14 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dialog .portrait { font-size: 64px; line-height: 1; }
 .dialog .speaker { font-weight: bold; color: #ffd54f; margin-bottom: 6px; }
 .dialog .text { margin-bottom: 12px; }
-.dialog .text .stage { font-style: italic; color: #9aa0ab; }
+.dialog .text .stage { color: #9aa0ab; }
 .dialog.paged { cursor: pointer; }
 #modal .box:has(.dialog) { width: 640px; }
 .dialog .body { flex: 1; }
 .options button.end { display: flex; justify-content: space-between; align-items: center;
-  background: #3b2a2d; border-color: #8c4a52; color: #f0d6d9; }
-.options button.end:hover { background: #4d3237; border-color: #e57373; }
+  background: #23262d; border: 1px dashed #8a90a0; color: #cfd3dc; }
 .options .end-tag { font-size: 11px; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase;
-  color: #ffb3b3; background: #5a2e34; border-radius: 3px; padding: 2px 6px; margin-left: 12px; white-space: nowrap; }
+  color: #1d1f24; background: #b8bdc8; border-radius: 3px; padding: 2px 6px; margin-left: 12px; white-space: nowrap; }
 .options button.trade { display: flex; align-items: center; background: #2c3140; border-color: #6b7896; color: #e6eaf3; }
 .options button.trade .price { margin-left: auto; padding-left: 12px; font-weight: bold; color: #ffd54f; }
 .options button.act { font-style: italic; background: #2e3a30; border-color: #5f7d55; color: #d6e8cf; }

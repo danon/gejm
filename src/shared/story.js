@@ -66,8 +66,7 @@ export function createStory(game) {
         S.hudDirty = true;
         log('Oddajesz linę z hakiem.');
         say('(Ogląda linę. Sprawdza węzeł. Chowa ją do plecaka.)\n\nDobra. Umowa to umowa. Na Reddicie mówią, że gdzieś w lesie jest zakopana mapa do prawdziwego miejsca pobytu Kurta Cobaina.\n\nFoliarz podobno wie więcej.\n\n(Wzrusza ramionami.)\n\nKit totalny. Ale pogłoska jest pogłoska.', [
-          { label: 'Na Reddicie. No to pewne.', action: () => say('No. Dlatego mówię, że kit.\n\n(Zakłada słuchawki z powrotem.)') },
-          { label: 'I za to oddałem linę?', action: () => say('Pogłoska to pogłoska. Zwrotów nie ma.\n\n(Zakłada słuchawki z powrotem.)') },
+          { label: 'Co za scam. Oddawaj linę.', action: () => say('(Patrzy na ciebie bez wyrazu.)', [{ label: 'Żal.', end: true }]) },
         ]);
       };
       const giveRope = { label: 'Daj linę', act: true, when: () => has('lina'), action: rumor };
@@ -82,7 +81,7 @@ export function createStory(game) {
       if (S.altRope) {
         return say(has('lina') ? 'Masz linę?' : 'Bez liny nie gadamy.', [giveRope, { label: has('lina') ? 'Jeszcze nie.' : 'Dobra.' }]);
       }
-      return say('(Siedzi na ławce ze słuchawkami na uszach. Muzykę słychać aż tutaj: dużo przesteru, mało radości.)', [
+      return say('(Siedzi na ławce ze słuchawkami na uszach.)\n\n(Muzykę słychać aż tutaj: dużo przesteru, mało radości.)', [
         {
           label: 'Co tu robisz?',
           action: () => say('Nic. Tu najwyżej można posłuchać muzyki.\n\nAle kibole i tak słuchają prosto z telefonu.', [
