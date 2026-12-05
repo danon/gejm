@@ -5,9 +5,9 @@ import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
 import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
 import { pick } from '../shared/util';
-import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
+import { emoji, hash, tooltip, itemSprite, zabkaSign, questMark } from '../shared/draw';
 import { actionMark, controls, viewZoom } from '../shared/controls';
-import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, buildWorld, type Body, type Building, type CreatureEntity, type Entity } from './world';
+import { TILE, MAP_W, MAP_H, T, SOLID_TILES, AREAS, HALINA_SPOT, HALINA_CLEAR, buildWorld, type Body, type Building, type CreatureEntity, type Entity } from './world';
 import type { Mode, ModeDeps } from '../shared/types';
 
 type Point = { x: number; y: number };
@@ -351,7 +351,11 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
   }
   // Chodzące postacie nie wchodzą na nikogo: ani na inne postacie, ani na gracza (oddalać się zawsze wolno)
   const PERSONAL = 0.8;
+  const HALINA_C = { x: HALINA_SPOT.x + 0.5, y: HALINA_SPOT.y + 0.5 };
+  const nearHalina = (p: Point) => dist(p, HALINA_C) < HALINA_CLEAR;
   function hitsAnyone(body: Body, x: number, y: number) {
+    // Środek wioski należy do babki Haliny: inni obchodzą go dookoła (wyjść zawsze wolno)
+    if (nearHalina({ x, y }) && dist({ x, y }, HALINA_C) < dist(body, HALINA_C)) return true;
     const others: Body[] = [player, ...world.entities];
     for (const o of others) {
       if (o === body) continue;
@@ -454,6 +458,8 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
         face: e.face || 1, side: !!e.side, back: !!e.back,
       });
       if ('kind' in e && e.kind === 'creature' && ctype(e).rodzaj === MAGICAL && Math.sin(time * 5 + e.phase) > 0.6) emoji(ctx, '✨', cx + 12, cy - 16, 12);
+      // Babka Halina zaczyna zadanie: pytajnik nad nią, dopóki z nią nie pogadasz
+      if ('kind' in e && e.kind === 'npc' && e.id === 'halina' && S.halinaLine === 0) questMark(ctx, cx, cy - 48, time);
     }
 
     // Podpowiedź interakcji
@@ -559,7 +565,15 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
     checkFrogs();
   }
 
-  const randomPointIn = (r: { x0: number; y0: number; x1: number; y1: number }): Point => ({ x: r.x0 + 0.5 + Math.random() * (r.x1 - r.x0), y: r.y0 + 0.5 + Math.random() * (r.y1 - r.y0) });
+  // Losowy cel w obszarze: tylko na wolnym kafelku i poza środkiem wioski (kilka prób, potem cokolwiek)
+  const randomPointIn = (r: { x0: number; y0: number; x1: number; y1: number }): Point => {
+    let p: Point = { x: 0, y: 0 };
+    for (let i = 0; i < 12; i++) {
+      p = { x: r.x0 + 0.5 + Math.random() * (r.x1 - r.x0), y: r.y0 + 0.5 + Math.random() * (r.y1 - r.y0) };
+      if (!hitsTiles(p.x, p.y, CREATURE_R) && !nearHalina(p)) break;
+    }
+    return p;
+  };
 
   function followPlayer(e: Body, dt: number) {
     const d = dist(e, player);
@@ -585,17 +599,26 @@ export function createTopdownMode({ game, canvas, ctx }: ModeDeps): Mode {
     // Gracz stoi tak blisko, że można pogadać: postać staje i patrzy na niego
     if (dist(e, player) < TALK_RANGE) { setFacing(e, player.x - e.x, player.y - e.y); return; }
     if (e.wait > 0) { e.wait -= dt; return; }
-    if (!e.target) e.target = randomPointIn(AREAS[t.home]);
+    if (!e.target) { e.target = randomPointIn(AREAS[t.home]); e.bestD = undefined; e.stuck = 0; }
     const dx = e.target.x - e.x, dy = e.target.y - e.y, d = Math.hypot(dx, dy);
-    if (d < 0.1) { e.target = null; e.wait = 0.8 + Math.random() * 2; return; }
+    const giveUp = (wait: number) => { e.target = null; e.wait = wait; };
+    if (d < 0.1) return giveUp(0.8 + Math.random() * 2);
+    // Nie zbliża się do celu (ociera się o płot, wodę albo kogoś) — szuka innego celu, zamiast dreptać w miejscu
+    if (e.bestD === undefined || d < e.bestD - 0.05) { e.bestD = d; e.stuck = 0; }
+    else if ((e.stuck = (e.stuck ?? 0) + dt) > 1) return giveUp(0.3 + Math.random());
     const step = Math.min(d, t.speed * dt);
     // Prosto do celu, a gdy ktoś stoi na drodze — skręt w bok, coraz mocniej
     for (const a of [0, 0.6, -0.6, 1.2, -1.2]) {
       const c = Math.cos(a), s = Math.sin(a);
       const vx = (dx * c - dy * s) / d, vy = (dx * s + dy * c) / d;
-      if (moveBody(e, vx * step, vy * step, CREATURE_R, false, true)) { setFacing(e, vx, vy); e.walking = true; return; }
+      const x0 = e.x, y0 = e.y;
+      if (!moveBody(e, vx * step, vy * step, CREATURE_R, false, true)) continue;
+      // Animacja chodzenia tylko wtedy, gdy postać naprawdę się przesunęła
+      e.walking = Math.hypot(e.x - x0, e.y - y0) > step * 0.3;
+      if (e.walking) setFacing(e, vx, vy);
+      return;
     }
-    e.target = null; e.wait = 0.4;
+    giveUp(0.4);
   }
 
   function update(dt: number) {

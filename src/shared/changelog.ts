@@ -4,6 +4,16 @@ export interface ChangelogEntry { date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: '2026-12-05 20:24', title: 'Halina na środku wioski, szersze furtki',
+    items: [
+      'Babka Halina stoi na placu na środku wioski, z pytajnikiem nad głową. Zagadaj do niej — pytajnik znika. W widoku z boku też.',
+      'Inne postacie obchodzą plac koło Haliny dookoła, nie pchają się na środek.',
+      'Furtki w płocie wioski są szersze (trzy kafelki) — przejdź przez każdą.',
+      'Telefon: widok jest bardziej przybliżony.',
+      'Postacie nie dreptają już w miejscu z animacją chodzenia: kto rusza nogami, ten idzie. Popatrz chwilę na wioskę i łąkę.',
+    ],
+  },
+  {
     date: '2026-12-05 20:17', title: 'Drabiny i schody zamiast skakania, wieś nad rzeką',
     items: [
       'Widok z boku: na wyższe półki wchodzi się tylko po drabinach i schodach (schody: W + kierunek). Spróbuj doskoczyć wyżej albo na sąsiednią półkę — nie powinno się dać.',

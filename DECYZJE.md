@@ -152,3 +152,8 @@ Trzy filary: **player – communication – appeal**.
 - W trakcie rozmowy inne postacie chodzą dalej; stoi tylko gracz i ten, z kim rozmawia.
 - W widoku z boku na wyższe półki wchodzi się tylko po drabinach albo schodach. Skokiem nie da się dostać wyżej ani przeskoczyć na sąsiednią półkę; skok zostaje, ale nie służy do przechodzenia poziomów. Wyjątek: przez przepaść można przelecieć na linie z hakiem.
 - Mapa z góry: przez środek płynie rzeka z mostem na głównej drodze i kładką na leśnej ścieżce. We wsi za płotem są kościół, Żabka, plac ze studnią, boisko, dom Haliny, blok i przystanek z ławką alternatywki. Za rzeką jest łąka z cmentarzykiem, kamiennym kręgiem Iluminaty i kręgiem grzybów. Na południu są staw z pomostem na końcu drogi, działki i pole ze strachem na wróble.
+- Babka Halina stoi na środku wioski (na placu). Nad nią wisi pytajnik, który pokazuje początek zadania; znika, gdy się z nią zagada.
+- Inne postacie obchodzą środek wioski dookoła, nie wchodzą na plac koło Haliny.
+- Furtki do wioski są szerokie (trzy kafelki), żeby łatwo się przez nie chodziło.
+- Na telefonie widok jest bardziej przybliżony (dwukrotnie).
+- Postać ma animację chodzenia tylko wtedy, gdy naprawdę idzie; nikt nie drepcze w miejscu.

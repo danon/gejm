@@ -5,7 +5,7 @@
 import { CHARACTER_TYPES, LOOKS, MAGICAL } from '../shared/characters';
 import { ITEMS } from '../shared/items';
 import { Sprites } from '../shared/sprites';
-import { emoji, hash, tooltip, itemSprite, zabkaSign } from '../shared/draw';
+import { emoji, hash, tooltip, itemSprite, zabkaSign, questMark } from '../shared/draw';
 import { actionMark, controls, viewZoom } from '../shared/controls';
 import { TILE, SOLID, ONE_WAY, CLIMB, SLOPES, HOOKABLE, WALLS, PAD_FEET_OFFSET, CEILING, PLANK, LEVELS, FIRST_LEVEL } from './levels';
 import type { Level, EntitySpec, Grid, Side } from './levels';
@@ -44,7 +44,7 @@ const SPRITE_FEET = 11;      // stopy postaci są tyle pikseli pod środkiem spr
 // ===== Fizyka =====
 const PHYS_DT = 1 / 120;
 const GRAVITY = 1900;
-const JUMP_V = 660;          // ok. 3,6 kafelka w górę
+const JUMP_V = 445;          // ok. 1,6 kafelka w górę: na piętro wyżej (3 kafelki) prowadzą tylko drabiny i schody
 const RUN = 210;
 const SPRINT = 1.6;          // mnożnik prędkości przy biegu [Shift]
 const ACCEL_GROUND = 2400;
@@ -745,8 +745,14 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
       const d = e.dir || e.face || 1;
       const blocked = lv.entities.some(o => o !== e && Math.abs(o.feet - e.feet) < 12
         && (o.x - e.x) * d > 0 && Math.abs(o.x - e.x) < 30);
-      if (blocked) { e.dir = -d; e.face = -d; e.vx = -Math.abs(e.vx) * d; }
+      // Ktoś na drodze: zawraca; gdy zawracała przed chwilą (zablokowana z obu stron) — staje na moment
+      if (blocked && e.dir) {
+        if (e.turn > 1.5) { e.dir = -d; e.face = -d; e.vx = -Math.abs(e.vx) * d; e.turn = 1.5; }
+        else { e.dir = 0; e.turn = 0.6 + Math.random(); }
+      }
     }
+    // Za krótki kawałek półki, żeby po nim chodzić: stoi
+    if (maxX - minX < 8) e.dir = 0;
     if (t.motion === 'hop') {
       if (e.air) {
         e.vy += GRAVITY * dt;
@@ -852,6 +858,8 @@ export function createPlatformerMode({ game, canvas, ctx }: ModeDeps): Mode {
     const look = e.kind === 'frog' ? LOOKS.frog : e.kind === 'creature' ? LOOKS[e.type] : LOOKS[e.id];
     if (e.kind === 'npc' && Math.abs(pcx() - e.x) > 6 && Math.abs(pcx() - e.x) < 160) e.face = Math.sign(pcx() - e.x);
     Sprites.draw(ctx, look, e.x, e.feet - SPRITE_FEET, { time, phase: e.phase, walking, face: e.face, side: true, back: false });
+    // Babka Halina zaczyna zadanie: pytajnik nad nią, dopóki z nią nie pogadasz
+    if (e.kind === 'npc' && e.id === 'halina' && S.halinaLine === 0) questMark(ctx, e.x, e.feet - 80, time);
   }
 
   function render() {

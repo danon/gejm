@@ -13,6 +13,19 @@ export function emoji(c: Ctx, ch: string, x: number, y: number, size: number): v
   c.fillText(ch, x, y);
 }
 
+// Znak zapytania nad postacią, od której zaczyna się zadanie: żółty, lekko podskakuje
+export function questMark(c: Ctx, x: number, y: number, time: number): void {
+  const by = y + Math.sin(time * 4) * 3;
+  c.font = 'bold 26px sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineWidth = 5;
+  c.strokeStyle = '#3a2a00';
+  c.strokeText('?', x, by);
+  c.fillStyle = '#ffd54f';
+  c.fillText('?', x, by);
+}
+
 // Przedmiot w świecie: własny obrazek (img), a dopóki się nie wczyta — emoji
 const imgCache = new Map<string, HTMLImageElement>();
 export function itemSprite(c: Ctx, item: Item, x: number, y: number, size: number): void {

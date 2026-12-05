@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { newGame, modalOpen } from './helpers';
 import { createTopdownMode } from '../src/topdown/mode';
-import type { CreatureEntity, TopdownWorld } from '../src/topdown/world';
+import { HALINA_SPOT, HALINA_CLEAR, type CreatureEntity, type TopdownWorld } from '../src/topdown/world';
 
 // jsdom nie rysuje: kontekst, który przyjmuje każde wywołanie i nic nie robi
 function fakeCtx(): CanvasRenderingContext2D {
@@ -54,6 +54,37 @@ describe('postacie w widoku z góry', () => {
     let closest = Infinity;
     run(dbg, 6, () => { closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y)); });
     expect(closest).toBeGreaterThan(0.7);
+  });
+});
+
+describe('środek wioski i chodzenie', () => {
+  it('babka Halina stoi na środku wioski, a inni obchodzą ją dookoła', () => {
+    const { dbg } = setup();
+    dbg.tp(42, 6);   // gracz daleko, żeby nikt nie stawał przy nim
+    const halina = dbg.world.entities.find(e => e.kind === 'npc' && e.id === 'halina')!;
+    expect([halina.x - 0.5, halina.y - 0.5]).toEqual([HALINA_SPOT.x, HALINA_SPOT.y]);
+    const creatures = dbg.world.entities.filter((e): e is CreatureEntity => e.kind === 'creature');
+    let closest = Infinity;
+    run(dbg, 30, () => { for (const c of creatures) closest = Math.min(closest, Math.hypot(c.x - halina.x, c.y - halina.y)); });
+    expect(closest).toBeGreaterThan(HALINA_CLEAR - 0.1);
+  });
+
+  it('kto ma animację chodzenia, ten naprawdę idzie (nikt nie drepcze w miejscu)', () => {
+    const { dbg } = setup();
+    dbg.tp(42, 6);
+    const creatures = dbg.world.entities.filter((e): e is CreatureEntity => e.kind === 'creature');
+    let walkingFrames = 0, inPlace = 0;
+    for (let t = 0; t < 30; t += 0.05) {
+      const before = creatures.map(c => ({ x: c.x, y: c.y }));
+      dbg.update(0.05);
+      creatures.forEach((c, i) => {
+        if (!c.walking) return;
+        walkingFrames++;
+        if (Math.hypot(c.x - before[i].x, c.y - before[i].y) < 0.005) inPlace++;
+      });
+    }
+    expect(walkingFrames).toBeGreaterThan(1000);
+    expect(inPlace).toBe(0);
   });
 });
 

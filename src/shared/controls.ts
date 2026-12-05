@@ -18,7 +18,7 @@ export function hints(text: string, touch = controls.touch): string {
 }
 
 // Przybliżenie świata: na telefonie plansza jest mała, więc pokazujemy mniej, ale z bliska
-export const viewZoom = (): number => (controls.touch ? 1.5 : 1);
+export const viewZoom = (): number => (controls.touch ? 2 : 1);
 
 // Znak w dymku nad postacią / miejscem: klawisz albo przycisk dotykowy
 export const actionMark = (key: string): string => (controls.touch ? ({ E: '✋', W: '⬆' } as Record<string, string>)[key] ?? key : key);

@@ -32,6 +32,10 @@ export const AREAS: Record<string, Area> = {
 };
 const MEADOW = AREAS.meadow;
 
+// Babka Halina stoi na środku wioski, na placu; reszta obchodzi ją dookoła
+export const HALINA_SPOT = { x: 12, y: 16 };
+export const HALINA_CLEAR = 2.2;   // promień wolnego miejsca wokół niej (w kafelkach)
+
 export const GOWNO_SPOTS: [number, number][] = [[34, 3], [35, 32], [3, 33], [20, 3]];
 
 const SPAWNS: [string, number, number][] = [
@@ -68,6 +72,8 @@ export interface CreatureEntity extends Body {
   kind: 'creature'; type: string;
   wait: number;
   target: { x: number; y: number } | null;
+  bestD?: number;   // najmniejsza odległość od celu do tej pory
+  stuck?: number;   // ile sekund nie zbliża się do celu
 }
 export type Entity = NpcEntity | FrogEntity | CreatureEntity;
 export interface GroundItem { id: ItemId; key?: string }
@@ -192,9 +198,9 @@ export function buildWorld(seed = 1994): TopdownWorld {
   rect(pitch.x0, pitch.y0, pitch.x1 - pitch.x0 + 1, pitch.y1 - pitch.y0 + 1, T.GRASS);
   deco('🥅', 3, 20.5, 18); deco('🥅', 8, 20.5, 18); deco('⚽', 5.5, 20.5, 12);
 
-  // ===== Płot wokół wioski, z bramami na drogach =====
-  for (let x = 2; x <= 21; x++) { if (x !== 11) { set(x, 9, T.FENCE); set(x, 24, T.FENCE); } }
-  for (let y = 9; y <= 24; y++) if (y !== 17) set(21, y, T.FENCE);
+  // ===== Płot wokół wioski, z szerokimi bramami na drogach (po trzy kafelki) =====
+  for (let x = 2; x <= 21; x++) { if (Math.abs(x - 11) > 1) { set(x, 9, T.FENCE); set(x, 24, T.FENCE); } }
+  for (let y = 9; y <= 24; y++) if (Math.abs(y - 17) > 1) set(21, y, T.FENCE);
 
   // ===== Za rzeką: cmentarzyk, kamienny krąg Iluminaty, krąg grzybów =====
   for (const [x, y] of [[28, 11], [30, 11], [32, 11], [28, 13], [30, 13], [32, 13]]) set(x, y, T.GRAVE);
@@ -256,7 +262,7 @@ export function buildWorld(seed = 1994): TopdownWorld {
     { kind: 'npc', id: 'zabka', x: 15, y: 14, phase: 0 },
     { kind: 'npc', id: 'foliarz', x: 22, y: 12, phase: 0 },
     { kind: 'npc', id: 'iluminata', x: circle.x, y: circle.y, phase: 0 },
-    { kind: 'npc', id: 'halina', x: 13, y: 22, phase: 0 },
+    { kind: 'npc', id: 'halina', x: HALINA_SPOT.x, y: HALINA_SPOT.y, phase: 0 },
     { kind: 'npc', id: 'alternatywka', x: 19, y: 15, phase: 0 },
     { kind: 'npc', id: 'kurt', x: 43, y: 6, phase: 0 },
   ];
